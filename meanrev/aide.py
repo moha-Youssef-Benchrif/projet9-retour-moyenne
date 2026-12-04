@@ -1,0 +1,62 @@
+"""Contenu de l'onglet « Aide et sources » : guide, glossaire, limites. Texte uniquement, aucun calcul."""
+from __future__ import annotations
+
+from . import config
+
+GUIDE = [
+    ("Barre latérale", "Choix de l'actif, bouton de mise à jour, hypothèses modifiables, période analysée."),
+    ("Prix, Z-score, Positions", "Le signal : écart du prix à sa moyenne, règles d'entrée/sortie/stop, exposition réellement tenue."),
+    ("Capital, Drawdown, Transactions", "Le résultat net après frais : valeur du portefeuille, pertes depuis le sommet, détail par trade."),
+    ("Régimes", "Performance de la stratégie selon la volatilité et la tendance (seuils modifiables)."),
+    ("Réglage vs Test", "Comparaison hors échantillon, référence achat-conservation, optimisation sur le Réglage uniquement."),
+    ("Comparaison actifs", "Métriques de Test des actifs téléchargés, avec les hypothèses courantes."),
+    ("Traçabilité, Hypothèses", "Journal des téléchargements ; tableau des hypothèses avec leur statut."),
+    ("Contrôles", "Vérifications de cohérence sur la configuration courante et suite de tests pytest, à lancer à la demande."),
+]
+
+# (terme, définition, formule LaTeX ou None)
+GLOSSAIRE = [
+    ("Rendement simple", "Variation relative du prix d'une barre à la suivante. Utilisé partout dans le code.", r"r_t = \frac{P_t}{P_{t-1}} - 1"),
+    ("Rendement logarithmique", "Logarithme du rapport de deux prix ; additif dans le temps. Non utilisé dans ce projet.", r"\ln\frac{P_t}{P_{t-1}}"),
+    ("Moyenne mobile", "Moyenne des N derniers prix, barre du jour incluse : niveau « normal » récent.", r"MM_t = \frac{1}{N}\sum_{i=0}^{N-1} P_{t-i}"),
+    ("Écart-type glissant", "Dispersion des N derniers prix autour de leur moyenne (estimateur non biaisé, ddof=1).", r"s_t = \sqrt{\frac{\sum_{i=0}^{N-1}(P_{t-i}-MM_t)^2}{N-1}}"),
+    ("Z-score", "Distance du prix à sa moyenne mobile, en écarts-types ; sans unité. Vide si l'écart-type est nul ou la fenêtre incomplète.", r"z_t = \frac{P_t - MM_t}{s_t}"),
+    ("Bandes de Bollinger", "Enveloppe autour de la moyenne mobile à ± k écarts-types. Ici k est le seuil d'entrée.", r"MM_t \pm k\, s_t"),
+    ("Fuite temporelle", "Utilisation d'une information inconnue à la date du signal ; elle gonfle artificiellement les résultats. Prévenue par des fenêtres causales et un décalage, et testée.", None),
+    ("Décalage d'exécution", "Délai entre le signal (clôture de t) et la prise de position effective (t+1). Appliqué une seule fois.", r"e_t = \text{état}_{t-d}\times \text{levier}"),
+    ("Turnover", "Quantité d'exposition échangée à une barre ; un aller-retour complet vaut 2.", r"|e_t - e_{t-1}|"),
+    ("Rendement net", "Rendement après frais et slippage ; plafonné à −100 %.", r"r^{net}_t = e_t r_t - \text{turnover}_t\cdot\frac{\text{frais}+\text{slippage}}{10\,000}"),
+    ("Courbe de capital", "Valeur du portefeuille à partir du capital initial, par composition des rendements nets.", r"C_t = C_0\prod_{s\le t}(1+r^{net}_s)"),
+    ("Drawdown", "Baisse relative du capital depuis son plus haut précédent.", r"DD_t = \frac{C_t}{\max_{s\le t} C_s} - 1"),
+    ("Perte maximale cumulée", "Plus forte baisse observée entre un sommet et un creux (maximum drawdown).", r"\min_t DD_t"),
+    ("Résultat par transaction", "Gain ou perte d'une transaction, coûts d'entrée et de sortie inclus, en devise.", r"C_{\text{avant entrée}}\Big(\prod (1+r^{net})-1\Big)"),
+    ("Taux de réussite", "Part des transactions de résultat net strictement positif ; non calculable (n/d) sans transaction.", r"\frac{\#\{\text{résultat}>0\}}{\#\text{transactions}}"),
+    ("CAGR", "Rendement annualisé composé, sur la base de 252 barres par an.", r"\Big(\frac{C_{fin}}{C_0}\Big)^{252/n}-1"),
+    ("Volatilité annualisée", "Écart-type des rendements nets quotidiens, ramené à l'année.", r"s(r^{net})\sqrt{252}"),
+    ("Ratio de Sharpe", "Rendement excédentaire par unité de volatilité, annualisé ; non calculable si la volatilité est nulle.", r"\frac{\overline{r^{net}}-r_{f,j}}{s(r^{net})}\sqrt{252},\quad r_{f,j}=(1+r_f)^{1/252}-1"),
+    ("Exposition", "Part du capital investie (négative si short). Le « temps exposé » est la part des barres où elle est non nulle.", r"e_t"),
+    ("Séparation Réglage / Test", "Découpage chronologique : le Réglage sert à examiner ou choisir les paramètres, le Test (hors échantillon) à évaluer la performance finale.", None),
+    ("Surajustement", "Paramètres ou règles qui épousent le bruit de l'échantillon et se généralisent mal ; le risque croît avec le nombre d'essais.", None),
+    ("Biais du backtest", "Écart systématique entre le backtest et la réalité : fuite temporelle, exécution optimiste, coûts sous-estimés, sélection a posteriori, données révisées.", None),
+    ("Régime de marché", "Contexte durable (ici : volatilité haute/basse × tendance/range) dans lequel le comportement des prix diffère. Seuils saisis, non justifiés statistiquement.", None),
+    ("Cache", "Copie locale des dernières données valides, relue quand le téléchargement échoue (fichiers CSV et JSON dans data/cache/).", None),
+    ("Horodatage de barre", "Date du jour de bourse d'une barre quotidienne (minuit, fuseau de la bourse). Ce n'est pas une heure de cotation temps réel.", None),
+]
+
+LIMITES = [
+    "Données Yahoo Finance non officielles : retards, interruptions ou changements de format possibles ; l'historique ajusté peut être recalculé à chaque dividende ou split ; la dernière barre peut être provisoire en séance.",
+    "Barres quotidiennes sans heure de cotation : l'heure de dernière cotation n'est affichée que si Yahoo la fournit.",
+    "Exécution supposée au prix de clôture du jour du signal (hypothèse optimiste) ; l'option « 2 barres » mesure la sensibilité.",
+    "Non modélisés : coût d'emprunt des shorts, financement du levier, impôts, intérêts sur le cash.",
+    "Le Test ne doit jamais servir à choisir les paramètres : l'interface l'affiche mais ne l'impose pas.",
+    "Peu de transactions en Test (souvent moins de 40) : aucune conclusion statistique ferme ; aucun test de significativité n'est fourni.",
+    "Projet éducatif : ce n'est pas un conseil en investissement ; une performance passée ne garantit pas les performances futures.",
+]
+
+
+def texte_sources() -> str:
+    """Contenu de Sources.md (sans son titre), tel que rédigé et daté dans le fichier."""
+    chemin = config.ROOT / "Sources.md"
+    if not chemin.exists():
+        return "Fichier Sources.md introuvable : sources non affichées."
+    return "\n".join(l for l in chemin.read_text(encoding="utf-8").splitlines() if not l.startswith("# Sources"))

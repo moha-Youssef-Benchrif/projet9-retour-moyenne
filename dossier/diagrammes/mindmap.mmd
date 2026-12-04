@@ -1,0 +1,68 @@
+mindmap
+  root((Projet 9 - Retour à la moyenne))
+    Menu de l'interface
+      Barre latérale
+        Actif et période
+        Hypothèses modifiables
+        Bouton de mise à jour
+      Treize onglets
+        Prix, Z-score, Positions
+        Régimes, Contrôles, Aide
+        Capital, Drawdown, Transactions
+        Réglage vs Test, Comparaison actifs
+        Traçabilité, Hypothèses
+    Choix de conception
+      Streamlit
+        Python unique
+        Bouton et bandeau d'état
+      Architecture modulaire
+        config, data, engine
+        metrics, viz, app
+      Erreurs et cache
+        Cache conservé si échec
+        Statut a_jour, cache, aucune
+    Méthodes et formules
+      Indicateurs causaux
+        Moyenne et écart-type glissants
+        Z-score, bandes de Bollinger
+      Signal et exécution
+        Entrée par franchissement
+        Décalage t vers t+1
+      Rendements et coûts
+        Brut, turnover, net
+        Capital et drawdown
+      Métriques
+        CAGR, volatilité, Sharpe
+        Taux de gain
+    Données et traçabilité
+      Yahoo Finance via yfinance
+        Série Adj Close, USD
+        Barres quotidiennes
+      Nettoyage
+        Tri, doublons, invalides
+      Journal trace.csv
+        Horodatages UTC
+        Statut et erreur
+    Validation Réglage / Test
+      Coupure chronologique 70/30
+        Pas de mélange aléatoire
+      Échauffement du Test
+        Passé pour les fenêtres seulement
+      Optimisation
+        Sur le Réglage uniquement
+        Critère fixé à l'avance
+    Visualisations
+      Prix et bandes
+      Z-score et seuils
+      Positions et capital
+      Drawdown et transactions
+    Livrables
+      Application et modules
+      Carnet exécuté
+      Tests pytest
+      Rapport et dossier PDF
+    Sources
+      Données Yahoo
+      Documentation technique
+      Références méthodologiques
+      Statuts à vérifier

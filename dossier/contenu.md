@@ -1,0 +1,400 @@
+<div class="cover">
+<div class="kicker">Dossier de présentation à l'enseignant</div>
+<h1 class="coverh">Projet 9 — Trading par retour à la moyenne</h1>
+<div class="sub">Conception de l'outil et de son interface : menu, méthodes, formules, visualisations et glossaire</div>
+<table class="meta">
+<tr><td>Date de rédaction</td><td>1er décembre 2026</td></tr>
+<tr><td>Auteur</td><td>[à renseigner]</td></tr>
+<tr><td>Code décrit</td><td>dossier <code>Projet9_RetourMoyenne</code> (Streamlit, <code>yfinance</code> 1.8.0, 81 tests pytest passés le 2026-12-02)</td></tr>
+</table>
+<div class="warn">Projet éducatif d'analyse historique. Ce document ne constitue pas un conseil en investissement : une performance passée ne garantit pas les performances futures.</div>
+<div class="legend-box">
+<b>Légende des statuts utilisée dans ce dossier</b><br>
+<span class="b fait">Fait</span> exécuté ou observé dans le code ·
+<span class="b choix">Choix</span> méthodologique ·
+<span class="b hyp">Hypothèse</span> saisie ·
+<span class="b av">À vérifier</span> non contrôlé · <span class="b non">Non implémenté</span>
+</div>
+</div>
+
+{{pb}}
+
+# Résumé exécutif
+
+**Objectif.** Étudier, sur cinq ETF américains cotés en USD (SPY, QQQ, IWM, GLD, TLT), une stratégie de retour à la moyenne fondée sur le z-score du prix, et fournir un outil interactif qui rend visibles les données, les hypothèses, les signaux et leurs limites.
+
+**Ce qui existe** <span class="b fait">Fait</span>
+
+- Une application Streamlit : barre latérale (actif, période, mise à jour, hypothèses) et treize onglets, avec un bandeau d'état des données toujours visible.
+- Une collecte Yahoo Finance avec cache disque, statut explicite (`a_jour`, `cache`, `aucune`) et journal de traçabilité.
+- Un moteur causal : indicateurs glissants, signal à la clôture de *t*, exécution en *t+1* (décalage appliqué une seule fois), coûts sur le turnover, capital net, drawdown.
+- Une séparation chronologique Réglage/Test (70/30) et une optimisation limitée au Réglage.
+- Trois onglets d'analyse et d'aide : *Régimes* (performance par volatilité × tendance), *Contrôles* (contrôles de cohérence et suite pytest lancés à la demande), *Aide et sources* (guide, glossaire de 25 termes, limites, sources).
+- Une introduction guidée en quatre étapes, qui mène à un premier résultat hors échantillon (passable à tout moment, sans donnée personnelle).
+- 81 tests pytest, tous passés le 2026-12-02 ; un carnet exécuté sans erreur.
+
+**Résultats observés** (paramètres par défaut, long seulement, exécutés le 2026-12-01 sur des données réelles Yahoo) <span class="b fait">Fait</span>
+
+| | Réglage (2005-01-03 → 2020-05-01) | Test (2020-05-04 → 2026-12-01) |
+|---|---|---|
+| SPY, rendement net | 72,5 % (75 transactions) | 84,1 % (36 transactions) |
+| SPY, Sharpe / drawdown max | 0,20 / −23,7 % | 0,86 / −10,5 % |
+| SPY, achat-conservation | — | +184,7 % |
+| TLT, rendement net | 4,1 % | −7,3 % (drawdown −24,7 %) |
+
+**Lecture prudente.** La stratégie n'est exposée qu'environ 12–23 % du temps : comparer son rendement brut à celui d'un achat-conservation n'est pas équitable. Le nombre de transactions du Test (31 à 40 selon l'actif) est trop faible pour conclure statistiquement. Sur TLT, actif en tendance baissière, le retour à la moyenne échoue. Les résultats sont sensibles aux hypothèses (fenêtre, seuil, frais, exécution).
+
+**Écarts avec le menu envisagé.** Les dix entrées envisagées existent désormais : *Accueil* et *Données* sont réalisés par le bandeau d'état, la barre latérale et l'onglet *Traçabilité* (pas d'onglet dédié) ; *Régimes*, *Contrôles* et *Aide et sources* sont des onglets. Écarts restants : la coupure Réglage/Test se règle par une part et non par une date, les transactions n'ont pas de filtre, et les contrôles ne tournent qu'à la demande.
+
+**Limites principales.** Données Yahoo non officielles et ajustées rétroactivement ; exécution supposée à la clôture du signal (optimiste) ; pas de coût d'emprunt, de financement du levier ni d'impôts ; cinq ETF seulement ; pas de test de significativité statistique.
+
+{{pb}}
+
+# 1. Menu et navigation de l'interface
+
+## 1.1 Structure réelle
+
+L'application a **deux zones de navigation**, lues dans le code (`app.py`) <span class="b fait">Fait</span> :
+
+1. **Barre latérale**, toujours présente : choix de l'actif, date de début du téléchargement, bouton *Mettre à jour les données*, quatorze réglages d'hypothèses, et (une fois les données chargées) le curseur *Période analysée*.
+2. **Bandeau d'état** puis **treize onglets**, dans l'ordre : *Prix · Z-score · Positions · Capital · Drawdown · Transactions · Régimes · Réglage vs Test · Comparaison actifs · Traçabilité · Hypothèses · Contrôles · Aide et sources*.
+
+Logique de navigation : l'utilisateur choisit un actif, met à jour (ou lit le cache), règle les hypothèses dans la barre latérale, puis parcourt les onglets du signal vers le résultat (Prix → Z-score → Positions → Capital → Drawdown → Transactions), de l'analyse conditionnelle (Régimes), de la validation (Réglage vs Test, Comparaison actifs), de la traçabilité (Traçabilité, Hypothèses) et enfin de l'auto-vérification et de l'aide (Contrôles, Aide et sources). Les onglets sont dans un seul script : il n'y a ni pages séparées ni état propre à chaque onglet.
+
+## 1.2 Correspondance avec le menu envisagé dans la consigne
+
+| Entrée envisagée | Ce qui existe réellement | Écart |
+|---|---|---|
+| Accueil | Bandeau d'état au-dessus des onglets : statut vert « à jour » ou orange « cache », série, devise, dernière barre, récupération UTC, dernière cotation, nombre de barres, dates de séparation | Pas d'onglet dédié |
+| Données | Bouton de mise à jour et date de début (barre latérale) ; onglet *Traçabilité* | La fréquence est fixe (quotidienne) ; la fin de période n'est pas réglable |
+| Hypothèses | Widgets de la barre latérale + onglet *Hypothèses* (tableau avec statut) | Aucun |
+| Signaux | Onglets *Prix*, *Z-score*, *Positions* | Aucun |
+| Backtest | Onglets *Capital* et *Drawdown* ; métriques dans *Réglage vs Test* | Les métriques annualisées ne sont pas dans l'onglet *Capital* |
+| Réglage / Test | Onglet *Réglage vs Test* | La coupure se règle par la **part** de Réglage (50–90 %), pas par une date ; critère d'optimisation fixe (Sharpe) |
+| Transactions | Onglet *Transactions* (graphique + tableau) | Pas de filtres ; gain moyen et perte moyenne non affichés (taux de gain dans *Réglage vs Test*) |
+| Régimes | Onglet *Régimes* : performance par volatilité × tendance, transactions par régime à l'entrée | Seuils réglables dans l'onglet, non dans la barre latérale ; seuils arbitraires |
+| Contrôles | Onglet *Contrôles* : 16 contrôles de cohérence sur la configuration courante et bouton de lancement de la suite pytest | Exécutés **à la demande** (rien n'est affiché comme vérifié avant le clic) ; pas de réglage propre |
+| Aide et sources | Onglet *Aide et sources* : guide des onglets, glossaire filtrable (25 termes, formules), limites, contenu de `Sources.md` ; légende « Lecture » sous chaque graphique | Glossaire et limites dupliqués entre l'application et ce dossier : risque de divergence |
+
+L'onglet *Comparaison actifs* n'était pas prévu dans la consigne ; il a été ajouté pour comparer les cinq actifs en cache.
+
+## 1.3 Détail de chaque élément
+
+**Cache et recalcul.** Deux niveaux existent <span class="b fait">Fait</span> : (1) un **cache disque** des prix par actif (`data/cache/*.csv` + `.json`), mis à jour seulement après un téléchargement valide ; (2) l'état de session Streamlit (`st.session_state`) qui garde le dernier résultat de mise à jour de chaque actif. Il n'y a **pas** de `st.cache_data` : indicateurs, backtests, découpage Réglage/Test et comparaison des actifs sont **recalculés à chaque interaction** avec la barre latérale. Le temps de calcul n'a pas été chronométré.
+
+{{long}}
+
+| Élément | Objectif | Ce que l'utilisateur voit | Ce qu'il peut modifier | Recalculé à chaque interaction | Mis en cache |
+|---|---|---|---|---|---|
+| Bandeau d'état | Dire si les données sont fraîches | Statut, série `Adj Close`, devise, dernière barre, récupération UTC, dernière cotation (ou « heure de cotation non disponible »), nombre de barres, rapport de nettoyage, dates Réglage/Test | Rien (le bouton est dans la barre latérale) | Lecture des métadonnées | Prix et métadonnées sur disque |
+| Prix | Voir prix, moyenne mobile, bandes, entrées/sorties | Courbes et marqueurs, ligne Réglage &#124; Test | Fenêtre, seuil d'entrée (largeur des bandes), mode, période | Indicateurs et backtest complet | Prix en cache disque |
+| Z-score | Voir les seuils | z avec seuils d'entrée, de sortie, de stop | Seuils, stop, fenêtre | Idem | Idem |
+| Positions | Voir l'exposition réellement tenue | Exposition au cours du temps | Décalage (1 ou 2 barres), mode, levier | Idem | Idem |
+| Capital | Voir la valeur nette du portefeuille | Réglage, Test raccordé, référence achat-conservation | Frais, slippage, capital, part Réglage/Test | Deux backtests (Réglage, Test) et la référence | Idem |
+| Drawdown | Voir les pertes depuis le sommet | Drawdown Réglage et Test | Idem | Idem | Idem |
+| Transactions | Voir le résultat par trade | Graphique et tableau (dates, prix de référence, rendement brut/net, résultat, raison de sortie, statut) | Les hypothèses ci-dessus | Extraction des transactions | Idem |
+| Régimes | Voir si la stratégie dépend du contexte de marché | Graphique et tableaux : jours, jours exposés et rendement net cumulé par régime ; transactions par régime à l'entrée ; avertissement si moins de 30 jours exposés | Fenêtre de volatilité (5–60), fenêtre de tendance (20–250), seuil de tendance (1–15 %) ; plus toutes les hypothèses | Classement des régimes et agrégations (calcul léger) | Non |
+| Réglage vs Test | Comparer et avertir | Tableau de métriques, référence, avertissement si moins de 30 transactions de Test ; optimisation en option | Part Réglage, hypothèses ; bouton de grille | Métriques ; la grille seulement au clic (18 combinaisons évaluées sur le Réglage) | Idem |
+| Comparaison actifs | Comparer les 5 actifs | Métriques de Test pour chaque actif en cache, avec les hypothèses courantes | Hypothèses | Un backtest par actif en cache (le filtre de dates ne s'applique pas) | Cache disque de chaque actif |
+| Traçabilité | Auditer les téléchargements | Contenu de `data/trace.csv` | Rien | Relecture du fichier | Fichier journal |
+| Hypothèses | Séparer hypothèses et données | Tableau Paramètre / Valeur courante / Justification / Statut | Rien (les valeurs viennent de la barre latérale) | Reconstruit avec les valeurs courantes | Non |
+| Contrôles | Vérifier la cohérence de la configuration courante | 16 contrôles (données, non-anticipation, alignement, coûts, capital, Réglage/Test) avec statut OK, ÉCHEC ou non applicable ; sortie brute de pytest | Rien ; deux boutons : exécuter les contrôles, lancer pytest | **Seulement au clic** (relance des backtests ; pytest dans un sous-processus) | Dernier résultat en `st.session_state` avec la configuration testée ; signalé « obsolète » si elle change |
+| Aide et sources | Documenter l'outil | Guide des onglets, glossaire de 25 termes filtrable (formules LaTeX), limites, contenu de `Sources.md` | Filtre du glossaire | Filtre uniquement | Non |
+
+{{/long}}
+
+**Contrôles exécutés le 2026-12-01** <span class="b fait">Fait</span> : sur les données réelles en cache de SPY et de TLT (hypothèses par défaut), l'onglet Contrôles a donné 16 contrôles OK et 0 échec (exécution via `AppTest`, pas par clic dans un navigateur). La suite pytest lancée par `controles.lancer_pytest()` a renvoyé 81 tests passés en 21 s (exécution du 2026-12-02). Des tests vérifient aussi que chaque contrôle **détecte** une erreur injectée (décalage oublié, frais qui améliorent le résultat, drawdown incohérent, transactions qui ne reconstituent pas le capital, donnée invalide). Sur les données réelles de SPY, l'onglet Régimes signale par exemple le régime « vol. basse / tendance » comme non fiable (2 jours exposés seulement).
+
+**Audit ergonomique** <span class="b fait">Fait</span> : une revue heuristique de Nielsen (lecture du code et captures réelles, sans test avec des utilisateurs) a donné une note moyenne de 3,3 sur 5. Cinq corrections ont été appliquées et testées (15 tests) : bouton « Rétablir les valeurs par défaut », messages d'erreur en langage clair avec détail technique à part et bouton « Réessayer », formats français (« 5 513 », « 72,5 % »), rapport de nettoyage en phrase, hypothèses regroupées en trois volets avec info-bulles. Limite : les curseurs et champs numériques suivent la langue du navigateur et gardent le point décimal.
+
+**Introduction guidée** <span class="b fait">Fait</span> : un bandeau en quatre étapes (actif, données, premier résultat, essai d'un réglage) mène l'utilisateur à lire un résultat hors échantillon et à comprendre pourquoi s'en méfier. Elle ne collecte aucune donnée personnelle, se passe à tout moment et se rejoue depuis l'onglet « Aide et sources ». Les chiffres affichés sont calculés sur les données chargées ; sans données, aucun résultat n'est montré.
+
+{{pb}}
+
+# 2. Choix de conception
+
+## 2.1 Interface : une application Python unique
+
+| Critère | Streamlit (Python unique) | Python + Power BI |
+|---|---|---|
+| Simplicité | Un langage, un dépôt, pas d'export | Deux outils, fichiers intermédiaires à maintenir |
+| Déploiement | `streamlit run` ; hébergement possible | Fichier .pbix, service ou passerelle pour partager |
+| Actualisation | Bouton dans l'application, état visible | Actualisation planifiée de fichiers |
+| Maintenance | Code testable (`AppTest`) | Mesures DAX hors de la suite de tests |
+
+<span class="b choix">Choix</span> **Streamlit**, car aucune contrainte Power BI n'est indiquée, que le bouton de mise à jour et le bandeau d'état s'intègrent directement et que l'interface est testable automatiquement. <span class="b non">Non implémenté</span> : aucun fichier Power BI n'est fourni et aucun rafraîchissement Power BI n'est revendiqué.
+
+## 2.2 Architecture modulaire
+
+| Module | Rôle | Dépend de |
+|---|---|---|
+| `meanrev/config.py` | Univers, `Params`, tableau des hypothèses avec statuts | — |
+| `meanrev/data.py` | Collecte Yahoo, nettoyage, cache, journal | `config` |
+| `meanrev/engine.py` | Indicateurs, machine à états, décalage, coûts, transactions, drawdown | `config` |
+| `meanrev/metrics.py` | Métriques, découpage Réglage/Test, référence, optimisation | `config`, `engine` |
+| `meanrev/viz.py` | Figures Plotly (aucun calcul) | — |
+| `meanrev/regimes.py` | Classement causal des régimes ; performance et transactions par régime | `engine` |
+| `meanrev/controles.py` | Contrôles de cohérence sur la configuration courante ; lancement de pytest | `config`, `engine`, `metrics` |
+| `meanrev/aide.py` | Texte de l'onglet Aide : guide, glossaire, limites | `config` |
+| `app.py` | Interface et assemblage | tous |
+
+Séparation voulue : un module de calcul (`engine`, `metrics`) ne connaît ni Streamlit ni Plotly ; il peut donc être testé sans interface. 81 tests pytest couvrent `data`, `engine`, `metrics`, `regimes`, `controles`, l'application, son ergonomie et son introduction guidée.
+
+## 2.3 Erreurs et cache lors d'un échec de téléchargement
+
+Séquence de `data.mettre_a_jour` <span class="b fait">Fait</span> :
+
+1. Tentative de téléchargement. Une exception, une réponse vide ou une devise différente de l'USD lève une erreur.
+2. En cas de succès : nettoyage, **écriture atomique** du cache (fichier temporaire puis remplacement), statut `a_jour`, ligne dans `trace.csv`.
+3. En cas d'échec : le cache n'a pas été touché. S'il existe, il est relu avec le statut `cache` et le message d'erreur ; sinon le statut est `aucune`. Dans les deux cas, une ligne d'échec est journalisée.
+
+| Statut | Signification | Affichage |
+|---|---|---|
+| `a_jour` | Téléchargement réussi lors de cette session | Bandeau vert, horodatage UTC de récupération |
+| `cache` | Échec, ou lecture du cache sans mise à jour demandée | Bandeau orange avec le motif |
+| `aucune` | Aucun téléchargement valide et aucun cache | Message d'erreur, arrêt de l'affichage |
+
+Tests correspondants (exécutés) : `test_echec_conserve_le_cache_et_le_signale`, `test_reponse_vide_ne_remplace_pas_le_cache`, `test_echec_sans_cache`, `test_devise_inattendue_refusee`, `test_app_depuis_le_cache_ne_pretend_pas_etre_a_jour`.
+
+## 2.4 Prévention de la fuite temporelle
+
+- **Indicateurs causaux** <span class="b fait">Fait</span> : moyenne et écart-type sur les N dernières barres, barre du jour incluse, sans aucune observation postérieure ; fenêtre incomplète ou écart-type nul donnent `NaN`, donc aucun signal.
+- **Exécution en t+1** <span class="b choix">Choix</span> : l'état calculé à la clôture de *t* n'agit qu'en *t+1* ; le décalage est appliqué **une seule fois**, dans `appliquer_decalage`. Avec 1 barre, le rendement gagné entre *t* et *t+1* utilise le signal de *t*, donc l'exécution est supposée au prix de clôture de *t* (<span class="b hyp">Hypothèse</span> **optimiste**). L'option « 2 barres » mesure la sensibilité.
+- **Tests exécutés** : `test_signal_en_t_pas_applique_au_rendement_de_t`, `test_decalage_deux_est_un_cran_plus_tard`, `test_alignement_positions_rendements_calcul_manuel`, `test_indicateurs_causaux_futur_sans_effet`.
+- **Entrée par franchissement** : l'entrée exige que z franchisse le seuil (&#124;z&#124; passe au-delà) ; cela évite de rouvrir une position juste après un stop tant que z reste extrême. Il n'y a pas de retournement direct : une position inverse exige d'abord un état flat.
+
+## 2.5 Séparation Réglage / Test
+
+- Coupure **chronologique** à 70 % de l'historique (jamais de mélange aléatoire) ; dates affichées dans l'interface : Réglage 2005-01-03 → 2020-05-01, Test 2020-05-04 → 2026-12-01 pour les cinq actifs.
+- Le Test est initialisé avec les observations antérieures pour remplir les fenêtres glissantes, **sans** compter leurs rendements et sans position héritée.
+- L'optimisation (`optimiser_sur_reglage`) coupe elle-même les données à la fin du Réglage : le Test lui est inaccessible. Critère fixé à l'avance : Sharpe net sur le Réglage, avec au moins 10 transactions. Test exécuté : `test_reglage_independant_du_test`.
+
+**Limites honnêtes de cette règle.** La règle « le Test ne sert jamais à choisir les paramètres » est ici une **discipline de l'utilisateur**, que l'interface n'impose pas : l'onglet *Réglage vs Test* et l'onglet *Comparaison actifs* affichent les métriques de Test, et rien n'empêche de bouger un curseur en les regardant. De plus, l'analyse de sensibilité du rapport (fenêtre 40, seuil 2,5, frais ×4, décalage 2, long/short) a été calculée **sur le Test à titre descriptif** ; aucun paramètre n'a été modifié ensuite, mais ces scénarios ne doivent pas servir à choisir de nouveaux paramètres. Enfin, Bailey et coll. (2017) jugent un simple échantillon de validation insuffisant face au surajustement : la séparation réduit le risque sans l'éliminer.
+
+{{land}}
+
+# 3. Mind map du projet
+
+{{img:mindmap.png|Mind map Mermaid (sources dans diagrammes/mindmap.mmd). Huit branches ; profondeur maximale de quatre niveaux par branche.|wide}}
+
+Lecture : les branches « Menu de l'interface » et « Choix de conception » décrivent l'outil ; « Méthodes et formules », « Données et traçabilité » et « Validation Réglage / Test » décrivent le calcul ; « Visualisations », « Livrables » et « Sources » décrivent ce qui est remis et comment c'est étayé.
+
+{{/land}}
+
+{{land}}
+
+# 4. Diagramme explicatif : parcours des données
+
+{{img:flux.png|Parcours des données (Mermaid, diagrammes/flux.mmd). Traits pleins : flux de données ; pointillés : influence des paramètres ou contrôle.|wide flux}}
+
+**Légende.** Jaune : entrée utilisateur ou donnée externe. Bleu : calcul. Rouge : contrôle. Vert : sortie.
+
+**Points à retenir.**
+
+- Les paramètres utilisateur n'influencent que les indicateurs, le signal et les coûts ; ils ne modifient jamais les données téléchargées.
+- Le statut du cache est transmis séparément à l'interface (trait pointillé) : l'état des données est donc affiché même si les calculs réussissent.
+- Les 81 tests automatiques vérifient le décalage, les coûts et la courbe de capital sur données synthétiques ; l'onglet Contrôles les relance à la demande (sous-processus) et y ajoute 16 contrôles sur les données réelles chargées.
+- Les flèches entre phases relient des blocs entiers ; l'ordre détaillé à l'intérieur de chaque phase suit exactement la chaîne Yahoo Finance → cache → nettoyage → indicateurs → signal → décalage → position → rendement brut → coûts → rendement net → capital → métriques → interface.
+
+{{/land}}
+
+# 5. Visualisations
+
+**Toutes les figures de cette section sont calculées sur des données fictives de démonstration** (prix simulé avec graine fixe, trois phases : volatilité faible, forte, puis dérive haussière), avec le moteur réel du projet et les hypothèses par défaut. Elles illustrent la lecture des vues ; **elles ne représentent aucun résultat de marché** et aucun chiffre qu'elles contiennent ne doit être cité comme performance. Le code est dans `dossier/figures.py` (annexe). Dans l'application, les mêmes vues sont produites par `meanrev/viz.py` sur les données réelles.
+
+## 5.1 Prix et bandes de Bollinger
+
+{{img:fig_prix.png|Prix fictif, moyenne mobile et bandes (extrait de 350 barres)}}
+
+| Rubrique | Contenu |
+|---|---|
+| Objectif | Repérer les écarts du prix par rapport à sa moyenne récente et visualiser les entrées et sorties |
+| Données | Prix ajusté `Adj Close` ; moyenne et écart-type glissants (fenêtre 20, jour inclus) ; transactions du backtest |
+| Axes, unités, période | Abscisse : date de jour de bourse ; ordonnée : prix ajusté en USD (réel) ; période : celle de l'analyse (extrait ici) |
+| Interprétation | Un prix sous la bande basse est un écart extrême ; le signal d'entrée suppose un retour vers la moyenne. Triangle : première barre exposée ; croix : première barre à nouveau hors marché |
+| Limites | Dans l'application, la largeur des bandes suit le seuil d'entrée (2,0 par défaut), pas une valeur indépendante ; la série ajustée est recalculée par Yahoo à chaque dividende ; un écart extrême n'annonce pas forcément un retour (tendance) |
+
+## 5.2 Z-score avec seuils
+
+{{img:fig_z.png|Z-score fictif et seuils d'entrée, de sortie et de stop (extrait)}}
+
+| Rubrique | Contenu |
+|---|---|
+| Objectif | Montrer sur une échelle sans unité quand les règles se déclenchent |
+| Données | z = (prix − moyenne) / écart-type glissant ; seuils des hypothèses |
+| Axes, unités, période | Ordonnée : écarts-types, sans unité ; z vide pendant l'échauffement (19 premières barres) et si l'écart-type est nul |
+| Interprétation | Entrée long au franchissement de −2 ; sortie quand &#124;z&#124; redevient ≤ 0,5 ; stop si z ≤ −4 ; la ligne +2 n'agit qu'en mode long/short |
+| Limites | z suppose une dispersion stable : en régime de forte volatilité, un &#124;z&#124; élevé est plus fréquent ; le z du prix (et non du rendement) est sensible aux tendances |
+
+## 5.3 Positions détenues
+
+{{img:fig_positions.png|Exposition fictive détenue (extrait)}}
+
+| Rubrique | Contenu |
+|---|---|
+| Objectif | Montrer quand le capital est réellement exposé, après le décalage |
+| Données | Exposition = état de *t−1* × levier |
+| Axes, unités, période | Ordonnée : multiple du capital (1 = 100 % long ; négatif = short, mode long/short) |
+| Interprétation | Les créneaux sont toujours **postérieurs** aux signaux d'une barre ; la durée maximale (20 jours par défaut) borne leur largeur |
+| Limites | Pas de position partielle ni de dimensionnement par le risque ; levier au-delà de 1 sans coût de financement modélisé |
+
+## 5.4 Courbe de capital nette, Réglage / Test
+
+{{img:fig_capital.png|Capital net fictif : Réglage, puis Test raccordé, et référence achat-conservation}}
+
+| Rubrique | Contenu |
+|---|---|
+| Objectif | Voir la valeur du portefeuille après coûts et séparer la partie Test hors échantillon |
+| Données | Rendement net = exposition × rendement − turnover × (frais + slippage) ; capital initial 10 000 USD (hypothèse) |
+| Axes, unités, période | Ordonnée : capital en USD ; ligne verticale : début du Test ; le Test est un backtest distinct, raccordé à la fin du Réglage pour la lisibilité |
+| Interprétation | Seule la partie Test est une évaluation non biaisée par le choix des paramètres. Pointillés : achat-conservation (un seul coût d'entrée) |
+| Limites | Comparer le capital de la stratégie (exposée une fraction du temps) à celui d'un achat-conservation ne mesure pas le rendement par unité de risque ; peu de transactions donnent des courbes en escalier peu informatives |
+
+## 5.5 Drawdown
+
+{{img:fig_drawdown.png|Drawdown fictif de la courbe nette, Réglage et Test}}
+
+| Rubrique | Contenu |
+|---|---|
+| Objectif | Mesurer la profondeur et la durée des pertes depuis le dernier sommet |
+| Données | DD<sub>t</sub> = capital<sub>t</sub> / max(capital<sub>s≤t</sub>) − 1, sur la courbe **nette** |
+| Axes, unités, période | Ordonnée : pourcentage ≤ 0 ; chaque période repart de son propre sommet |
+| Interprétation | Le minimum de la courbe est la perte maximale cumulée |
+| Limites | Dépend du chemin et de la période choisie ; un drawdown faible sur peu de transactions ne garantit rien |
+
+## 5.6 Résultats par transaction
+
+{{img:fig_trades.png|Résultat net fictif par transaction clôturée}}
+
+| Rubrique | Contenu |
+|---|---|
+| Objectif | Voir la distribution des gains et pertes individuels |
+| Données | Résultat net = capital avant entrée × rendement net composé de la transaction (frais et slippage inclus) |
+| Axes, unités, période | Ordonnée : USD ; abscisse : date d'entrée |
+| Interprétation | Un taux de gain élevé avec quelques grosses pertes est un profil typique du retour à la moyenne : les stops et la durée maximale en limitent le coût |
+| Limites | Prix d'entrée et de sortie = prix de référence (clôture du signal), pas des exécutions réelles ; les transactions ouvertes sont exclues du graphique |
+
+## 5.7 Régimes de marché
+
+{{img:fig_regimes.png|Rendement net cumulé fictif par régime (volatilité / tendance) ; barres grises : moins de 30 jours exposés}}
+
+| Rubrique | Contenu |
+|---|---|
+| Objectif | Montrer dans quels contextes le retour à la moyenne fonctionne ou échoue, et combien de jours exposés étayent chaque conclusion |
+| Données | Régimes connus à la clôture précédente et associés au rendement du lendemain : volatilité haute si l'écart-type des rendements sur 20 jours dépasse sa médiane **causale** (expansive) ; « tendance » si le prix s'écarte de plus de 5 % de sa moyenne sur 100 jours, sinon « range » (<span class="b hyp">hypothèse</span> : seuils arbitraires, réglables dans l'onglet Régimes) |
+| Axes, unités, période | Ordonnée : rendement net cumulé (composé) en % sur la période analysée ; texte : jours observés et jours exposés dans chaque régime |
+| Interprétation | Comparer les contributions et surtout le nombre de jours exposés : un régime peu exposé ne permet aucune conclusion (barre grise, avertissement affiché) |
+| Limites | Seuils non justifiés statistiquement ; régimes définis sur la même série que celle tradée ; la période analysée inclut le Réglage et le Test ; un petit nombre de transactions par régime donne des estimations très instables |
+
+{{pb}}
+
+# 6. Glossaire des concepts clés
+
+Les formules sont celles du code (`meanrev/engine.py` et `meanrev/metrics.py`) sauf mention contraire. *N* : fenêtre (20 par défaut) ; *n* : nombre de barres ; *P<sub>t</sub>* : prix ajusté de la barre *t* ; *e<sub>t</sub>* : exposition.
+
+{{long}}
+
+| Concept | Définition | Formule ou statut |
+|---|---|---|
+| Rendement simple | Variation relative du prix d'une barre à la suivante. Utilisé partout dans le code. | r<sub>t</sub> = P<sub>t</sub> / P<sub>t−1</sub> − 1 |
+| Rendement logarithmique | Logarithme du rapport de deux prix ; additif dans le temps. **Non utilisé** dans le code. | ln(P<sub>t</sub> / P<sub>t−1</sub>) |
+| Moyenne mobile | Moyenne des N derniers prix, barre du jour incluse ; décrit le niveau « normal » récent. | MM<sub>t</sub> = (1/N) Σ<sub>i=0..N−1</sub> P<sub>t−i</sub> |
+| Écart-type glissant | Dispersion des N derniers prix autour de leur moyenne (estimateur non biaisé, `ddof=1`). | s<sub>t</sub> = √[ Σ (P<sub>t−i</sub> − MM<sub>t</sub>)² / (N−1) ] |
+| Z-score | Distance du prix à sa moyenne mobile, en écarts-types ; sans unité. Vide si s<sub>t</sub> = 0 ou fenêtre incomplète. | z<sub>t</sub> = (P<sub>t</sub> − MM<sub>t</sub>) / s<sub>t</sub> |
+| Bandes de Bollinger | Enveloppe autour de la moyenne mobile, à ± k écarts-types. Dans l'application k = seuil d'entrée. | MM<sub>t</sub> ± k · s<sub>t</sub> |
+| Fuite temporelle | Utilisation, dans un calcul, d'une information qui n'était pas connue à la date du signal ; elle gonfle artificiellement les résultats. | Prévenue par fenêtres causales et décalage ; testée |
+| Décalage d'exécution | Délai entre le calcul du signal (clôture de *t*) et la prise de position effective (*t+1*). | e<sub>t</sub> = état<sub>t−d</sub> × levier, d = 1 par défaut |
+| Turnover | Quantité d'exposition échangée à une barre ; un aller-retour complet vaut 2. | &#124;e<sub>t</sub> − e<sub>t−1</sub>&#124; |
+| Rendement net | Rendement de la stratégie après frais et slippage ; plafonné à −100 %. | r<sub>net,t</sub> = e<sub>t</sub> · r<sub>t</sub> − turnover<sub>t</sub> · (frais + slippage) / 10 000 |
+| Courbe de capital | Valeur du portefeuille à partir du capital initial, par composition des rendements nets. | C<sub>t</sub> = C<sub>0</sub> · Π (1 + r<sub>net,s</sub>) |
+| Drawdown | Baisse relative de la courbe de capital depuis son plus haut précédent. | DD<sub>t</sub> = C<sub>t</sub> / max<sub>s≤t</sub> C<sub>s</sub> − 1 |
+| Perte maximale cumulée | Plus forte baisse observée entre un sommet et un creux (*maximum drawdown*). | min<sub>t</sub> DD<sub>t</sub> |
+| Résultat par transaction | Gain ou perte d'une transaction, coûts d'entrée et de sortie inclus, en devise. | capital avant entrée × (Π(1 + r<sub>net</sub>) − 1) |
+| Taux de réussite | Part des transactions de résultat net strictement positif ; sans transaction, la valeur est non calculable (« n/d »). | nb(résultat > 0) / nb(transactions) |
+| CAGR | Rendement annualisé composé, sur la base de 252 barres par an. | (C<sub>fin</sub> / C<sub>0</sub>)<sup>252/n</sup> − 1 |
+| Volatilité annualisée | Écart-type des rendements nets quotidiens, ramené à l'année. | s(r<sub>net</sub>) · √252 |
+| Ratio de Sharpe | Rendement excédentaire par unité de volatilité, annualisé ; non calculable si la volatilité est nulle. | (moy(r<sub>net</sub>) − r<sub>f,j</sub>) / s(r<sub>net</sub>) · √252, avec r<sub>f,j</sub> = (1 + r<sub>f</sub>)<sup>1/252</sup> − 1 |
+| Exposition | Part du capital investie (négative si short). Le « temps exposé » est la part des barres où elle est non nulle. | e<sub>t</sub> ; temps exposé = moy(e<sub>t</sub> ≠ 0) |
+| Séparation Réglage / Test | Découpage chronologique : le Réglage sert à examiner ou choisir les paramètres, le Test (hors échantillon) à évaluer la performance finale. | Coupure à 70 % par défaut |
+| Surajustement | Paramètres ou règles qui épousent le bruit de l'échantillon et se généralisent mal ; le risque croît avec le nombre d'essais. | Voir Bailey et coll. (2014, 2017) |
+| Biais du backtest | Écart systématique entre le backtest et la réalité : fuite temporelle, exécution optimiste, coûts sous-estimés, sélection a posteriori, données révisées. | Atténué, non éliminé |
+| Régime de marché | Contexte durable (volatilité, tendance) dans lequel le comportement des prix diffère. Dans l'application : volatilité haute/basse × tendance/range, seuils réglables et non justifiés statistiquement. | Voir 5.7 |
+| Cache | Copie locale des dernières données valides, relue quand le téléchargement échoue. Ici : fichiers CSV et JSON dans `data/cache/`. | Statut `cache` affiché |
+| Horodatage de barre | Date du jour de bourse d'une barre quotidienne (minuit, fuseau de la bourse). Ce n'est **pas** une heure de cotation en temps réel. | Heure de cotation fournie séparément par Yahoo, sinon « non disponible » |
+
+{{/long}}
+
+{{pb}}
+
+# 7. Limites et décisions restant à confirmer
+
+**Limites des données Yahoo** : données non officielles ; l'historique ajusté peut être recalculé à chaque dividende ou split ; la dernière barre peut être provisoire en séance ; pas d'heure de cotation dans les barres quotidiennes ; disponibilité non garantie. Ces points influencent la série `Adj Close`, donc les signaux et les rendements de toutes les vues. Seul le premier fait (usage prévu de `yfinance`) est confirmé par une source citée ; les autres relèvent de la connaissance générale (voir Sources).
+
+**Limites de la méthode** : exécution supposée à la clôture du signal (optimiste) ; pas de coût d'emprunt des shorts, de financement du levier, d'impôts ni d'intérêts sur le cash ; taux sans risque fixe ; cinq ETF américains seulement ; aucun test de significativité (p-value, bootstrap) ; nombre de transactions du Test faible (31 à 40) ; le régime 2020–2026 est particulier.
+
+**Limites de l'outil** : pas de filtres sur les transactions ; seuils de régimes arbitraires ; Test visible pendant le réglage (discipline non imposée) ; les contrôles ne tournent qu'à la demande et ne couvrent que la configuration courante (ils ne prouvent pas l'absence de toute erreur) ; glossaire et sources dupliqués entre l'application et le dossier ; recalcul complet à chaque interaction, non chronométré ; rendu de l'interface vérifié par `AppTest` seulement, **pas dans un navigateur réel**.
+
+**Décisions à confirmer avec l'enseignant** : (1) les seuils de régimes par défaut (20 jours, 100 jours, 5 %) conviennent-ils, ou faut-il les justifier ? (2) l'univers de cinq ETF et la coupure 70/30 conviennent-ils ? (3) faut-il masquer les métriques de Test tant que les paramètres ne sont pas figés ? (4) un fichier Power BI est-il attendu ?
+
+{{pb}}
+
+# 8. Sources
+
+{{include:Sources.md}}
+
+## Outils utilisés pour produire ce dossier
+
+| Réf. | Outil | URL | Statut |
+|---|---|---|---|
+| O1 | Mermaid CLI (`mmdc`), version 11.12.0 | https://github.com/mermaid-js/mermaid-cli | Installé et exécuté localement (npm) : <span class="b fait">Fait</span>. Page web **non consultée**, <span class="b av">à vérifier</span>. |
+| O2 | Mermaid (syntaxe `mindmap` et `flowchart`) | https://mermaid.js.org | Non consultée, <span class="b av">à vérifier</span> |
+| O3 | matplotlib 3.11.2 | https://matplotlib.org | Installé et exécuté localement. Page web non consultée, <span class="b av">à vérifier</span> |
+| O4 | Microsoft Edge 158 (mode headless, impression PDF) | — | Utilisé localement pour le rendu des diagrammes et du PDF |
+
+# 9. Annexe : régénérer les figures et le PDF
+
+## 9.1 Dépendances et commandes
+
+```
+pip install -r requirements.txt           # yfinance, pandas, numpy, plotly, streamlit, pytest, ...
+pip install matplotlib markdown           # figures et assemblage
+cd dossier/tools && npm install @mermaid-js/mermaid-cli@11.12.0   # fournit mmdc (Node requis)
+python dossier/build_dossier.py           # figures, diagrammes, PDF
+```
+
+## 9.2 Convertir les blocs Mermaid en image
+
+Les sources sont `dossier/diagrammes/mindmap.mmd` et `flux.mmd`. Commande utilisée (Windows ; le fichier `tools/puppeteer-config.json` indique à Puppeteer d'utiliser Edge installé plutôt que de télécharger Chromium) :
+
+```
+tools/node_modules/.bin/mmdc -p tools/puppeteer-config.json -i diagrammes/flux.mmd -o build/flux.png -w 1400 -s 2 -b white
+```
+
+L'option `-o` accepte aussi `.svg` ou `.pdf`. Le script `build_dossier.py` appelle `mmdc` pour les deux diagrammes, puis référence les PNG dans le HTML d'où Edge produit le PDF.
+
+## 9.3 Étapes non exécutées ou limitées dans cet environnement
+
+- Le PDF final n'a pas été relu page par page dans un lecteur PDF : seuls le nombre de pages, le texte extrait et des captures du HTML source ont été contrôlés.
+- Aucun test de l'interface dans un navigateur réel (les onglets, y compris Régimes, Contrôles et Aide, ont été exécutés via `AppTest`) ; aucun fichier Power BI.
+- Pas de relecture du site officiel de Mermaid, de Mermaid CLI ni de matplotlib (statut « à vérifier »).
+- Les textes intégraux des articles payants cités dans les sources n'ont pas été lus.
+
+## 9.4 Correspondance sections du dossier ↔ exigences
+
+| Exigence de la mission | Section |
+|---|---|
+| Détail du menu et logique de navigation | 1 |
+| Choix de conception (interface, architecture, erreurs, fuite temporelle, Réglage/Test) | 2 |
+| Mind map Mermaid, huit branches | 3 |
+| Diagramme du parcours des données avec légende | 4 |
+| Visualisations : objectif, données, axes, interprétation, limites, code | 5 et annexe 9.5 |
+| Méthodes, formules et glossaire des 25 concepts | 2.4, 5, 6 |
+| Limites et décisions à confirmer | 7 |
+| Sources avec statuts et dates | 8 |
+| Instructions de régénération | 9 |
+
+## 9.5 Code des figures (`dossier/figures.py`)
+
+Données fictives de démonstration ; moteur réel du projet.
+
+{{code:figures.py}}

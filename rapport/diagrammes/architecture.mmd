@@ -1,0 +1,36 @@
+%%{init: {"flowchart": {"rankSpacing": 38, "nodeSpacing": 22, "curve": "basis"}}}%%
+flowchart TD
+    classDef iface fill:#dbeafe,stroke:#1f77b4,color:#1b1b1b
+    classDef calc fill:#f7f7f7,stroke:#6c7a89,color:#1b1b1b
+    classDef ext fill:#fff3cd,stroke:#c9a227,color:#1b1b1b
+
+    app["app.py<br/>interface Streamlit"]:::iface
+    viz["viz<br/>figures Plotly"]:::calc
+    aide["aide<br/>guide, glossaire"]:::calc
+    onb["onboarding<br/>introduction guidée"]:::calc
+    fmt["fmt<br/>formats français"]:::calc
+    data["data<br/>collecte et cache"]:::calc
+    metrics["metrics<br/>Réglage/Test, métriques"]:::calc
+    regimes["regimes<br/>volatilité × tendance"]:::calc
+    ctrl["controles<br/>16 contrôles, pytest"]:::calc
+    engine["engine<br/>indicateurs, signal, backtest"]:::calc
+    config["config<br/>hypothèses et paramètres"]:::calc
+    yahoo["Yahoo Finance"]:::ext
+
+    app --> viz
+    app --> aide
+    app --> onb
+    app --> fmt
+    app --> data
+    app --> metrics
+    app --> regimes
+    app --> ctrl
+    onb --> fmt
+    data --> yahoo
+    metrics --> engine
+    regimes --> engine
+    ctrl --> engine
+    ctrl --> metrics
+    engine --> config
+    aide --> config
+    data --> config

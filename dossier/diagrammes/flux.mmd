@@ -1,0 +1,58 @@
+%%{init: {"flowchart": {"rankSpacing": 35, "nodeSpacing": 28, "curve": "basis"}}}%%
+flowchart TB
+    classDef entree fill:#fff3cd,stroke:#c9a227,color:#222
+    classDef calcul fill:#dbeafe,stroke:#1f77b4,color:#222
+    classDef controle fill:#fde2e2,stroke:#d62728,color:#222
+    classDef sortie fill:#dcfce7,stroke:#2ca02c,color:#222
+
+    P["Paramètres utilisateur<br/>fenêtre, seuils, frais, levier,<br/>part Réglage/Test"]:::entree
+    T["Contrôles automatiques<br/>81 tests pytest<br/>et onglet Contrôles"]:::controle
+
+    subgraph A["1. Données"]
+        direction LR
+        Y["Yahoo Finance<br/>barres quotidiennes Adj Close"]:::entree
+        C("Cache et contrôle d'erreurs<br/>statut a_jour, cache ou aucune"):::controle
+        N["Nettoyage<br/>tri, doublons, valeurs invalides"]:::calcul
+        Y --> C --> N
+    end
+    subgraph B["2. Signal causal"]
+        direction LR
+        I["Indicateurs causaux<br/>moyenne, écart-type, z-score"]:::calcul
+        S["Signal<br/>état à la clôture de t"]:::calcul
+        D["Décalage t vers t+1<br/>appliqué une seule fois"]:::calcul
+        I --> S --> D
+    end
+    subgraph Cc["3. Position et rendements"]
+        direction LR
+        POS["Position<br/>exposition = état de t-1 × levier"]:::calcul
+        RB["Rendement brut<br/>position × rendement de l'actif"]:::calcul
+        CO["Coûts<br/>turnover × frais et slippage"]:::calcul
+        RN["Rendement net<br/>brut - coûts"]:::calcul
+        POS --> RB --> CO --> RN
+    end
+    subgraph Dd["4. Résultats"]
+        direction LR
+        CAP["Courbe de capital nette"]:::calcul
+        M["Métriques<br/>rendement, Sharpe, drawdown"]:::calcul
+        UI["Interface Streamlit<br/>graphiques, tableaux,<br/>bandeau d'état"]:::sortie
+        CAP --> M --> UI
+    end
+
+    A --> B --> Cc --> Dd
+    P -.-> B
+    P -.-> Cc
+    T -.-> Cc
+    T -.-> Dd
+
+    subgraph L["Légende"]
+        direction LR
+        L1["Entrée utilisateur ou donnée"]:::entree
+        L2["Calcul"]:::calcul
+        L3["Contrôle"]:::controle
+        L4["Sortie"]:::sortie
+    end
+    style A fill:#f7f7f7,stroke:#999,color:#222
+    style B fill:#f7f7f7,stroke:#999,color:#222
+    style Cc fill:#f7f7f7,stroke:#999,color:#222
+    style Dd fill:#f7f7f7,stroke:#999,color:#222
+    style L fill:#ffffff,stroke:#bbb,color:#222

@@ -1,0 +1,104 @@
+# Projet 9 — Trading par retour à la moyenne
+
+Projet **éducatif** d'analyse historique. Ce n'est pas un conseil en investissement.
+
+## Installation et lancement
+
+```
+pip install -r requirements.txt
+python -m pytest -q                  # tests (réseau simulé, aucun accès Yahoo requis)
+python -m streamlit run app.py       # interface ; cliquer sur « Mettre à jour les données »
+```
+
+Carnet : `Projet9_RetourMoyenne.ipynb` (exécutable de haut en bas). Sources : [Sources.md](Sources.md). Rapport : [RAPPORT.md](RAPPORT.md). Démonstration : [DEMO.md](DEMO.md).
+
+## Architecture
+
+| Module | Rôle |
+|---|---|
+| `meanrev/config.py` | Univers, paramètres (`Params`), tableau des hypothèses |
+| `meanrev/data.py` | Collecte Yahoo, nettoyage, cache, traçabilité (`data/trace.csv`) |
+| `meanrev/engine.py` | Indicateurs, machine à états, décalage, coûts, transactions, drawdown |
+| `meanrev/metrics.py` | Métriques, séparation Réglage/Test, référence, optimisation sur le Réglage |
+| `meanrev/viz.py` | Figures Plotly |
+| `meanrev/regimes.py` | Régimes de marché (volatilité × tendance), causaux |
+| `meanrev/controles.py` | Contrôles de cohérence à la demande et lancement de pytest |
+| `meanrev/aide.py` | Texte de l'onglet Aide (guide, glossaire, limites) |
+| `app.py` | Interface Streamlit |
+| `tests/` | 81 tests pytest |
+
+## Rapport de fin d'année (PDF)
+
+`Projet9_Rapport_fin_annee.pdf` : structure académique (page de garde, remerciements, résumé et abstract, table des matières, listes des figures et des tableaux, six chapitres, conclusion, bibliographie, annexes). Source : `rapport/rapport.md` ; génération : `python rapport/build_rapport.py` (Edge ou Chrome et `dossier/tools` requis). Les champs d'identité (établissement, auteur, encadrant, année) sont à renseigner dans `rapport/build_rapport.py`.
+
+## Diaporama
+
+`Projet9_Presentation.pptx` (15 diapositives, notes de l'orateur). Régénération : `cd presentation && npm install`, `node capture_app.js` (application lancée sur le port 8501), puis `PPTX_SKILL_DIR=<dossier du skill pptx> NODE_PATH=$(pwd)/node_modules node build_pptx.js` (sans `PPTX_SKILL_DIR`, le diaporama est généré mais ses couleurs de thème restent celles d'Office). Les graphiques de résultats sont natifs ; les figures « prix » et « z-score » viennent de données fictives et sont signalées comme telles.
+
+## Interface : onglets
+
+Barre latérale (actif, mise à jour, hypothèses, période) puis treize onglets : *Prix, Z-score, Positions, Capital, Drawdown, Transactions, Régimes, Réglage vs Test, Comparaison actifs, Traçabilité, Hypothèses, Contrôles, Aide et sources*. Les contrôles et la suite pytest ne s'exécutent qu'au clic. Le glossaire et les limites de l'onglet Aide sont dupliqués dans le dossier PDF : à garder synchronisés.
+
+Ergonomie (audit de Nielsen, note moyenne 3,3 / 5) : les hypothèses sont regroupées en trois volets avec info-bulles ; un bouton rétablit les valeurs par défaut ; une erreur de téléchargement s'affiche en phrase claire avec un bouton « Réessayer » (le détail technique reste à part) ; les nombres sont au format français (« 5 513 », « 72,5 % »). Les curseurs suivent la langue du navigateur et gardent le point décimal.
+
+Introduction guidée (première session) : un bandeau en quatre étapes (actif, données, premier résultat, essai d'un réglage) mène l'utilisateur à lire un résultat hors échantillon et à comprendre pourquoi s'en méfier. Elle ne collecte aucune donnée personnelle, se passe à tout moment et se rejoue depuis l'onglet « Aide et sources ». Les chiffres affichés sont calculés sur les données chargées ; sans données, aucun résultat n'est montré.
+
+## Étape 1 — Cadrage
+
+**Univers** (choix méthodologique) : SPY, QQQ, IWM, GLD, TLT, soit cinq ETF liquides cotés en **USD**, sans conversion de devise. Fréquence : quotidienne. Début demandé : 2005-01-01 (le premier point réellement disponible est donné par les données). Accessibilité Yahoo : **vérifiée** le 2026-12-01 (5 513 barres par actif, dernière barre 2026-12-01).
+
+**Série de prix** : `Adj Close`, téléchargée avec `auto_adjust=False`. Elle sert aux signaux **et** aux rendements : elle intègre dividendes et splits, donc le rendement est un rendement total. Les colonnes non ajustées ne sont jamais mélangées avec elle.
+
+**Pourquoi cet univers** : des indices larges et liquides, avec un historique long et plusieurs classes d'actifs (actions, petites capitalisations, or, obligations), ce qui permet d'observer des comportements contrastés. **Limite** : cinq ETF américains ne permettent pas de généraliser à d'autres marchés, à des actions individuelles ni à d'autres périodes.
+
+**Paramètres** : voir le tableau de `config.tableau_parametres` (aussi dans l'onglet « Hypothèses » de l'application). Tous sont des *hypothèses saisies*, sauf le décalage d'une barre (*valeur fournie* par le cahier des charges).
+
+**Interface : décision prise avant l'implémentation**
+
+| Critère | Streamlit (Python unique) | Python + Power BI |
+|---|---|---|
+| Simplicité | Un seul langage, un seul dépôt | Deux outils, export de fichiers à maintenir |
+| Déploiement | `streamlit run` ; hébergement possible | Fichier .pbix + service/passerelle pour partager |
+| Actualisation | Bouton dans l'application, état visible | Dépend d'une actualisation planifiée de fichiers |
+| Maintenance | Code testable (AppTest) | Mesures DAX hors de la suite de tests |
+
+**Choix : Streamlit.** Aucune contrainte Power BI n'est indiquée. Le bouton de mise à jour et le bandeau d'état s'intègrent directement, et l'interface est testable automatiquement. Aucun fichier Power BI n'est fourni ; rien n'est donc prétendu à ce sujet.
+
+## Conventions de calcul (étape 3)
+
+- `z_t = (P_t − moyenne_t) / σ_t`, fenêtre de N barres **incluant** la barre du jour, `ddof=1`. Fenêtre incomplète ou σ = 0 → `NaN` (pas de signal).
+- Entrée par **franchissement** du seuil ; sortie par retour vers la moyenne, stop sur z, stop de perte, durée maximale ou donnée absente. Pas de retournement direct : il faut passer par l'état flat.
+- **Décalage unique** : `exposition_t = état_{t-1}`, dans `appliquer_decalage`. Avec 1 barre, le rendement gagné entre `t` et `t+1` utilise le signal calculé à la clôture de `t`. **Hypothèse optimiste** : cela suppose une exécution au prix de clôture même du signal. L'option « 2 barres » mesure la sensibilité.
+- Coûts : `|Δ exposition| × (frais + slippage)` ; entrée = 1 unité, sortie = 1 unité. Coûts débités sur la barre où la nouvelle exposition est effective (simplification d'une barre).
+- Non modélisés : coût d'emprunt des shorts, financement du levier, intérêts sur le cash, impôts, dividendes séparés (inclus dans `Adj Close`).
+
+## Étape 2 — Traçabilité des téléchargements
+
+`data/trace.csv` : actif, début/fin demandés, fréquence, nombre de lignes, dernière barre, devise, tentative (UTC), récupération (UTC), statut (`a_jour`, `cache`, `aucune`), erreur. L'application affiche séparément la dernière barre, l'horodatage de récupération et l'heure de dernière cotation (ou « heure de cotation non disponible »).
+
+## Tableau de traçabilité exigences → réalisation → contrôle
+
+| Exigence | Réalisation | Contrôle (test exécuté) |
+|---|---|---|
+| 1.1 actifs, période, devise, série | `config.py`, section Étape 1 | Téléchargement réel des 5 actifs, devise USD vérifiée dans le code |
+| 1.2 tableau des paramètres | `config.tableau_parametres` | Affiché dans l'onglet « Hypothèses » |
+| 1.3 matrice d'interface | README, section Étape 1 | — (décision documentée) |
+| 2.1 mise à jour + erreurs + cache | `data.mettre_a_jour`, bouton de l'app | `test_echec_conserve_le_cache_et_le_signale`, `test_reponse_vide_ne_remplace_pas_le_cache`, `test_echec_sans_cache` |
+| 2.2 nettoyage, série ajustée | `data.nettoyer` | `test_nettoyage_tri_doublons_invalides`, `test_devise_inattendue_refusee` |
+| 2.3 horodatages séparés | bandeau de `app.py` | `test_heure_de_cotation_non_inventee` |
+| 2.4 trace par téléchargement | `data/trace.csv` | `test_mise_a_jour_ok_ecrit_cache_et_trace` |
+| 2.* cache jamais présenté comme frais | bandeau d'état | `test_app_depuis_le_cache_ne_pretend_pas_etre_a_jour` |
+| 3.1 indicateurs sans fuite | `engine.indicateurs` | `test_indicateurs_causaux_futur_sans_effet`, `test_valeur_du_jour_incluse_dans_la_fenetre` |
+| 3.2 règles d'entrée/sortie/stop | `engine.generer_etats` | `test_long_only_sans_short_et_pas_de_retournement_direct` |
+| 3.3 décalage t → t+1 | `engine.appliquer_decalage` | `test_signal_en_t_pas_applique_au_rendement_de_t`, `test_decalage_deux_est_un_cran_plus_tard`, `test_alignement_positions_rendements_calcul_manuel` |
+| 3.4 coûts, net, capital, transactions, drawdown | `engine.backtest` | `test_les_frais_ne_peuvent_pas_ameliorer_le_net`, `test_cout_manuel_entree_et_sortie`, `test_transactions_coherentes_avec_capital`, `test_drawdown_calcule_sur_capital_net` |
+| 3.5 cas particuliers | `engine`, `metrics` | `test_aucune_transaction_ne_plante_pas`, `test_ecart_type_nul_donne_z_nan_sans_division_par_zero`, `test_serie_trop_courte`, `test_echauffement_pas_de_signal_avant_fenetre_complete` |
+| 4.1 séparation chronologique | `metrics.dates_separation` | `test_separation_chronologique_et_dates` |
+| 4.2 échauffement du Test | `backtest(debut=…)` | `test_test_utilise_le_passe_pour_les_fenetres_sans_compter_ses_rendements` |
+| 4.3 référence simple | `metrics.reference_achat_conserve` | `test_reference_achat_conserve` |
+| 4.* Test non utilisé pour choisir | `metrics.optimiser_sur_reglage` | `test_reglage_independant_du_test` |
+| 5 interface et graphiques | `app.py`, `viz.py` | `tests/test_app.py` (démarrage sans erreur ; rendu visuel **non** vérifié dans un navigateur) |
+| Régimes de marché | `regimes.py`, onglet *Régimes* | `tests/test_regimes.py` (causalité, alignement sur la veille, séries courtes) |
+| Contrôles de cohérence | `controles.py`, onglet *Contrôles* | `tests/test_controles.py` (chaque contrôle détecte une erreur injectée) |
+| Aide, glossaire, sources | `aide.py`, onglet *Aide et sources* | `tests/test_app.py` (glossaire, filtre) |
+| 6 sources | `Sources.md` | Statuts « à vérifier » explicites |

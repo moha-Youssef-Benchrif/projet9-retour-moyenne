@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# Dépendances Node (se réinstallent avec `npm install`)
+node_modules/
+
+# Données Yahoo Finance téléchargées : non redistribuables, régénérées par l'application
+data/cache/
+data/trace.csv
+
+# Fichiers générés (régénérés par les scripts de build)
+dossier/build/
+rapport/build/
+presentation/assets/*.png
+presentation/assets/*.mmd
+dossier/tools/package-lock.json
+
+# Streamlit : secrets éventuels (jamais versionnés)
+.streamlit/secrets.toml
+
+# Éditeurs et système
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+~$*

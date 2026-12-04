@@ -1,0 +1,13 @@
+yfinance>=1.8
+pandas>=3.0
+numpy>=2.0
+plotly>=6.0
+streamlit>=1.57
+pytest>=9.0
+nbformat
+nbclient
+ipykernel
+matplotlib
+markdown
+pypdf
+pillow

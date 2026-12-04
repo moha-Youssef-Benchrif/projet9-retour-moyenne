@@ -1,0 +1,207 @@
+"""Moteur de calcul causal et backtest (étape 3).
+
+Conventions (toutes documentées, aucune implicite) :
+
+* Indicateurs : fenêtre de N barres QUI INCLUT la barre du jour t (rolling classique).
+      moyenne_t = mean(P_{t-N+1..t}),   sigma_t = std(P_{t-N+1..t}, ddof=1)
+      z_t = (P_t - moyenne_t) / sigma_t        (NaN si sigma_t == 0 ou fenêtre incomplète)
+  Aucune observation postérieure à t n'est utilisée.
+* Un signal est calculé à la CLÔTURE de t. L'état de la stratégie est `etat_t`.
+* Décalage : exposition_t = etat_{t-d} * levier (d = 1 par défaut). C'est le SEUL décalage du code
+  (fonction `appliquer_decalage`). Avec d=1 la position tenue pendant la barre t+1 gagne le rendement
+  P_{t+1}/P_t - 1 : l'exécution est donc supposée à la clôture du jour du signal (hypothèse optimiste,
+  voir README ; d=2 donne l'exécution à la clôture suivante).
+* Coûts : turnover_t = |exposition_t - exposition_{t-1}| ; coût_t = turnover_t * (frais+slippage)/1e4,
+  débité sur le rendement de la barre où la nouvelle exposition est effective.
+  Entrée = 1 unité, sortie = 1 unité, retournement direct = 2 unités (mais interdit ici).
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import numpy as np
+import pandas as pd
+
+from . import config
+from .config import Params
+
+
+# ----------------------------------------------------------------------------------------
+# Indicateurs
+# ----------------------------------------------------------------------------------------
+def indicateurs(prix: pd.Series, fenetre: int, k_bandes: float = 2.0) -> pd.DataFrame:
+    """Moyenne mobile, écart-type, z-score et bandes de Bollinger (± k_bandes écarts-types)."""
+    roll = prix.rolling(window=fenetre, min_periods=fenetre)  # période d'échauffement -> NaN
+    moyenne = roll.mean()
+    sigma = roll.std(ddof=1)
+    sigma_sure = sigma.where(sigma > 0)  # sigma nul -> NaN : évite la division par zéro
+    z = (prix - moyenne) / sigma_sure
+    return pd.DataFrame({
+        "prix": prix, "moyenne": moyenne, "sigma": sigma, "z": z,
+        "bande_haute": moyenne + k_bandes * sigma, "bande_basse": moyenne - k_bandes * sigma,
+    })
+
+
+# ----------------------------------------------------------------------------------------
+# Machine à états des signaux
+# ----------------------------------------------------------------------------------------
+def generer_etats(z: np.ndarray, prix: np.ndarray, p: Params, premier_trade: int = 0):
+    """Calcule l'état voulu à la clôture de chaque barre : +1 long, -1 short, 0 flat.
+
+    Règles :
+    * ENTRÉE par franchissement : z_t <= -seuil et z_{t-1} > -seuil (long) ; symétrique pour le short.
+      Un franchissement évite de rouvrir immédiatement après un stop tant que z reste extrême.
+    * SORTIE : retour vers la moyenne (long : z >= -seuil_sortie), OU stop sur z, OU stop de perte
+      depuis l'entrée, OU durée maximale atteinte, OU z indisponible (NaN).
+    * Une barre de sortie ne peut pas être aussi une barre d'entrée : pas de retournement direct,
+      une position inverse nécessite d'abord un état flat.
+    * Aucune entrée avant l'indice `premier_trade` (début de la période évaluée).
+    """
+    n = len(z)
+    etat = np.zeros(n, dtype=int)
+    raison = np.full(n, "", dtype=object)
+    cur, i_entree, p_entree = 0, 0, 0.0
+    for i in range(n):
+        zi = z[i]
+        if cur != 0:
+            if np.isnan(zi):
+                cur, raison[i] = 0, "donnée indisponible"
+            else:
+                retour = zi >= -p.seuil_sortie if cur == 1 else zi <= p.seuil_sortie
+                stop_z = p.stop_z > 0 and ((cur == 1 and zi <= -p.stop_z) or (cur == -1 and zi >= p.stop_z))
+                stop_perte = p.stop_perte_pct > 0 and cur * (prix[i] / p_entree - 1) <= -p.stop_perte_pct
+                duree = p.duree_max > 0 and (i - i_entree) >= p.duree_max
+                if stop_z or stop_perte:
+                    cur, raison[i] = 0, "stop"
+                elif retour:
+                    cur, raison[i] = 0, "retour à la moyenne"
+                elif duree:
+                    cur, raison[i] = 0, "durée maximale"
+        elif i >= max(premier_trade, 1) and not np.isnan(zi) and not np.isnan(z[i - 1]):
+            if zi <= -p.seuil_entree and z[i - 1] > -p.seuil_entree:
+                cur = 1
+            elif p.mode == "long_short" and zi >= p.seuil_entree and z[i - 1] < p.seuil_entree:
+                cur = -1
+            if cur != 0:
+                i_entree, p_entree = i, prix[i]
+        etat[i] = cur
+    return etat, raison
+
+
+def appliquer_decalage(etat: pd.Series, decalage: int) -> pd.Series:
+    """UNIQUE point où le décalage est appliqué : l'état de t n'agit qu'à t+decalage."""
+    return etat.shift(decalage).fillna(0)
+
+
+# ----------------------------------------------------------------------------------------
+# Backtest
+# ----------------------------------------------------------------------------------------
+def drawdown(capital: pd.Series) -> pd.Series:
+    """Perte depuis le plus haut précédent, calculée sur la courbe de capital NETTE."""
+    return capital / capital.cummax() - 1.0
+
+
+@dataclass
+class Backtest:
+    df: pd.DataFrame
+    trades: pd.DataFrame
+    params: Params
+    avertissements: list = field(default_factory=list)
+
+
+def backtest(prix: pd.Series, p: Params, debut=None, fin=None) -> Backtest:
+    """Backtest causal sur [debut, fin].
+
+    Les observations AVANT `debut` initialisent seulement les fenêtres glissantes : aucune position
+    n'y est ouverte et leurs rendements ne sont pas comptés. Couper les données à `fin` ne change pas
+    le passé (tout est causal), ce qui permet d'optimiser sur le Réglage sans voir le Test.
+    """
+    p.valider()
+    prix = prix.sort_index()
+    prix = prix[~prix.index.duplicated(keep="last")].dropna()
+    prix = prix[prix > 0]
+    avert: list[str] = []
+    if fin is not None:
+        prix = prix[prix.index <= pd.Timestamp(fin)]
+    if len(prix) < p.fenetre + 2:
+        avert.append(f"Série trop courte ({len(prix)} points pour une fenêtre de {p.fenetre}) : aucun calcul.")
+        return Backtest(_df_vide(), _trades_vides(), p, avert)
+
+    ind = indicateurs(prix, p.fenetre, p.seuil_entree)
+    i0 = int(prix.index.searchsorted(pd.Timestamp(debut))) if debut is not None else 0
+    etat_arr, raison = generer_etats(ind["z"].to_numpy(), prix.to_numpy(), p, premier_trade=i0)
+    etat = pd.Series(etat_arr, index=prix.index)
+    expo = appliquer_decalage(etat, p.decalage) * p.levier
+
+    ret_actif = prix.pct_change().fillna(0.0)
+    brut = expo * ret_actif
+    turnover = expo.diff().abs()
+    turnover.iloc[0] = abs(expo.iloc[0])
+    cout = turnover * (p.frais_bps + p.slippage_bps) / 1e4
+    net = (brut - cout).clip(lower=-1.0)  # une perte > 100 % est plafonnée (ruine)
+
+    df = ind.copy()
+    df["etat"], df["exposition"] = etat, expo
+    df["ret_actif"], df["ret_brut"], df["turnover"], df["cout"], df["ret_net"] = ret_actif, brut, turnover, cout, net
+    df = df.iloc[i0:].copy()  # seule la période évaluée est comptée
+    df["capital"] = p.capital * (1.0 + df["ret_net"]).cumprod()
+    df["capital_brut"] = p.capital * (1.0 + df["ret_brut"]).cumprod()
+    df["drawdown"] = drawdown(df["capital"])
+    df.attrs["debut_evalue"] = df.index[0]
+
+    tr = _extraire_transactions(df, prix, raison, p, i0)
+    if tr.empty:
+        avert.append("Aucune transaction sur la période : les métriques de transaction sont indisponibles.")
+    return Backtest(df, tr, p, avert)
+
+
+def _df_vide() -> pd.DataFrame:
+    cols = ["prix", "moyenne", "sigma", "z", "bande_haute", "bande_basse", "etat", "exposition", "ret_actif",
+            "ret_brut", "turnover", "cout", "ret_net", "capital", "capital_brut", "drawdown"]
+    return pd.DataFrame(columns=cols, index=pd.DatetimeIndex([], name="Date"), dtype=float)
+
+
+def _trades_vides() -> pd.DataFrame:
+    return pd.DataFrame(columns=["sens", "date_entree", "date_sortie", "prix_entree", "prix_sortie", "jours",
+                                 "rendement_brut", "rendement_net", "resultat_net", "raison_sortie", "statut"])
+
+
+def _extraire_transactions(df: pd.DataFrame, prix: pd.Series, raison, p: Params, i0: int) -> pd.DataFrame:
+    """Une transaction = suite de barres d'exposition de même signe.
+
+    Date d'entrée = première barre exposée ; date de sortie = première barre à nouveau flat (barre où
+    le coût de sortie est débité). Prix d'entrée/sortie = prix de référence d'exécution : clôture de la
+    barre précédant la première / la dernière barre exposée (clôture du signal pour décalage = 1).
+    Résultat net en devise = capital avant entrée × rendement net composé (coûts inclus).
+    """
+    expo = np.sign(df["exposition"].to_numpy())
+    net, brut = df["ret_net"].to_numpy(), df["ret_brut"].to_numpy()
+    cap = df["capital"].to_numpy()
+    n = len(df)
+    lignes, i = [], 0
+    while i < n:
+        if expo[i] == 0:
+            i += 1
+            continue
+        a, sens = i, expo[i]
+        while i < n and expo[i] == sens:
+            i += 1
+        b = i - 1                        # dernière barre exposée
+        ouverte = i >= n                 # toujours ouverte à la fin des données
+        e = b if ouverte else i          # barre de sortie (coût de sortie débité)
+        g_net = float(np.prod(1 + net[a:e + 1]) - 1)
+        g_brut = float(np.prod(1 + brut[a:e + 1]) - 1)
+        cap_av = cap[a - 1] if a > 0 else p.capital
+        idx = df.index
+        pos = lambda k: prix.index.get_loc(idx[k])  # noqa: E731
+        lignes.append({
+            "sens": "long" if sens > 0 else "short",
+            "date_entree": idx[a], "date_sortie": pd.NaT if ouverte else idx[e],
+            "prix_entree": float(prix.iloc[pos(a) - 1]) if pos(a) > 0 else np.nan,
+            "prix_sortie": np.nan if ouverte else float(prix.iloc[pos(b)]),
+            "jours": int(b - a + 1), "rendement_brut": g_brut, "rendement_net": g_net,
+            "resultat_net": float(cap_av * g_net),
+            "raison_sortie": "position ouverte" if ouverte else str(raison[pos(e) - p.decalage]),
+            "statut": "ouverte" if ouverte else "clôturée",
+        })
+    return pd.DataFrame(lignes) if lignes else _trades_vides()
