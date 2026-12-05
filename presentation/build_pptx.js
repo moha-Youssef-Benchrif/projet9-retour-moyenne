@@ -1,7 +1,7 @@
 /* Diaporama explicatif — Projet 9 : trading par retour à la moyenne.
  * Destinataire : l'enseignant (présentation orale, environ 25 minutes pour 15 diapositives).
  *
- * Sources des chiffres : résultats RÉELS exécutés le 2026-12-01 (paramètres par défaut, long seulement),
+ * Sources des chiffres : résultats RÉELS exécutés le 2026-12-05 (données jusqu'au 2026-12-04) (paramètres par défaut, long seulement),
  * voir RAPPORT.md. Les figures « prix » et « z-score » viennent de DONNÉES FICTIVES de démonstration
  * (dossier/figures.py), signalées comme telles sur la diapositive.
  *
@@ -139,7 +139,7 @@ async function preparerFlux() {
   s.addText([
     { text: "Projet 9 : conception, méthode et résultats", options: { breakLine: true, fontSize: 22, bold: true } },
     { text: "Projet éducatif d'analyse historique, non un conseil en investissement", options: { breakLine: true, fontSize: 16 } },
-    { text: "1er décembre 2026 · Auteur : [à renseigner]", options: { fontSize: 16 } },
+    { text: "5 décembre 2026 · Auteur : [à renseigner]", options: { fontSize: 16 } },
   ], { placeholder: "body" });
   s.addShape(pres.ShapeType.ellipse, { x: 9.2, y: 1.6, w: 3.6, h: 3.6, fill: { color: C.accent1 }, line: { color: C.accent1, width: 0.5 }, objectName: nom("rond") });
   s.addImage({ data: I.chart, x: 10.0, y: 2.4, w: 2.0, h: 2.0, altText: "Icône de courbe de prix", objectName: nom("icone") });
@@ -149,7 +149,7 @@ async function preparerFlux() {
   s = pres.addSlide({ masterName: "CONTENU", sectionTitle: "Introduction" });
   s.addText("Ce que nous avons construit", { placeholder: "title" });
   texte(s, "Un prix qui s'écarte fortement de sa moyenne revient-il vers elle, après coûts et hors échantillon ?", { x: 0.6, y: 1.5, w: 12.1, h: 0.9, fontSize: 24, italic: true, color: C.text2, fontFace: "Cambria" });
-  const stats = [["5", "ETF liquides cotés en USD : SPY, QQQ, IWM, GLD, TLT"], ["5 513", "barres quotidiennes par actif, de 2005 à 2026"], ["13", "pages en 5 groupes dans l'application Streamlit"], ["110", "tests automatiques, tous passés"]];
+  const stats = [["5", "ETF liquides cotés en USD : SPY, QQQ, IWM, GLD, TLT"], ["5 516", "barres quotidiennes par actif, de 2005 à 2026"], ["13", "pages en 5 groupes dans l'application Streamlit"], ["110", "tests automatiques, tous passés"]];
   stats.forEach(([n, l], i) => {
     const x = 0.6 + i * 3.1;
     carte(s, x, 2.7, 2.9, 2.5);
@@ -223,7 +223,7 @@ async function preparerFlux() {
     texte(s, d, { x: x + 0.25, y: 4.8, w: 3.2, h: 0.9, fontSize: 14, color: C.text1 });
   }
   pastille(s, "Hypothèse saisie", 0.6, 6.15, 2.1, C.accent2);
-  texte(s, "Exécution supposée au prix de clôture du signal : optimiste. Avec 2 barres de décalage, SPY perd environ 10 points sur le Test (84,1 % → 73,7 %).", { x: 2.9, y: 6.1, w: 9.85, h: 0.75, fontSize: 14, color: C.text1 });
+  texte(s, "Exécution supposée au prix de clôture du signal : optimiste. Avec 2 barres de décalage, SPY perd environ 10 points sur le Test (84,1 % → 73,6 %).", { x: 2.9, y: 6.1, w: 9.85, h: 0.75, fontSize: 14, color: C.text1 });
   s.addNotes("C'est le point méthodologique central. Un signal calculé à la clôture de t ne peut produire d'effet qu'à t+1. Le décalage est appliqué à un seul endroit du code et testé. Il reste une hypothèse optimiste : on suppose pouvoir exécuter au prix de clôture même du signal. L'option deux barres mesure la sensibilité.");
 
   // ============================================================ 6. Parcours des données
@@ -287,8 +287,8 @@ async function preparerFlux() {
   s.addShape(pres.ShapeType.roundRect, { x: 9.15, y: 1.6, w: 3.6, h: 1.2, rectRadius: 0.1, fill: { color: C.accent2 }, line: { color: C.accent2, width: 0.5 }, objectName: nom("bloc-test") });
   texte(s, [{ text: "Réglage · 70 %", options: { bold: true, breakLine: true, fontSize: 22 } }, { text: "examiner et choisir les paramètres", options: { fontSize: 15 } }], { x: 0.9, y: 1.75, w: 7.9, h: 0.95, color: C.background1 });
   texte(s, [{ text: "Test · 30 %", options: { bold: true, breakLine: true, fontSize: 22 } }, { text: "hors échantillon", options: { fontSize: 15 } }], { x: 9.4, y: 1.75, w: 3.2, h: 0.95, color: C.text2 });
-  texte(s, "2005-01-03  →  2020-05-01", { x: 0.6, y: 2.9, w: 8.47, h: 0.35, fontSize: 15, color: C.text1 });
-  texte(s, "2020-05-04  →  2026-12-01", { x: 9.15, y: 2.9, w: 3.6, h: 0.35, fontSize: 15, color: C.text1 });
+  texte(s, "2005-01-03  →  2020-05-05", { x: 0.6, y: 2.9, w: 8.47, h: 0.35, fontSize: 15, color: C.text1 });
+  texte(s, "2020-05-06  →  2026-12-04", { x: 9.15, y: 2.9, w: 3.6, h: 0.35, fontSize: 15, color: C.text1 });
   const val = [["Coupure chronologique", "jamais de mélange aléatoire des dates"], ["Test initialisé avec le passé", "les données antérieures remplissent les fenêtres, sans compter leurs rendements"], ["Optimisation sur le Réglage", "critère fixé à l'avance ; le Test lui est inaccessible (testé)"]];
   val.forEach(([t, d], i) => {
     const x = 0.6 + i * 4.2;
@@ -314,8 +314,8 @@ async function preparerFlux() {
     showValue: true, dataLabelPosition: "outEnd", dataLabelFontSize: 11, dataLabelFontFace: "+mn-lt", dataLabelColor: HEX.dk1, dataLabelFormatCode: "0.0",
   };
   s.addChart(pres.charts.BAR, [
-    { name: "Stratégie (net)", labels: actifs, values: [84.1, 73.2, 40.2, 13.9, -7.3] },
-    { name: "Achat-conservation", labels: actifs, values: [184.7, 221.7, 137.0, 105.9, -41.3] },
+    { name: "Stratégie (net)", labels: actifs, values: [84.1, 73.2, 40.2, 18.1, -7.3] },
+    { name: "Achat-conservation", labels: actifs, values: [179.9, 209.9, 137.1, 118.1, -39.6] },
   ], { ...optsBase, x: 0.6, y: 1.45, w: 6.05, h: 4.35, title: "Rendement net sur le Test (%)", valAxisMinVal: -100, valAxisMaxVal: 250, valAxisMajorUnit: 50, valAxisLabelFormatCode: "0" });
   s.addChart(pres.charts.BAR, [
     { name: "Stratégie (net)", labels: actifs, values: [-10.5, -11.2, -13.2, -10.0, -24.7] },
@@ -323,13 +323,13 @@ async function preparerFlux() {
   ], { ...optsBase, x: 6.8, y: 1.45, w: 5.95, h: 4.35, title: "Perte maximale sur le Test (%)", valAxisMinVal: -60, valAxisMaxVal: 0, valAxisMajorUnit: 10, valAxisLabelFormatCode: "0", catAxisLabelPos: "high" });
   carte(s, 0.6, 5.95, 12.15, 0.85);
   texte(s, [{ text: "Moins de rendement, mais des pertes plus faibles : ", options: { bold: true, color: C.text2 } }, { text: "exposée 12 à 23 % du temps. Seulement 31 à 40 transactions de Test : trop peu pour conclure." }], { x: 0.85, y: 6.1, w: 11.65, h: 0.6, fontSize: 16, color: C.text1 });
-  texte(s, "Paramètres par défaut, long seulement, exécutés le 2026-12-01 sur données Yahoo. Achat-conservation avec un seul coût d'entrée.", { x: 0.6, y: 6.78, w: 12.1, h: 0.22, fontSize: 10, color: C.accent5 });
+  texte(s, "Paramètres par défaut, long seulement, exécutés le 2026-12-05 sur données Yahoo (jusqu'au 2026-12-04). Achat-conservation avec un seul coût d'entrée.", { x: 0.6, y: 6.78, w: 12.1, h: 0.22, fontSize: 10, color: C.accent5 });
   s.addNotes("Premier résultat réel, sur le Test hors échantillon. À gauche, le rendement net : la stratégie rapporte moins que l'achat-conservation sur les actifs qui ont fortement monté. À droite, la perte maximale : elle est plus faible sur les cinq actifs, ce qui est normal puisque la stratégie n'est exposée que douze à vingt-trois pour cent du temps. Avec trente et un à quarante transactions, on ne peut pas conclure statistiquement. Aucun test de significativité n'a été fait.");
 
   // ============================================================ 11. Sensibilité
   s = pres.addSlide({ masterName: "CONTENU", sectionTitle: "Validation et résultats" });
   s.addText("Des résultats sensibles aux hypothèses", { placeholder: "title" });
-  s.addChart(pres.charts.BAR, [{ name: "SPY, rendement net sur le Test", labels: ["Base", "Frais ×4", "Décalage 2 barres", "Fenêtre 40 j", "Seuil d'entrée 2,5", "Long/short"], values: [84.1, 58.3, 73.7, 37.6, 37.7, 52.2] }], {
+  s.addChart(pres.charts.BAR, [{ name: "SPY, rendement net sur le Test", labels: ["Base", "Frais ×4", "Décalage 2 barres", "Fenêtre 40 j", "Seuil d'entrée 2,5", "Long/short"], values: [84.1, 58.3, 73.6, 35.6, 37.7, 52.2] }], {
     barDir: "col", barGapWidthPct: 45, chartColors: [HEX.accent1, HEX.accent5, HEX.accent5, HEX.accent5, HEX.accent5, HEX.accent5],
     showLegend: false, showTitle: true, title: "SPY, rendement net sur le Test (%)", titleFontSize: 15, titleFontFace: "+mn-lt", titleColor: HEX.dk2,
     catAxisLabelFontSize: 12, catAxisLabelFontFace: "+mn-lt", catAxisLabelColor: HEX.dk1,
@@ -396,7 +396,7 @@ async function preparerFlux() {
   s = pres.addSlide({ masterName: "FIN", sectionTitle: "Conclusion" });
   s.addText("Sources et vérification", { placeholder: "title" });
   texte(s, "Données", { x: 0.8, y: 1.9, w: 5.6, h: 0.4, fontSize: 20, bold: true, color: C.accent2 });
-  texte(s, puces(["Yahoo Finance via yfinance 1.8.0", "Téléchargement du 2026-12-01 (vérifié localement)"]), { x: 0.8, y: 2.4, w: 5.6, h: 1.2, fontSize: 16, color: C.background2 });
+  texte(s, puces(["Yahoo Finance via yfinance 1.8.0", "Téléchargement du 2026-12-05 (vérifié localement)"]), { x: 0.8, y: 2.4, w: 5.6, h: 1.2, fontSize: 16, color: C.background2 });
   texte(s, "Références méthodologiques", { x: 0.8, y: 3.8, w: 5.8, h: 0.4, fontSize: 20, bold: true, color: C.accent2 });
   texte(s, puces(["Poterba & Summers (1988) · Sharpe (1994)", "Bailey et coll. (2014, 2017) · Magdon-Ismail & Atiya (2004)", "Bollinger (2001)"]), { x: 0.8, y: 4.3, w: 6.2, h: 1.6, fontSize: 16, color: C.background2 });
   carte(s, 7.5, 1.9, 5.0, 3.0, C.accent1);

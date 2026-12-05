@@ -84,7 +84,7 @@ L'univers est composé de cinq ETF liquides cotés en USD ({{ref:actifs}}). Ce c
 | GLD | Or physique | Matières premières |
 | TLT | Obligations du Trésor américain à 20 ans et plus | Obligations |
 
-Les données sont des barres quotidiennes du 2005-01-03 au 2026-12-01, soit 5 513 barres par actif. L'accessibilité de Yahoo Finance pour ces actifs a été vérifiée le 2026-12-01.
+Les données sont des barres quotidiennes du 2005-01-03 au 2026-12-04, soit 5 516 barres par actif. L'accessibilité de Yahoo Finance pour ces actifs a été vérifiée le 2026-12-05.
 
 ## 2.2 Série de prix et devise
 
@@ -92,7 +92,7 @@ La série utilisée pour les signaux comme pour les rendements est `Adj Close`, 
 
 ## 2.3 Collecte, nettoyage et horodatages
 
-La collecte utilise la bibliothèque `yfinance`. Le nettoyage convertit l'index en dates de jour de bourse, trie par ordre chronologique, supprime les doublons (en conservant la dernière observation) et retire les valeurs manquantes, infinies ou négatives, sans interpolation, car un prix inventé fausserait les rendements. Les sauts de plus de 40 % en un jour sont signalés mais jamais supprimés. Sur le téléchargement réel du 2026-12-01, aucune ligne n'a été retirée ni signalée pour les cinq actifs.
+La collecte utilise la bibliothèque `yfinance`. Le nettoyage convertit l'index en dates de jour de bourse, trie par ordre chronologique, supprime les doublons (en conservant la dernière observation) et retire les valeurs manquantes, infinies ou négatives, sans interpolation, car un prix inventé fausserait les rendements. Les sauts de plus de 40 % en un jour sont signalés mais jamais supprimés. Sur le téléchargement réel du 2026-12-05, aucune ligne n'a été retirée ni signalée pour les cinq actifs.
 
 Trois informations temporelles sont enregistrées et affichées séparément : la date de la dernière barre quotidienne, l'horodatage de récupération en UTC et, seulement si la source la fournit, l'heure de dernière cotation. Pour des données quotidiennes, la dernière barre n'est pas une cotation en temps réel ; lorsque l'heure de cotation manque, l'interface l'indique plutôt que de la déduire.
 
@@ -222,7 +222,7 @@ Une métrique impossible à calculer (volatilité nulle, aucune transaction) est
 
 ## 3.9 Séparation Réglage/Test et optimisation
 
-L'historique est découpé de façon **chronologique** : le Réglage (2005-01-03 → 2020-05-01, 70 %) sert à examiner les paramètres ; le Test (2020-05-04 → 2026-12-01, 30 %) est la seule évaluation hors échantillon. Le Test est initialisé avec les observations antérieures pour remplir les fenêtres glissantes, sans compter leurs rendements et sans position héritée du Réglage.
+L'historique est découpé de façon **chronologique** : le Réglage (2005-01-03 → 2020-05-05, 70 %) sert à examiner les paramètres ; le Test (2020-05-06 → 2026-12-04, 30 %) est la seule évaluation hors échantillon. Le Test est initialisé avec les observations antérieures pour remplir les fenêtres glissantes, sans compter leurs rendements et sans position héritée du Réglage.
 
 L'optimisation, lorsqu'elle est utilisée, porte sur une grille de 18 combinaisons (fenêtre de 10, 20 ou 40 jours ; seuil d'entrée de 1,5, 2 ou 2,5 ; seuil de sortie de 0 ou 0,5). Elle coupe elle-même les données à la fin du Réglage. Son critère, fixé à l'avance, est le Sharpe net avec au moins 10 transactions.
 
@@ -271,7 +271,7 @@ Pour la première session, un bandeau en quatre étapes mène l'utilisateur à l
 
 ## 4.5 Ergonomie
 
-Une revue heuristique des dix principes d'utilisabilité de Nielsen, menée par lecture du code et captures réelles, sans test auprès d'utilisateurs, a donné une note moyenne de 3,3 sur 5. Cinq corrections ont été appliquées et testées : un bouton « Rétablir les valeurs par défaut » ; des messages d'erreur en langage clair, avec le détail technique à part et un bouton « Réessayer » ; des formats français (« 5 513 », « 72,5 % ») ; un rapport de nettoyage en phrase ; des hypothèses regroupées en trois volets avec info-bulles. Une limite subsiste : les curseurs et champs numériques suivent la langue du navigateur et gardent le point décimal. Une capture réelle a aussi révélé que trois horodatages du bandeau étaient tronqués à l'écran ; l'affichage a été corrigé.
+Une revue heuristique des dix principes d'utilisabilité de Nielsen, menée par lecture du code et captures réelles, sans test auprès d'utilisateurs, a donné une note moyenne de 3,3 sur 5. Cinq corrections ont été appliquées et testées : un bouton « Rétablir les valeurs par défaut » ; des messages d'erreur en langage clair, avec le détail technique à part et un bouton « Réessayer » ; des formats français (« 5 516 », « 72,5 % ») ; un rapport de nettoyage en phrase ; des hypothèses regroupées en trois volets avec info-bulles. Une limite subsiste : les curseurs et champs numériques suivent la langue du navigateur et gardent le point décimal. Une capture réelle a aussi révélé que trois horodatages du bandeau étaient tronqués à l'écran ; l'affichage a été corrigé.
 
 # Chapitre 5 — Validation et résultats
 
@@ -294,13 +294,13 @@ La suite compte 110 tests, tous passés le 2026-12-05 ({{ref:tests}}). Ils utili
 
 ## 5.2 Contrôles sur données réelles
 
-Le téléchargement réel du 2026-12-01 a donné cinq actifs au statut `a_jour`, en USD, avec 0 doublon, 0 valeur invalide et 0 saut supérieur à 40 %. Sur les données en cache de SPY et de TLT, avec les hypothèses par défaut, la page *Contrôles* a donné 16 contrôles réussis et aucun échec. Le carnet s'exécute de bout en bout sans erreur de cellule. Ces contrôles couvrent la configuration courante ; ils ne prouvent pas l'absence de toute erreur.
+Le téléchargement réel du 2026-12-05 a donné cinq actifs au statut `a_jour`, en USD, avec 5 516 barres chacun, 0 doublon, 0 valeur invalide et 0 saut supérieur à 40 %. Sur les données en cache des cinq actifs, avec les hypothèses par défaut, la page *Contrôles* a donné 16 contrôles réussis et aucun échec pour chacun. Le carnet, ré-exécuté le 2026-12-05, s'exécute de bout en bout sans erreur de cellule. Ces contrôles couvrent la configuration courante ; ils ne prouvent pas l'absence de toute erreur.
 
 ## 5.3 Résultats sur le Test
 
-Les résultats de cette section ont été exécutés le 2026-12-01 sur des données Yahoo, avec les hypothèses par défaut et la stratégie long seulement. L'achat-conservation de référence supporte un seul coût d'entrée. Sur le Test, la stratégie fait moins bien que l'achat-conservation sur SPY, QQQ, IWM et GLD, mieux sur TLT, et subit des pertes maximales plus faibles sur les cinq actifs ({{ref:rend}}, {{ref:metriques}}).
+Les résultats de cette section ont été exécutés le 2026-12-05 sur des données Yahoo allant jusqu'au 2026-12-04, avec les hypothèses par défaut et la stratégie long seulement. L'achat-conservation de référence supporte un seul coût d'entrée. Sur le Test, la stratégie fait moins bien que l'achat-conservation sur SPY, QQQ, IWM et GLD, mieux sur TLT, et subit des pertes maximales plus faibles sur les cinq actifs ({{ref:rend}}, {{ref:metriques}}).
 
-{{fig:rend|fig_rendements.png|Rendement net sur le Test (2020-05-04 → 2026-12-01), en pourcentage}}
+{{fig:rend|fig_rendements.png|Rendement net sur le Test (2020-05-06 → 2026-12-04), en pourcentage}}
 
 La stratégie n'est exposée que 12 à 23 % du temps, ce qui explique en partie l'écart de rendement et la moindre perte maximale. Comparer son rendement brut à celui d'un achat-conservation n'est donc pas équitable : seule la lecture rendement/risque a un sens, et elle reste limitée.
 
@@ -311,7 +311,7 @@ La stratégie n'est exposée que 12 à 23 % du temps, ce qui explique en partie 
 | SPY | 72,5 | 36 | 89 % | 0,86 | −10,5 | −24,5 |
 | QQQ | 109,1 | 31 | 77 % | 0,57 | −11,2 | −35,1 |
 | IWM | 29,4 | 32 | 72 % | 0,36 | −13,2 | −31,9 |
-| GLD | 13,0 | 33 | 70 % | 0,04 | −10,0 | −34,9 |
+| GLD | 13,0 | 33 | 73 % | 0,11 | −10,0 | −34,9 |
 | TLT | 4,1 | 40 | 58 % | −0,38 | −24,7 | −48,4 |
 
 ## 5.4 Stabilité entre Réglage et Test
@@ -322,7 +322,7 @@ Le passage du Réglage au Test n'est pas stable ({{ref:stab}}) : le rendement ne
 
 ## 5.5 Sensibilité aux hypothèses
 
-Sur SPY, une fenêtre de 40 jours ou un seuil d'entrée de 2,5 divise le rendement net du Test par plus de 2 ({{ref:sens}}). Quadrupler les frais coûte environ 26 points (84,1 % puis 58,3 %) ; un décalage d'exécution de deux barres coûte environ 10 points (84,1 % puis 73,7 %). Ces scénarios ont été calculés sur le Test à titre descriptif ; aucun paramètre n'a été modifié ensuite, et ils ne doivent pas servir à choisir de nouveaux paramètres.
+Sur SPY, une fenêtre de 40 jours ou un seuil d'entrée de 2,5 divise le rendement net du Test par plus de 2 ({{ref:sens}}). Quadrupler les frais coûte environ 26 points (84,1 % puis 58,3 %) ; un décalage d'exécution de deux barres coûte environ 10 points (84,1 % puis 73,6 %). Ces scénarios ont été calculés sur le Test à titre descriptif ; aucun paramètre n'a été modifié ensuite, et ils ne doivent pas servir à choisir de nouveaux paramètres.
 
 {{fig:sens|fig_sensibilite.png|Sensibilité du rendement net de SPY sur le Test, un paramètre modifié à la fois}}
 
@@ -336,12 +336,12 @@ Sur la période complète de SPY (Réglage et Test réunis), la contribution se 
 | --- | --- | --- | --- | --- |
 | Volatilité basse / range | 1 645 | 215 | 30,6 % | oui |
 | Volatilité basse / tendance | 1 115 | 2 | −0,6 % | non (moins de 30 jours exposés) |
-| Volatilité haute / range | 1 722 | 322 | 6,0 % | oui |
+| Volatilité haute / range | 1 725 | 322 | 6,0 % | oui |
 | Volatilité haute / tendance | 931 | 187 | 127,8 % | oui |
 
 ## 5.7 Reproductibilité
 
-Les résultats dépendent de la série `Adj Close` au moment du téléchargement. Après un nouveau téléchargement de SPY le 2026-12-01 à 16:35 UTC, l'achat-conservation du Test s'affiche à 184,5 % dans l'application, contre 184,7 % dans les résultats cités plus haut (téléchargement de 15:57 UTC) ; les chiffres de la stratégie n'ont pas changé. L'écart est faible, mais il illustre pourquoi les résultats sont datés et pourquoi le journal de traçabilité enregistre chaque téléchargement.
+Les résultats dépendent de la série `Adj Close` au moment du téléchargement. Un premier nouveau téléchargement de SPY, le 2026-12-01 à 16:35 UTC, avait déjà fait passer l'achat-conservation du Test de 184,7 % à 184,5 % sans changer les chiffres de la stratégie. La collecte complète du 2026-12-05 va plus loin : trois barres ont été ajoutées (2026-12-02 à 2026-12-04) et la coupure chronologique 70/30 s'est décalée de deux jours (le Test commence le 2020-05-06 au lieu du 2020-05-04). Les chiffres de la stratégie restent identiques pour SPY, QQQ, IWM et TLT ; ils changent pour GLD sur le Test (rendement net 13,9 % → 18,1 %, Sharpe 0,04 → 0,11, taux de gain 70 % → 73 %), pour les références achat-conservation (SPY 184,7 % → 179,9 %, QQQ 221,7 % → 209,9 %, IWM 137,0 % → 137,1 %, GLD 105,9 % → 118,1 %, TLT −41,3 % → −39,6 %) et pour deux scénarios de sensibilité de SPY (fenêtre de 40 jours : 37,6 % → 35,6 % ; décalage de deux barres : 73,7 % → 73,6 %). Nous n'avons pas isolé la part de ces écarts due à la nouvelle coupure de celle due aux trois barres ajoutées. Aucun paramètre n'a été modifié. Ces écarts illustrent pourquoi les résultats sont datés, pourquoi le script `dossier/resultats_reels.py` les recalcule à la demande et pourquoi le journal de traçabilité enregistre chaque téléchargement.
 
 # Chapitre 6 — Discussion et limites
 

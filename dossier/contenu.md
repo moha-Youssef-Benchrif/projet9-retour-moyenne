@@ -3,7 +3,7 @@
 <h1 class="coverh">Projet 9 — Trading par retour à la moyenne</h1>
 <div class="sub">Conception de l'outil et de son interface : menu, méthodes, formules, visualisations et glossaire</div>
 <table class="meta">
-<tr><td>Date de rédaction</td><td>1er décembre 2026</td></tr>
+<tr><td>Date de rédaction</td><td>5 décembre 2026</td></tr>
 <tr><td>Auteur</td><td>[à renseigner]</td></tr>
 <tr><td>Code décrit</td><td>dossier <code>Projet9_RetourMoyenne</code> (Streamlit, <code>yfinance</code> 1.8.0, 110 tests pytest passés le 2026-12-05)</td></tr>
 </table>
@@ -33,13 +33,13 @@
 - Une introduction guidée en quatre étapes, qui mène à un premier résultat hors échantillon (passable à tout moment, sans donnée personnelle).
 - 110 tests pytest, tous passés le 2026-12-05 ; un carnet exécuté sans erreur.
 
-**Résultats observés** (paramètres par défaut, long seulement, exécutés le 2026-12-01 sur des données réelles Yahoo) <span class="b fait">Fait</span>
+**Résultats observés** (paramètres par défaut, long seulement, exécutés le 2026-12-05 sur des données réelles Yahoo allant jusqu'au 2026-12-04) <span class="b fait">Fait</span>
 
-| | Réglage (2005-01-03 → 2020-05-01) | Test (2020-05-04 → 2026-12-01) |
+| | Réglage (2005-01-03 → 2020-05-05) | Test (2020-05-06 → 2026-12-04) |
 |---|---|---|
 | SPY, rendement net | 72,5 % (75 transactions) | 84,1 % (36 transactions) |
 | SPY, Sharpe / drawdown max | 0,20 / −23,7 % | 0,86 / −10,5 % |
-| SPY, achat-conservation | — | +184,7 % |
+| SPY, achat-conservation | — | +179,9 % |
 | TLT, rendement net | 4,1 % | −7,3 % (drawdown −24,7 %) |
 
 **Lecture prudente.** La stratégie n'est exposée qu'environ 12–23 % du temps : comparer son rendement brut à celui d'un achat-conservation n'est pas équitable. Le nombre de transactions du Test (31 à 40 selon l'actif) est trop faible pour conclure statistiquement. Sur TLT, actif en tendance baissière, le retour à la moyenne échoue. Les résultats sont sensibles aux hypothèses (fenêtre, seuil, frais, exécution).
@@ -103,9 +103,9 @@ La page *Comparaison actifs* n'était pas prévue dans la consigne ; elle a ét�
 
 {{/long}}
 
-**Contrôles exécutés le 2026-12-01** <span class="b fait">Fait</span> : sur les données réelles en cache de SPY et de TLT (hypothèses par défaut), la page Contrôles a donné 16 contrôles OK et 0 échec (exécution via `AppTest`, pas par clic dans un navigateur). La suite pytest lancée par `controles.lancer_pytest()` a renvoyé 110 tests passés en 40 s (exécution du 2026-12-05). Des tests vérifient aussi que chaque contrôle **détecte** une erreur injectée (décalage oublié, frais qui améliorent le résultat, drawdown incohérent, transactions qui ne reconstituent pas le capital, donnée invalide). Sur les données réelles de SPY, la page Régimes signale par exemple le régime « vol. basse / tendance » comme non fiable (2 jours exposés seulement).
+**Contrôles exécutés le 2026-12-05** <span class="b fait">Fait</span> : sur les données réelles en cache des cinq actifs (hypothèses par défaut), la page Contrôles a donné 16 contrôles OK et 0 échec pour chacun (exécution via `AppTest`, pas par clic dans un navigateur). La suite pytest lancée par `controles.lancer_pytest()` a renvoyé 110 tests passés en 40 s (exécution du 2026-12-05). Des tests vérifient aussi que chaque contrôle **détecte** une erreur injectée (décalage oublié, frais qui améliorent le résultat, drawdown incohérent, transactions qui ne reconstituent pas le capital, donnée invalide). Sur les données réelles de SPY, la page Régimes signale par exemple le régime « vol. basse / tendance » comme non fiable (2 jours exposés seulement).
 
-**Audit ergonomique** <span class="b fait">Fait</span> : une revue heuristique de Nielsen (lecture du code et captures réelles, sans test avec des utilisateurs) a donné une note moyenne de 3,3 sur 5. Cinq corrections ont été appliquées et testées (15 tests) : bouton « Rétablir les valeurs par défaut », messages d'erreur en langage clair avec détail technique à part et bouton « Réessayer », formats français (« 5 513 », « 72,5 % »), rapport de nettoyage en phrase, hypothèses regroupées en trois volets avec info-bulles. Limite : les curseurs et champs numériques suivent la langue du navigateur et gardent le point décimal.
+**Audit ergonomique** <span class="b fait">Fait</span> : une revue heuristique de Nielsen (lecture du code et captures réelles, sans test avec des utilisateurs) a donné une note moyenne de 3,3 sur 5. Cinq corrections ont été appliquées et testées (15 tests) : bouton « Rétablir les valeurs par défaut », messages d'erreur en langage clair avec détail technique à part et bouton « Réessayer », formats français (« 5 516 », « 72,5 % »), rapport de nettoyage en phrase, hypothèses regroupées en trois volets avec info-bulles. Limite : les curseurs et champs numériques suivent la langue du navigateur et gardent le point décimal.
 
 **Introduction guidée** <span class="b fait">Fait</span> : un bandeau en quatre étapes (actif, données, premier résultat, essai d'un réglage) mène l'utilisateur à lire un résultat hors échantillon et à comprendre pourquoi s'en méfier. Elle ne collecte aucune donnée personnelle, se passe à tout moment et se rejoue depuis la page « Aide et sources ». Les chiffres affichés sont calculés sur les données chargées ; sans données, aucun résultat n'est montré.
 
@@ -168,7 +168,7 @@ Tests correspondants (exécutés) : `test_echec_conserve_le_cache_et_le_signale`
 
 ## 2.5 Séparation Réglage / Test
 
-- Coupure **chronologique** à 70 % de l'historique (jamais de mélange aléatoire) ; dates affichées dans l'interface : Réglage 2005-01-03 → 2020-05-01, Test 2020-05-04 → 2026-12-01 pour les cinq actifs.
+- Coupure **chronologique** à 70 % de l'historique (jamais de mélange aléatoire) ; dates affichées dans l'interface : Réglage 2005-01-03 → 2020-05-05, Test 2020-05-06 → 2026-12-04 pour les cinq actifs.
 - Le Test est initialisé avec les observations antérieures pour remplir les fenêtres glissantes, **sans** compter leurs rendements et sans position héritée.
 - L'optimisation (`optimiser_sur_reglage`) coupe elle-même les données à la fin du Réglage : le Test lui est inaccessible. Critère fixé à l'avance : Sharpe net sur le Réglage, avec au moins 10 transactions. Test exécuté : `test_reglage_independant_du_test`.
 

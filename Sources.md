@@ -6,7 +6,7 @@
 
 | Réf. | Source | URL | Statut (2026-12-01) |
 |---|---|---|---|
-| D1 | Yahoo Finance (cours des ETF SPY, QQQ, IWM, GLD, TLT) | https://finance.yahoo.com | Page accessible (HTTP 200), mais elle affichait un bandeau « Oops, something went wrong » ; contenu lu partiellement. Les **données** ont été téléchargées via `yfinance` le 2026-12-01 (vérifié localement). |
+| D1 | Yahoo Finance (cours des ETF SPY, QQQ, IWM, GLD, TLT) | https://finance.yahoo.com | Page accessible (HTTP 200), mais elle affichait un bandeau « Oops, something went wrong » ; contenu lu partiellement. Les **données** ont été téléchargées via `yfinance` le 2026-12-01, puis de nouveau pour les cinq actifs le 2026-12-05 (vérifié localement). |
 | D2 | Conditions d'utilisation de Yahoo | https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html | Page accessible, titre « Yahoo Terms of Service » confirmé. Seule une partie du texte a été lue : **les clauses précises (garantie, usage des données) n'ont pas été vérifiées**. |
 
 **Limites des données Yahoo.**

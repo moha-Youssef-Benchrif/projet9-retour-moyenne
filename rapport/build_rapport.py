@@ -1,6 +1,6 @@
 """Génère le rapport de fin d'année en PDF (structure académique).
 
-Chaîne : figures (matplotlib, chiffres RÉELS du 2026-12-01) + équations (mathtext) + diagrammes Mermaid (mmdc)
+Chaîne : figures (matplotlib, chiffres RÉELS du 2026-12-05) + équations (mathtext) + diagrammes Mermaid (mmdc)
 -> Markdown -> HTML -> PDF (Edge/Chrome headless) en deux passes : la table des matières, la liste des figures et
 celle des tableaux sont remplies avec les numéros de page lus dans les signets du PDF de la première passe.
 
@@ -34,13 +34,13 @@ TITRE_COURT = "Projet 9 — Rapport de fin d'année"
 TEAL, GRIS, ROUGE, AMBRE = "#0b7a75", "#9aa5ad", "#c0392b", "#e3a02e"
 
 # --------------------------------------------------------------------------------------------- figures de données
-# Chiffres RÉELS exécutés le 2026-12-01 (paramètres par défaut, long seulement), repris de RAPPORT.md.
+# Chiffres RÉELS exécutés le 2026-12-05, données jusqu'au 2026-12-04 (paramètres par défaut, long seulement), repris de RAPPORT.md.
 ACTIFS = ["SPY", "QQQ", "IWM", "GLD", "TLT"]
 NET_REGLAGE = [72.5, 109.1, 29.4, 13.0, 4.1]
-NET_TEST = [84.1, 73.2, 40.2, 13.9, -7.3]
-NET_ACHAT_CONSERVATION_TEST = [184.7, 221.7, 137.0, 105.9, -41.3]
-SENSIBILITE_SPY = [("Base (paramètres par défaut)", 84.1), ("Décalage de 2 barres", 73.7), ("Frais ×4", 58.3),
-                   ("Long/short", 52.2), ("Seuil d'entrée 2,5", 37.7), ("Fenêtre de 40 jours", 37.6)]
+NET_TEST = [84.1, 73.2, 40.2, 18.1, -7.3]
+NET_ACHAT_CONSERVATION_TEST = [179.9, 209.9, 137.1, 118.1, -39.6]
+SENSIBILITE_SPY = [("Base (paramètres par défaut)", 84.1), ("Décalage de 2 barres", 73.6), ("Frais ×4", 58.3),
+                   ("Long/short", 52.2), ("Seuil d'entrée 2,5", 37.7), ("Fenêtre de 40 jours", 35.6)]
 
 
 def _fr(v: float) -> str:
@@ -76,8 +76,8 @@ def figures_donnees() -> None:
 
     # Stabilité Réglage -> Test
     fig, ax = plt.subplots(figsize=(7.2, 3.4))
-    l = ax.bar([i - 0.2 for i in x], NET_REGLAGE, 0.38, color=GRIS, label="Réglage (2005-01-03 → 2020-05-01)")
-    r = ax.bar([i + 0.2 for i in x], NET_TEST, 0.38, color=TEAL, label="Test (2020-05-04 → 2026-12-01)")
+    l = ax.bar([i - 0.2 for i in x], NET_REGLAGE, 0.38, color=GRIS, label="Réglage (2005-01-03 → 2020-05-05)")
+    r = ax.bar([i + 0.2 for i in x], NET_TEST, 0.38, color=TEAL, label="Test (2020-05-06 → 2026-12-04)")
     for bars in (l, r):
         for b in bars:
             v = b.get_height()
@@ -242,21 +242,21 @@ def titres(md: str) -> list[tuple[int, str]]:
 
 # --------------------------------------------------------------------------------------------- pages liminaires
 RESUME_FR = ("Ce rapport présente un projet éducatif d'analyse historique d'une stratégie de retour à la moyenne appliquée à "
-             "cinq ETF américains cotés en USD (SPY, QQQ, IWM, GLD, TLT), sur 5 513 barres quotidiennes par actif de 2005 à 2026. "
+             "cinq ETF américains cotés en USD (SPY, QQQ, IWM, GLD, TLT), sur 5 516 barres quotidiennes par actif de 2005 à 2026. "
              "L'outil développé comprend une collecte Yahoo Finance avec cache et journal de traçabilité, un moteur de calcul causal "
              "dans lequel le signal calculé à la clôture de <i>t</i> n'agit qu'en <i>t</i>+1, une séparation chronologique "
              "Réglage/Test, une application Streamlit à navigation à deux niveaux (treize pages) avec introduction guidée, et 110 tests automatiques. "
-             "Sur la période Test (2020-05-04 → 2026-12-01), la stratégie rapporte moins que l'achat-conservation sur quatre actifs "
+             "Sur la période Test (2020-05-06 → 2026-12-04), la stratégie rapporte moins que l'achat-conservation sur quatre actifs "
              "sur cinq, avec des pertes maximales plus faibles sur les cinq, mais sur 31 à 40 transactions seulement et avec une "
              "forte sensibilité aux hypothèses. Le travail conclut que la chaîne de calcul est reproductible et testée, mais que "
              "les résultats ne permettent pas de conclure à l'efficacité de la stratégie.")
 MOTS_FR = "retour à la moyenne ; z-score ; backtest ; fuite temporelle ; validation hors échantillon ; Streamlit"
 RESUME_EN = ("This report presents an educational project analysing a mean-reversion trading strategy on historical data for five "
-             "US-listed ETFs quoted in USD (SPY, QQQ, IWM, GLD, TLT), using 5,513 daily bars per asset from 2005 to 2026. The tool "
+             "US-listed ETFs quoted in USD (SPY, QQQ, IWM, GLD, TLT), using 5,516 daily bars per asset from 2005 to 2026. The tool "
              "includes a Yahoo Finance collector with a cache and a download log, a causal computation engine in which a signal "
              "computed at the close of <i>t</i> only takes effect at <i>t</i>+1, a chronological tuning/test split, a thirteen-page "
-             "Streamlit application with two-level navigation and a guided introduction, and 110 automated tests. On the test period (2020-05-04 to "
-             "2026-12-01), the strategy earns less than buy-and-hold on four assets out of five, with smaller maximum drawdowns on "
+             "Streamlit application with two-level navigation and a guided introduction, and 110 automated tests. On the test period (2020-05-06 to "
+             "2026-12-04), the strategy earns less than buy-and-hold on four assets out of five, with smaller maximum drawdowns on "
              "all five, but over only 31 to 40 trades and with strong sensitivity to its assumptions. The work concludes that the "
              "computation chain is reproducible and tested, but that the results do not allow concluding that the strategy is "
              "effective.")
@@ -277,7 +277,7 @@ def page_garde() -> str:
             '<table class="meta"><tr><td>Auteur</td><td>[à renseigner]</td></tr>'
             '<tr><td>Encadrant</td><td>[à renseigner]</td></tr>'
             '<tr><td>Année universitaire</td><td>[à renseigner]</td></tr>'
-            '<tr><td>Date de rédaction</td><td>2 décembre 2026</td></tr></table>'
+            '<tr><td>Date de rédaction</td><td>5 décembre 2026</td></tr></table>'
             '<div class="mention">Projet éducatif d\'analyse historique. Ce document ne constitue pas un conseil en investissement : '
             'une performance passée ne garantit pas les performances futures.</div></section>')
 
