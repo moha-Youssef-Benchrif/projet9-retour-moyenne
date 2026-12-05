@@ -458,7 +458,7 @@ python -m streamlit run app.py       # interface ; cliquer sur « Mettre à jour
 | Application et modules | `app.py`, `meanrev/` | Modules de calcul et d'affichage, régimes, contrôles, aide, introduction guidée |
 | Tests | `tests/` | 110 tests automatiques |
 | Carnet exécuté | `Projet9_RetourMoyenne.ipynb` | Exécuté de bout en bout sans erreur |
-| Diaporama | `Projet9_Presentation.pptx` | 15 diapositives avec notes de l'orateur |
+| Diaporama | `Projet9_Presentation.pptx` | 15 diapositives et 5 d'annexes (révision), avec notes de l'orateur |
 | Rapport court | `RAPPORT.md` | Résultats observés et limites |
 | Sources | `Sources.md` | Statuts et dates de vérification |
 | Présent rapport | `rapport/` | Régénérable avec `python rapport/build_rapport.py` |

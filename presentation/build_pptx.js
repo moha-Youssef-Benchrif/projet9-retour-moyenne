@@ -1,5 +1,5 @@
 /* Diaporama explicatif — Projet 9 : trading par retour à la moyenne.
- * Destinataire : l'enseignant (présentation orale, environ 25 minutes pour 15 diapositives).
+ * Destinataire : l'enseignant (présentation orale, environ 25 minutes pour 15 diapositives, suivies de 5 diapositives d'annexes pour la révision et les questions).
  *
  * Sources des chiffres : résultats RÉELS exécutés le 2026-12-05 (données jusqu'au 2026-12-04) (paramètres par défaut, long seulement),
  * voir RAPPORT.md. Les figures « prix » et « z-score » viennent de DONNÉES FICTIVES de démonstration
@@ -404,6 +404,96 @@ async function preparerFlux() {
   texte(s, "Références recoupées en ligne le 2026-12-01. Textes intégraux non lus. Clauses des conditions d'utilisation de Yahoo non vérifiées.", { x: 7.8, y: 2.65, w: 4.4, h: 2.1, fontSize: 17, color: C.background1 });
   texte(s, "Merci. Questions ?", { x: 0.8, y: 6.2, w: 7, h: 0.6, fontSize: 30, bold: true, color: C.background1, fontFace: "Cambria" });
   s.addNotes("Les données viennent de Yahoo Finance via yfinance. Les références méthodologiques ont été recoupées en ligne le premier décembre, mais je n'ai pas lu les articles payants en texte intégral, et les clauses des conditions d'utilisation de Yahoo ne sont pas vérifiées. Le détail est dans Sources.md.");
+
+  // ============================================================ ANNEXES (révision : concepts, formules, exemple, questions)
+  pres.addSection({ title: "Annexes" });
+  const anx_T = (s, titre) => s.addText(titre, { placeholder: "title" });
+
+  // ---- A1. Idées clés
+  s = pres.addSlide({ masterName: "CONTENU", sectionTitle: "Annexes" });
+  anx_T(s, "Annexe · Les idées clés en six cartes");
+  const anx_idees = [
+    ["Retour à la moyenne", "Pari : quand le prix s'écarte fortement de sa moyenne récente, l'écart tend à se résorber. Faux en tendance durable (cas de TLT)."],
+    ["Z-score", "Distance du prix à sa moyenne des 20 derniers jours, mesurée en écarts-types. z = −2 : prix nettement sous son niveau habituel."],
+    ["Règles du signal", "Achat quand z franchit −2 vers le bas. Sortie quand z remonte à −0,5. Stops : |z| ≥ 4, perte de 10 % ou 20 jours de détention."],
+    ["Causalité", "Signal calculé à la clôture de t, position effective en t+1. Sinon : biais d'anticipation et résultat trop beau pour être vrai."],
+    ["Coûts", "7 points de base par unité échangée (5 de frais + 2 de glissement). Un aller-retour coûte 14 pb : le net est toujours inférieur au brut."],
+    ["Réglage / Test", "70 % du passé pour examiner les paramètres, 30 % récent pour évaluer hors échantillon. Coupure chronologique, jamais aléatoire."],
+  ];
+  anx_idees.forEach(([t, d], i) => {
+    const x = 0.6 + (i % 3) * 4.2, y = 1.5 + Math.floor(i / 3) * 2.8;
+    carte(s, x, y, 3.95, 2.6);
+    texte(s, t, { x: x + 0.25, y: y + 0.18, w: 3.45, h: 0.4, fontSize: 19, bold: true, color: C.accent1 });
+    texte(s, d, { x: x + 0.25, y: y + 0.72, w: 3.45, h: 1.8, fontSize: 15, color: C.text1 });
+  });
+  s.addNotes("Six idées à maîtriser avant toute question. Le retour à la moyenne est un pari, pas une loi : il échoue quand une tendance s'installe. Le z-score mesure l'écart en unités de variabilité récente. Les règles d'entrée et de sortie sont des hypothèses saisies, pas des valeurs optimisées. La causalité est la règle d'or d'un backtest : on n'utilise jamais l'information de t pour gagner le rendement de t. Les coûts rappellent qu'un résultat brut n'a pas de sens seul. Le Réglage et le Test servent à ne pas se tromper soi-même.");
+
+  // ---- A2. Formules
+  s = pres.addSlide({ masterName: "CONTENU", sectionTitle: "Annexes" });
+  anx_T(s, "Annexe · Les formules à connaître");
+  const anx_formules = [
+    ["Moyenne mobile (N = 20)", "μ_t = (P_t + P_(t−1) + … + P_(t−N+1)) / N"],
+    ["Écart-type de la fenêtre", "σ_t = √[ Σ (P_k − μ_t)² / (N − 1) ]"],
+    ["Z-score", "z_t = (P_t − μ_t) / σ_t"],
+    ["Position (décalage d = 1)", "e_t = état_(t−1)   (1 = acheté, 0 = hors marché)"],
+    ["Rendement net du jour", "r_t = e_t × (P_t / P_(t−1) − 1) − |e_t − e_(t−1)| × 7 / 10 000"],
+    ["Capital et perte maximale", "C_t = C_0 × Π(1 + r_s)   ;   DD_t = C_t / max(C_s, s ≤ t) − 1"],
+    ["Rendement annualisé", "(C_T / C_0)^(252 / n) − 1   avec n jours de bourse"],
+    ["Ratio de Sharpe annualisé", "[ moy(r) − r_f,jour ] / écart-type(r) × √252   (r_f = 2 % par an)"],
+  ];
+  anx_formules.forEach(([t, f], i) => {
+    const x = 0.6 + (i % 2) * 6.15, y = 1.45 + Math.floor(i / 2) * 1.34;
+    carte(s, x, y, 6.0, 1.2);
+    texte(s, t, { x: x + 0.22, y: y + 0.1, w: 5.6, h: 0.34, fontSize: 15, bold: true, color: C.accent1 });
+    texte(s, f, { x: x + 0.22, y: y + 0.5, w: 5.6, h: 0.62, fontSize: 15, color: C.text1, fontFace: "Cambria" });
+  });
+  s.addNotes("Huit formules, toutes présentes dans le code (meanrev/engine.py et meanrev/metrics.py). La moyenne et l'écart-type portent sur les vingt derniers prix, celui du jour compris ; l'écart-type est celui d'échantillon, avec N moins un au dénominateur. Le z-score est une simple standardisation. La position du jour est l'état calculé la veille. Le rendement net retire un coût proportionnel au changement de position. Le capital cumule les rendements nets ; la perte maximale est la pire baisse depuis un sommet. Le Sharpe compare le rendement moyen quotidien, diminué du taux sans risque, à sa variabilité, puis annualise avec la racine de 252.");
+
+  // ---- A3. Un trade réel pas à pas
+  s = pres.addSlide({ masterName: "CONTENU", sectionTitle: "Annexes" });
+  anx_T(s, "Annexe · Un trade réel pas à pas (SPY)");
+  const anx_etapes = [
+    ["28 oct. 2020", "Signal d'achat", "Clôture 301,28 $ · moyenne 20 j 315,66 $ · σ 5,68 $ → z = (301,28 − 315,66) / 5,68 = −2,53. La veille z valait −0,84 : le seuil −2 est franchi."],
+    ["29 oct. 2020", "Position effective", "Achat au prix de clôture du 28 (hypothèse d'exécution optimiste) ; coût d'entrée de 7 pb débité ce jour-là."],
+    ["29 oct. → 3 nov.", "Position tenue", "z passe par −1,79 ; −2,06 ; −1,41 ; −0,66 : toujours sous −0,5, donc pas de sortie, aucun stop atteint."],
+    ["4 nov. 2020", "Signal de sortie", "Clôture 316,85 $ ; z = +0,30 ≥ −0,5 : raison de sortie « retour à la moyenne »."],
+    ["5 nov. 2020", "Sortie effective", "Retour hors marché ; coût de sortie de 7 pb débité."],
+    ["Résultat", "5 jours exposés", "Brut +5,17 % (316,85 / 301,28 − 1) · net +5,02 %, soit environ +502 $ sur 10 000 $. Écart : 14 pb de coûts, plus un effet de composition."],
+  ];
+  anx_etapes.forEach(([d, t, txt], i) => {
+    const y = 1.42 + i * 0.9;
+    carte(s, 0.6, y, 12.15, 0.8, i === 5 ? C.accent1 : C.background2);
+    texte(s, d, { x: 0.8, y: y + 0.08, w: 2.1, h: 0.3, fontSize: 14, bold: true, color: i === 5 ? C.background1 : C.accent1 });
+    texte(s, t, { x: 0.8, y: y + 0.42, w: 2.1, h: 0.3, fontSize: 13, color: i === 5 ? C.background1 : C.accent5 });
+    texte(s, txt, { x: 3.1, y: y + 0.08, w: 9.45, h: 0.66, fontSize: 14, color: i === 5 ? C.background1 : C.text1, valign: "middle" });
+  });
+  s.addNotes("Premier trade de SPY sur la période Test, chiffres réels du cache du 5 décembre 2026. Il illustre toute la chaîne : le z-score franchit moins deux le 28 octobre à la clôture ; la position n'existe que le lendemain ; elle est tenue tant que z reste sous moins zéro virgule cinq ; le 4 novembre z repasse au-dessus, c'est le signal de sortie ; la sortie est effective le 5 novembre. Le rendement brut est de cinq virgule dix-sept pour cent, le net de cinq virgule zéro deux : la différence vient des deux coûts de sept points de base et de leur effet de composition. Ce trade est un cas favorable ; sur trente-six trades de Test, on ne peut pas généraliser.");
+
+  // ---- A4/A5. Questions probables
+  const anx_qa = (s, liste) => liste.forEach(([q, r], i) => {
+    const x = 0.6 + (i % 2) * 6.15, y = 1.45 + Math.floor(i / 2) * 2.7;
+    carte(s, x, y, 6.0, 2.55);
+    texte(s, q, { x: x + 0.22, y: y + 0.12, w: 5.55, h: 0.7, fontSize: 16, bold: true, color: C.accent1 });
+    texte(s, r, { x: x + 0.22, y: y + 0.88, w: 5.55, h: 1.6, fontSize: 14, color: C.text1 });
+  });
+  s = pres.addSlide({ masterName: "CONTENU", sectionTitle: "Annexes" });
+  anx_T(s, "Annexe · Questions probables (1/2)");
+  anx_qa(s, [
+    ["Pourquoi un z-score sur 20 jours ?", "C'est une hypothèse saisie, pas une valeur optimisée : 20 jours ≈ un mois de bourse. Le choix compte : à 40 jours, le rendement net de SPY sur le Test est divisé par plus de 2."],
+    ["Qu'est-ce qu'un biais d'anticipation ?", "Utiliser une information future pour décider. Ici le signal de la clôture t n'agit qu'en t+1, par un seul décalage dans le code, vérifié par un contrôle et par des tests."],
+    ["Pourquoi séparer Réglage et Test ?", "Pour évaluer hors échantillon et limiter le surajustement. La coupure est chronologique (70/30) : mélanger les dates ferait fuiter l'avenir dans le passé."],
+    ["Le Test a-t-il servi à choisir les paramètres ?", "Non : ils sont fixés d'avance, aucun n'a été modifié après avoir vu le Test. Mais l'interface affiche les résultats de Test : c'est une discipline, pas une interdiction technique."],
+  ]);
+  s.addNotes("Quatre questions de méthode. Pour chacune : la réponse courte est sur la diapositive, la justification complète est dans REVISION.md. Point d'honnêteté à ne pas oublier : la règle de ne pas choisir sur le Test relève de la discipline de l'utilisateur ; les scénarios de sensibilité ont eux-mêmes été calculés sur le Test, à titre descriptif seulement.");
+  s = pres.addSlide({ masterName: "CONTENU", sectionTitle: "Annexes" });
+  anx_T(s, "Annexe · Questions probables (2/2)");
+  anx_qa(s, [
+    ["La stratégie est-elle performante ?", "Sur SPY (Test) : +84,1 % net contre +179,9 % pour l'achat-conservation, mais exposée 12 % du temps et avec une perte maximale de −10,5 % contre −24,5 %. Un Sharpe de 0,86 sur 36 trades n'est pas concluant."],
+    ["Pourquoi TLT perd-il de l'argent ?", "Il est en tendance baissière sur le Test (−39,6 % en achat-conservation). Acheter chaque baisse accumule des pertes : le retour à la moyenne suppose que l'écart se résorbe."],
+    ["Que faudrait-il pour conclure ?", "Plus d'actifs et de périodes, un test de significativité (par exemple un bootstrap), des coûts et une exécution réalistes, et idéalement des données hors échantillon vraiment nouvelles."],
+    ["Quelles sont les limites principales ?", "Peu de transactions (31 à 40), exécution à la clôture du signal (optimiste), données Yahoo non officielles, pas de coût d'emprunt ni d'impôts, cinq ETF américains seulement."],
+  ]);
+  s.addNotes("Quatre questions de résultats et de limites. Retenir les chiffres de SPY et la logique de TLT. Ne jamais dire que la stratégie est rentable ou qu'elle bat le marché : elle fait moins bien que l'achat-conservation en rendement, avec des pertes plus faibles, et le nombre de transactions est trop faible pour conclure. Aucun test de significativité n'a été fait dans le projet.");
 
   await pres.writeFile({ fileName: SORTIE });
   await applyTheme(SORTIE, THEME);
