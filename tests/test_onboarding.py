@@ -6,6 +6,7 @@ import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from aides_nav import appli, etat_nav
 from meanrev import config, data, fmt, onboarding
 from meanrev.config import Params
 
@@ -112,7 +113,7 @@ def test_passer_l_introduction_a_chaque_etape(cache_synthetique):
     at = AppTest.from_file(APP, default_timeout=90).run()
     at.button(key="onb_skip_0").click().run()
     assert at.session_state["onb_termine"] is True and not at.exception
-    assert "Prix" in [t.label for t in at.tabs]                                 # l'application complète reste accessible
+    assert etat_nav(at) == ("Signal", "Prix")                                   # l'application complète reste accessible
 
     at2 = AppTest.from_file(APP, default_timeout=90).run()
     at2.button(key="onb_next_0").click().run()
@@ -121,11 +122,34 @@ def test_passer_l_introduction_a_chaque_etape(cache_synthetique):
 
 
 def test_rejouer_depuis_l_aide(cache_synthetique):
-    at = AppTest.from_file(APP, default_timeout=90).run()
-    at.button(key="onb_skip_0").click().run()
+    at = appli("Aide et sources", termine=True).run()
+    assert "onb_next_0" not in [b.key for b in at.button]                       # introduction terminée : bandeau absent
     at.button(key="btn_onb_replay").click().run()
     assert at.session_state["onb_termine"] is False
     assert at.progress[0].text == "Introduction"
+
+
+def test_etape_3_mene_au_detail_du_capital(cache_synthetique):
+    at = AppTest.from_file(APP, default_timeout=90).run()
+    at.button(key="onb_next_0").click().run()
+    at.button(key="onb_next_1").click().run()
+    at.button(key="onb_next_2").click().run()
+    assert at.progress[0].text.startswith("Étape 3 sur 4")
+    at.button(key="onb_voir_capital").click().run()
+    assert etat_nav(at) == ("Résultat", "Capital")
+    assert not at.exception
+    assert at.progress[0].text.startswith("Étape 3 sur 4")                      # l'introduction reste disponible
+
+
+def test_fin_propose_des_boutons_vers_les_pages_utiles(cache_synthetique):
+    for cle, page in (("onb_go_regimes", "Régimes"), ("onb_go_controles", "Contrôles"), ("onb_go_aide", "Aide et sources")):
+        at = AppTest.from_file(APP, default_timeout=90)
+        at.session_state["onb_etape"] = onboarding.FIN
+        at.run()
+        at.button(key=cle).click().run()
+        assert etat_nav(at)[1] == page
+        assert at.session_state["onb_termine"] is True                          # on ouvre la page et on quitte l'introduction
+        assert not at.exception
 
 
 def test_sans_donnees_pas_de_faux_resultat(tmp_path, monkeypatch):

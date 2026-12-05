@@ -230,26 +230,25 @@ L'optimisation, lorsqu'elle est utilisée, porte sur une grille de 18 combinaiso
 
 ## 4.1 L'application
 
-L'application Streamlit comporte une barre latérale (actif, mise à jour, quatorze hypothèses regroupées en trois volets, période analysée), un bandeau d'état toujours visible et treize onglets ({{ref:app}}, {{ref:onglets}}). Le bandeau indique le statut des données, la série, la devise, la dernière barre, l'horodatage de récupération et la dernière cotation.
+L'application Streamlit comporte une barre latérale (actif, mise à jour, quatorze hypothèses regroupées en trois volets, période analysée), un bandeau d'état toujours visible et une navigation à deux niveaux de treize pages ({{ref:app}}, {{ref:pages}}). Le bandeau indique le statut des données, la série, la devise, la dernière barre, l'horodatage de récupération et la dernière cotation.
+
+La navigation compte deux niveaux : cinq groupes, puis les pages de chaque groupe. La page courante est inscrite dans l'URL (`?nav_groupe=Analyse&nav_page=Régimes`) : un lien l'ouvre directement et le bouton précédent du navigateur fonctionne ; des boutons « précédent » et « suivant » parcourent les pages dans l'ordre de lecture. Seule la page ouverte exécute son contenu. Sur les données réelles de SPY, une interaction passe d'environ 0,76 s avec les treize onglets de l'ancienne navigation rendus à environ 0,28 s (mesure `AppTest`, six interactions, deux séries concordantes) ; le comportement a aussi été vérifié dans un navigateur réel (11 contrôles sur 11).
 
 {{fig:app|app_prix.png|Capture réelle de l'application (SPY, données en cache)}}
 
-{{tab:onglets|Les treize onglets de l'application}}
+{{tab:pages|Les treize pages de l'application, par groupe}}
 
-| Onglet | Rôle |
-| --- | --- |
-| Prix, Z-score, Positions | Le signal : écart du prix à sa moyenne, seuils, exposition réellement tenue |
-| Capital, Drawdown, Transactions | Le résultat net : valeur du portefeuille, pertes depuis le sommet, détail par transaction |
-| Régimes | Performance selon la volatilité et la tendance, seuils réglables |
-| Réglage vs Test | Comparaison hors échantillon, référence achat-conservation, optimisation sur le Réglage |
-| Comparaison actifs | Métriques de Test des actifs téléchargés |
-| Traçabilité, Hypothèses | Journal des téléchargements ; hypothèses avec leur statut |
-| Contrôles | Contrôles de cohérence et suite de tests, lancés à la demande |
-| Aide et sources | Guide, glossaire de 25 termes, limites, sources |
+| Groupe | Pages | Rôle |
+| --- | --- | --- |
+| Signal | Prix, Z-score, Positions | Le signal : écart du prix à sa moyenne, seuils, exposition réellement tenue |
+| Résultat | Capital, Drawdown, Transactions | Le résultat net : valeur du portefeuille, pertes depuis le sommet, détail par transaction |
+| Analyse | Régimes, Réglage vs Test, Comparaison actifs | Performance par régime, comparaison hors échantillon et optimisation, métriques par actif |
+| Données | Traçabilité, Hypothèses | Journal des téléchargements ; hypothèses avec leur statut |
+| Contrôle et aide | Contrôles, Aide et sources | Contrôles de cohérence et tests à la demande ; guide, glossaire de 25 termes, limites, sources |
 
 ## 4.2 Régimes de marché
 
-L'onglet *Régimes* classe chaque jour selon deux axes calculés sans fuite temporelle : une volatilité haute ou basse (l'écart-type des rendements sur 20 jours comparé à sa médiane calculée sur le seul passé) et une tendance ou un *range* (le prix s'écarte de plus de 5 % de sa moyenne sur 100 jours, ou non). Le régime observé à la clôture de la veille est associé au rendement du jour. Un régime comptant moins de 30 jours exposés est signalé comme trop fragile. Les seuils de 20 jours, 100 jours et 5 % sont des hypothèses arbitraires, non justifiées statistiquement.
+La page *Régimes* classe chaque jour selon deux axes calculés sans fuite temporelle : une volatilité haute ou basse (l'écart-type des rendements sur 20 jours comparé à sa médiane calculée sur le seul passé) et une tendance ou un *range* (le prix s'écarte de plus de 5 % de sa moyenne sur 100 jours, ou non). Le régime observé à la clôture de la veille est associé au rendement du jour. Un régime comptant moins de 30 jours exposés est signalé comme trop fragile. Les seuils de 20 jours, 100 jours et 5 % sont des hypothèses arbitraires, non justifiées statistiquement.
 
 ## 4.3 Contrôles intégrés
 
@@ -257,7 +256,7 @@ Seize contrôles s'exécutent sur la configuration courante, uniquement à la de
 
 ## 4.4 Introduction guidée
 
-Pour la première session, un bandeau en quatre étapes mène l'utilisateur à lire un premier résultat hors échantillon et à comprendre pourquoi s'en méfier ({{ref:onboarding}}). Il ne collecte aucune donnée personnelle, se passe à tout moment et se rejoue depuis l'onglet « Aide et sources ». Les chiffres affichés sont calculés sur les données chargées ; sans données, aucun résultat n'est montré et l'étape reste celle du chargement.
+Pour la première session, un bandeau en quatre étapes mène l'utilisateur à lire un premier résultat hors échantillon et à comprendre pourquoi s'en méfier ({{ref:onboarding}}). Il ne collecte aucune donnée personnelle, se passe à tout moment et se rejoue depuis la page « Aide et sources ». Les chiffres affichés sont calculés sur les données chargées ; sans données, aucun résultat n'est montré et l'étape reste celle du chargement.
 
 {{tab:onboarding|Étapes de l'introduction guidée}}
 
@@ -278,23 +277,24 @@ Une revue heuristique des dix principes d'utilisabilité de Nielsen, menée par 
 
 ## 5.1 Tests automatiques
 
-La suite compte 81 tests, tous passés le 2026-12-02 ({{ref:tests}}). Ils utilisent des données synthétiques ou un réseau simulé et ne contactent pas Yahoo Finance. L'interface est testée avec `AppTest`, c'est-à-dire sans navigateur automatisé.
+La suite compte 110 tests, tous passés le 2026-12-05 ({{ref:tests}}). Ils utilisent des données synthétiques ou un réseau simulé et ne contactent pas Yahoo Finance. L'interface est testée avec `AppTest`, c'est-à-dire sans navigateur automatisé.
 
 {{tab:tests|Répartition des tests automatiques}}
 
 | Fichier | Tests | Ce qui est vérifié |
 | --- | --- | --- |
+| `test_navigation.py` | 27 | Groupes et pages, liens directs, URL invalides, précédent/suivant, page masquée non exécutée |
 | `test_engine.py` | 18 | Décalage unique, signal en *t* sans effet en *t*, frais qui n'améliorent jamais le net, alignement, cas sans transaction, drawdown sur le capital net, séparation Réglage/Test |
-| `test_onboarding.py` | 15 | Parcours complet de l'introduction, « Passer », rejouer, absence de données sans faux résultat |
+| `test_onboarding.py` | 17 | Parcours complet de l'introduction, « Passer », rejouer, liens vers les pages, absence de données sans faux résultat |
 | `test_ux.py` | 15 | Formats français, messages d'erreur lisibles, réinitialisation, bandeau d'erreur avec « Réessayer » |
 | `test_controles.py` | 11 | Seize contrôles OK sur données saines ; chacun détecte une erreur injectée |
 | `test_data.py` | 8 | Nettoyage, cache conservé après échec, réponse vide, devise inattendue, heure de cotation non inventée |
-| `test_app.py` | 7 | Démarrage, onglets, contrôles au clic, résultats obsolètes, glossaire |
+| `test_app.py` | 7 | Démarrage, pages, contrôles au clic, résultats obsolètes, glossaire |
 | `test_regimes.py` | 7 | Causalité, alignement sur la veille, indicateur de fiabilité, séries courtes |
 
 ## 5.2 Contrôles sur données réelles
 
-Le téléchargement réel du 2026-12-01 a donné cinq actifs au statut `a_jour`, en USD, avec 0 doublon, 0 valeur invalide et 0 saut supérieur à 40 %. Sur les données en cache de SPY et de TLT, avec les hypothèses par défaut, l'onglet *Contrôles* a donné 16 contrôles réussis et aucun échec. Le carnet s'exécute de bout en bout sans erreur de cellule. Ces contrôles couvrent la configuration courante ; ils ne prouvent pas l'absence de toute erreur.
+Le téléchargement réel du 2026-12-01 a donné cinq actifs au statut `a_jour`, en USD, avec 0 doublon, 0 valeur invalide et 0 saut supérieur à 40 %. Sur les données en cache de SPY et de TLT, avec les hypothèses par défaut, la page *Contrôles* a donné 16 contrôles réussis et aucun échec. Le carnet s'exécute de bout en bout sans erreur de cellule. Ces contrôles couvrent la configuration courante ; ils ne prouvent pas l'absence de toute erreur.
 
 ## 5.3 Résultats sur le Test
 
@@ -367,6 +367,7 @@ Les résultats sont cohérents avec l'idée de départ sur quatre actifs, mais t
 - Les seuils des régimes sont arbitraires et les contrôles ne couvrent que la configuration courante.
 - L'interface a été testée avec `AppTest` et inspectée par captures dans un navigateur, mais jamais validée par un test automatisé de rendu.
 - L'audit d'ergonomie repose sur la lecture du code et des captures, sans utilisateurs, et la référence aux principes de Nielsen n'a pas été vérifiée dans une source consultée.
+- La mesure de vitesse de la navigation vient d'`AppTest`, non d'un navigateur ; à 700 px de large, deux horodatages du bandeau restent tronqués.
 
 ## 6.5 Menaces à la validité
 
@@ -374,7 +375,7 @@ La validité *interne* est protégée par le décalage unique, les tests de non-
 
 # Conclusion générale et perspectives
 
-Les quatre objectifs sont atteints sur le plan de l'outil : le projet fournit une chaîne reproductible et testée (81 tests), qui rend les hypothèses visibles et empêche les erreurs classiques du backtest. Sur le plan scientifique, il ne permet pas de conclure à l'efficacité de la stratégie : sur le Test, elle rapporte moins que l'achat-conservation sur quatre actifs sur cinq, avec des pertes maximales plus faibles, et sur trop peu de transactions pour conclure.
+Les quatre objectifs sont atteints sur le plan de l'outil : le projet fournit une chaîne reproductible et testée (110 tests), qui rend les hypothèses visibles et empêche les erreurs classiques du backtest. Sur le plan scientifique, il ne permet pas de conclure à l'efficacité de la stratégie : sur le Test, elle rapporte moins que l'achat-conservation sur quatre actifs sur cinq, avec des pertes maximales plus faibles, et sur trop peu de transactions pour conclure.
 
 Le projet a aussi montré la valeur des contrôles : un test a révélé un défaut de robustesse des contrôles eux-mêmes, et une capture réelle a révélé des horodatages tronqués, tous deux corrigés.
 
@@ -455,7 +456,7 @@ python -m streamlit run app.py       # interface ; cliquer sur « Mettre à jour
 | Livrable | Emplacement | Remarque |
 | --- | --- | --- |
 | Application et modules | `app.py`, `meanrev/` | Modules de calcul et d'affichage, régimes, contrôles, aide, introduction guidée |
-| Tests | `tests/` | 81 tests automatiques |
+| Tests | `tests/` | 110 tests automatiques |
 | Carnet exécuté | `Projet9_RetourMoyenne.ipynb` | Exécuté de bout en bout sans erreur |
 | Diaporama | `Projet9_Presentation.pptx` | 15 diapositives avec notes de l'orateur |
 | Rapport court | `RAPPORT.md` | Résultats observés et limites |

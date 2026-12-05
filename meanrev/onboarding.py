@@ -21,9 +21,9 @@ TEXTE_ACCUEIL = (
 )
 
 TEXTE_FIN = (
-    "**Vous avez lu votre premier résultat hors échantillon.** Pour aller plus loin : l'onglet **Régimes** "
-    "(dans quels contextes la stratégie fonctionne), l'onglet **Contrôles** (vérifier la cohérence des calculs) et "
-    "l'onglet **Aide et sources** (glossaire et limites ; vous pouvez aussi y revoir cette introduction)."
+    "**Vous avez lu votre premier résultat hors échantillon.** Pour aller plus loin : la page **Régimes** "
+    "(dans quels contextes la stratégie fonctionne), la page **Contrôles** (vérifier la cohérence des calculs) et "
+    "la page **Aide et sources** (glossaire et limites ; vous pouvez aussi y revoir cette introduction)."
 )
 
 

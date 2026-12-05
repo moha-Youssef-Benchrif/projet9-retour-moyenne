@@ -23,9 +23,10 @@ Carnet : `Projet9_RetourMoyenne.ipynb` (exécutable de haut en bas). Sources : [
 | `meanrev/viz.py` | Figures Plotly |
 | `meanrev/regimes.py` | Régimes de marché (volatilité × tendance), causaux |
 | `meanrev/controles.py` | Contrôles de cohérence à la demande et lancement de pytest |
-| `meanrev/aide.py` | Texte de l'onglet Aide (guide, glossaire, limites) |
+| `meanrev/navigation.py` | Navigation à deux niveaux : groupes, pages, liens directs, précédent et suivant |
+| `meanrev/aide.py` | Texte de la page Aide (guide, glossaire, limites) |
 | `app.py` | Interface Streamlit |
-| `tests/` | 81 tests pytest |
+| `tests/` | 110 tests pytest |
 
 ## Rapport de fin d'année (PDF)
 
@@ -35,13 +36,13 @@ Carnet : `Projet9_RetourMoyenne.ipynb` (exécutable de haut en bas). Sources : [
 
 `Projet9_Presentation.pptx` (15 diapositives, notes de l'orateur). Régénération : `cd presentation && npm install`, `node capture_app.js` (application lancée sur le port 8501), puis `PPTX_SKILL_DIR=<dossier du skill pptx> NODE_PATH=$(pwd)/node_modules node build_pptx.js` (sans `PPTX_SKILL_DIR`, le diaporama est généré mais ses couleurs de thème restent celles d'Office). Les graphiques de résultats sont natifs ; les figures « prix » et « z-score » viennent de données fictives et sont signalées comme telles.
 
-## Interface : onglets
+## Interface : navigation
 
-Barre latérale (actif, mise à jour, hypothèses, période) puis treize onglets : *Prix, Z-score, Positions, Capital, Drawdown, Transactions, Régimes, Réglage vs Test, Comparaison actifs, Traçabilité, Hypothèses, Contrôles, Aide et sources*. Les contrôles et la suite pytest ne s'exécutent qu'au clic. Le glossaire et les limites de l'onglet Aide sont dupliqués dans le dossier PDF : à garder synchronisés.
+Barre latérale (actif, mise à jour, hypothèses, période) puis une navigation à deux niveaux : cinq groupes (*Signal*, *Résultat*, *Analyse*, *Données*, *Contrôle et aide*) et treize pages : *Prix, Z-score, Positions, Capital, Drawdown, Transactions, Régimes, Réglage vs Test, Comparaison actifs, Traçabilité, Hypothèses, Contrôles, Aide et sources*. La page s'inscrit dans l'URL (`?nav_groupe=Analyse&nav_page=Régimes`) : un lien l'ouvre directement et le bouton précédent du navigateur fonctionne. Seule la page ouverte s'exécute : environ 0,76 s par interaction avec les 13 onglets de l'ancienne navigation rendus, environ 0,28 s depuis que seule la page ouverte s'exécute (mesure `AppTest` sur les données réelles). Des boutons « précédent » et « suivant » parcourent les pages dans l'ordre de lecture. Les contrôles et la suite pytest ne s'exécutent qu'au clic. Le glossaire et les limites de la page Aide sont dupliqués dans le dossier de présentation (`dossier/contenu.md`) : à garder synchronisés.
 
 Ergonomie (audit de Nielsen, note moyenne 3,3 / 5) : les hypothèses sont regroupées en trois volets avec info-bulles ; un bouton rétablit les valeurs par défaut ; une erreur de téléchargement s'affiche en phrase claire avec un bouton « Réessayer » (le détail technique reste à part) ; les nombres sont au format français (« 5 513 », « 72,5 % »). Les curseurs suivent la langue du navigateur et gardent le point décimal.
 
-Introduction guidée (première session) : un bandeau en quatre étapes (actif, données, premier résultat, essai d'un réglage) mène l'utilisateur à lire un résultat hors échantillon et à comprendre pourquoi s'en méfier. Elle ne collecte aucune donnée personnelle, se passe à tout moment et se rejoue depuis l'onglet « Aide et sources ». Les chiffres affichés sont calculés sur les données chargées ; sans données, aucun résultat n'est montré.
+Introduction guidée (première session) : un bandeau en quatre étapes (actif, données, premier résultat, essai d'un réglage) mène l'utilisateur à lire un résultat hors échantillon et à comprendre pourquoi s'en méfier. Elle ne collecte aucune donnée personnelle, se passe à tout moment et se rejoue depuis la page « Aide et sources ». Les chiffres affichés sont calculés sur les données chargées ; sans données, aucun résultat n'est montré.
 
 ## Étape 1 — Cadrage
 
@@ -51,7 +52,7 @@ Introduction guidée (première session) : un bandeau en quatre étapes (actif, 
 
 **Pourquoi cet univers** : des indices larges et liquides, avec un historique long et plusieurs classes d'actifs (actions, petites capitalisations, or, obligations), ce qui permet d'observer des comportements contrastés. **Limite** : cinq ETF américains ne permettent pas de généraliser à d'autres marchés, à des actions individuelles ni à d'autres périodes.
 
-**Paramètres** : voir le tableau de `config.tableau_parametres` (aussi dans l'onglet « Hypothèses » de l'application). Tous sont des *hypothèses saisies*, sauf le décalage d'une barre (*valeur fournie* par le cahier des charges).
+**Paramètres** : voir le tableau de `config.tableau_parametres` (aussi dans la page « Hypothèses » de l'application). Tous sont des *hypothèses saisies*, sauf le décalage d'une barre (*valeur fournie* par le cahier des charges).
 
 **Interface : décision prise avant l'implémentation**
 
@@ -81,7 +82,7 @@ Introduction guidée (première session) : un bandeau en quatre étapes (actif, 
 | Exigence | Réalisation | Contrôle (test exécuté) |
 |---|---|---|
 | 1.1 actifs, période, devise, série | `config.py`, section Étape 1 | Téléchargement réel des 5 actifs, devise USD vérifiée dans le code |
-| 1.2 tableau des paramètres | `config.tableau_parametres` | Affiché dans l'onglet « Hypothèses » |
+| 1.2 tableau des paramètres | `config.tableau_parametres` | Affiché dans la page « Hypothèses » |
 | 1.3 matrice d'interface | README, section Étape 1 | — (décision documentée) |
 | 2.1 mise à jour + erreurs + cache | `data.mettre_a_jour`, bouton de l'app | `test_echec_conserve_le_cache_et_le_signale`, `test_reponse_vide_ne_remplace_pas_le_cache`, `test_echec_sans_cache` |
 | 2.2 nettoyage, série ajustée | `data.nettoyer` | `test_nettoyage_tri_doublons_invalides`, `test_devise_inattendue_refusee` |
@@ -98,7 +99,8 @@ Introduction guidée (première session) : un bandeau en quatre étapes (actif, 
 | 4.3 référence simple | `metrics.reference_achat_conserve` | `test_reference_achat_conserve` |
 | 4.* Test non utilisé pour choisir | `metrics.optimiser_sur_reglage` | `test_reglage_independant_du_test` |
 | 5 interface et graphiques | `app.py`, `viz.py` | `tests/test_app.py` (démarrage sans erreur ; rendu visuel **non** vérifié dans un navigateur) |
-| Régimes de marché | `regimes.py`, onglet *Régimes* | `tests/test_regimes.py` (causalité, alignement sur la veille, séries courtes) |
-| Contrôles de cohérence | `controles.py`, onglet *Contrôles* | `tests/test_controles.py` (chaque contrôle détecte une erreur injectée) |
-| Aide, glossaire, sources | `aide.py`, onglet *Aide et sources* | `tests/test_app.py` (glossaire, filtre) |
+| Régimes de marché | `regimes.py`, page *Régimes* | `tests/test_regimes.py` (causalité, alignement sur la veille, séries courtes) |
+| Contrôles de cohérence | `controles.py`, page *Contrôles* | `tests/test_controles.py` (chaque contrôle détecte une erreur injectée) |
+| Aide, glossaire, sources | `aide.py`, page *Aide et sources* | `tests/test_app.py` (glossaire, filtre) |
+| Navigation à deux niveaux | `navigation.py`, `app.py` | `tests/test_navigation.py` (27 tests : liens directs, URL invalides, précédent/suivant, page masquée non exécutée) |
 | 6 sources | `Sources.md` | Statuts « à vérifier » explicites |

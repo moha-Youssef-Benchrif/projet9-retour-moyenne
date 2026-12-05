@@ -149,7 +149,7 @@ async function preparerFlux() {
   s = pres.addSlide({ masterName: "CONTENU", sectionTitle: "Introduction" });
   s.addText("Ce que nous avons construit", { placeholder: "title" });
   texte(s, "Un prix qui s'écarte fortement de sa moyenne revient-il vers elle, après coûts et hors échantillon ?", { x: 0.6, y: 1.5, w: 12.1, h: 0.9, fontSize: 24, italic: true, color: C.text2, fontFace: "Cambria" });
-  const stats = [["5", "ETF liquides cotés en USD : SPY, QQQ, IWM, GLD, TLT"], ["5 513", "barres quotidiennes par actif, de 2005 à 2026"], ["13", "onglets dans l'application Streamlit"], ["81", "tests automatiques, tous passés"]];
+  const stats = [["5", "ETF liquides cotés en USD : SPY, QQQ, IWM, GLD, TLT"], ["5 513", "barres quotidiennes par actif, de 2005 à 2026"], ["13", "pages en 5 groupes dans l'application Streamlit"], ["110", "tests automatiques, tous passés"]];
   stats.forEach(([n, l], i) => {
     const x = 0.6 + i * 3.1;
     carte(s, x, 2.7, 2.9, 2.5);
@@ -161,7 +161,7 @@ async function preparerFlux() {
   pastille(s, "Choix méthodologique", 2.65, 6.05, 2.6, C.accent6);
   pastille(s, "Hypothèse saisie", 5.4, 6.05, 2.1, C.accent2);
   pastille(s, "À vérifier", 7.65, 6.05, 1.5, C.accent5);
-  s.addNotes("Quatre chiffres suffisent : cinq actifs, plus de cinq mille barres par actif, treize onglets, quatre-vingt-un tests. La légende des statuts est importante : on distingue toujours ce qui a été exécuté, ce qui est un choix de méthode et ce qui est une hypothèse saisie.");
+  s.addNotes("Quatre chiffres suffisent : cinq actifs, plus de cinq mille barres par actif, treize pages en cinq groupes, cent dix tests. La légende des statuts est importante : on distingue toujours ce qui a été exécuté, ce qui est un choix de méthode et ce qui est une hypothèse saisie.");
 
   // ============================================================ 3. L'idée
   pres.addSection({ title: "Méthode" });
@@ -350,8 +350,8 @@ async function preparerFlux() {
   // ============================================================ 12. Application
   pres.addSection({ title: "L'outil" });
   s = pres.addSlide({ masterName: "CONTENU", sectionTitle: "L'outil" });
-  s.addText("L'application : treize onglets", { placeholder: "title" });
-  const groupes = [[fa.FaChartLine, "Signal", "Prix · Z-score · Positions"], [fa.FaWallet, "Résultat", "Capital · Drawdown · Transactions"], [fa.FaSearch, "Analyse", "Régimes · Réglage vs Test · Comparaison actifs"], [fa.FaDatabase, "Traçabilité", "Traçabilité · Hypothèses"], [fa.FaShieldAlt, "Auto-vérification", "Contrôles · Aide et sources"]];
+  s.addText("L'application : treize pages, cinq groupes", { placeholder: "title" });
+  const groupes = [[fa.FaChartLine, "Signal", "Prix · Z-score · Positions"], [fa.FaWallet, "Résultat", "Capital · Drawdown · Transactions"], [fa.FaSearch, "Analyse", "Régimes · Réglage vs Test · Comparaison actifs"], [fa.FaDatabase, "Données", "Traçabilité · Hypothèses"], [fa.FaShieldAlt, "Contrôle et aide", "Contrôles · Aide et sources"]];
   for (let i = 0; i < groupes.length; i++) {
     const [Ic, t, d] = groupes[i];
     const y = 1.5 + i * 1.04;
@@ -362,14 +362,14 @@ async function preparerFlux() {
   }
   const h12 = await image(s, path.join(ASSETS, "app_prix.png"), 6.45, 1.5, 6.3, "Capture de l'application : bandeau d'état, métriques et graphique des prix");
   texte(s, "Capture réelle de l'application (SPY, données en cache : bandeau orange).", { x: 6.45, y: 1.5 + h12 + 0.1, w: 6.3, h: 0.3, fontSize: 12, color: C.accent5 });
-  texte(s, "Un bandeau toujours visible : statut des données, série, devise et horodatages.", { x: 6.45, y: 1.5 + h12 + 0.55, w: 6.3, h: 0.6, fontSize: 15, color: C.text1 });
-  s.addNotes("L'interface est une application Streamlit unique : barre latérale pour l'actif, la mise à jour et les quatorze hypothèses, puis treize onglets regroupés par rôle. Le bandeau d'état est toujours visible : orange ici car les données viennent du cache et qu'aucune mise à jour n'a été demandée dans la session. La capture est réelle. À la première visite, une introduction guidée en quatre étapes (actif, données, premier résultat, essai d'un réglage) mène l'utilisateur à lire un résultat hors échantillon ; on peut la passer à tout moment.");
+  texte(s, "Navigation à deux niveaux (groupes, puis pages), avec liens directs. Bandeau toujours visible : statut des données, série, devise, horodatages.", { x: 6.45, y: 1.5 + h12 + 0.55, w: 6.3, h: 0.9, fontSize: 14, color: C.text1 });
+  s.addNotes("L'interface est une application Streamlit unique : barre latérale pour l'actif, la mise à jour et les quatorze hypothèses, puis une navigation à deux niveaux : cinq groupes et treize pages. Chaque page a son lien direct dans l'URL et seule la page ouverte est calculée : une interaction passe d'environ 0,76 s à 0,28 s dans notre mesure. Le bandeau d'état est toujours visible : orange ici car les données viennent du cache et qu'aucune mise à jour n'a été demandée dans la session. La capture est réelle. À la première visite, une introduction guidée en quatre étapes (actif, données, premier résultat, essai d'un réglage) mène l'utilisateur à lire un résultat hors échantillon ; on peut la passer à tout moment.");
 
   // ============================================================ 13. Régimes et contrôles
   s = pres.addSlide({ masterName: "CONTENU", sectionTitle: "L'outil" });
   s.addText("Régimes et contrôles intégrés", { placeholder: "title" });
-  const hc = await image(s, path.join(ASSETS, "crop_regimes.png"), 0.75, 1.45, 5.7, "Capture de l'onglet Régimes : curseurs, rendement net cumulé par régime et tableau");
-  await image(s, path.join(ASSETS, "crop_controles.png"), 6.9, 1.45, 5.7, "Capture de l'onglet Contrôles : 16 contrôles OK et tableau de résultats");
+  const hc = await image(s, path.join(ASSETS, "crop_regimes.png"), 0.75, 1.45, 5.7, "Capture de la page Régimes : curseurs, rendement net cumulé par régime et tableau");
+  await image(s, path.join(ASSETS, "crop_controles.png"), 6.9, 1.45, 5.7, "Capture de la page Contrôles : 16 contrôles OK et tableau de résultats");
   const y13 = 1.45 + hc + 0.05;
   texte(s, "Captures réelles de l'application (SPY).", { x: 0.75, y: y13, w: 11.85, h: 0.28, fontSize: 12, color: C.accent5 });
   carte(s, 0.6, y13 + 0.4, 6.0, 1.5);
@@ -377,8 +377,8 @@ async function preparerFlux() {
   texte(s, puces(["Volatilité haute ou basse × tendance ou range", "Seuils réglables ; régime de la veille (sans fuite)", "Gris : moins de 30 jours exposés, trop fragile"], { paraSpaceAfter: 2 }), { x: 0.85, y: y13 + 0.88, w: 5.55, h: 1.0, fontSize: 14, color: C.text1 });
   carte(s, 6.75, y13 + 0.4, 6.0, 1.5);
   texte(s, "Contrôles", { x: 7.0, y: y13 + 0.48, w: 5.5, h: 0.36, fontSize: 18, bold: true, color: C.accent1 });
-  texte(s, puces(["16 contrôles à la demande : rien n'est vérifié avant le clic", "Chacun détecte une erreur injectée (testé)", "Bouton pytest : 81 tests passés en 21 s"], { paraSpaceAfter: 2 }), { x: 7.0, y: y13 + 0.88, w: 5.55, h: 1.0, fontSize: 14, color: C.text1 });
-  s.addNotes("Deux onglets d'auto-vérification. Les régimes montrent dans quel contexte la stratégie fonctionne, avec un garde-fou : un régime peu exposé est grisé. Les contrôles vérifient la cohérence de la configuration courante, par exemple le décalage ou les coûts, seulement quand on clique. Chaque contrôle a été éprouvé en lui injectant volontairement une erreur. Les seuils des régimes restent arbitraires.");
+  texte(s, puces(["16 contrôles à la demande : rien n'est vérifié avant le clic", "Chacun détecte une erreur injectée (testé)", "Bouton pytest : 110 tests passés en 40 s"], { paraSpaceAfter: 2 }), { x: 7.0, y: y13 + 0.88, w: 5.55, h: 1.0, fontSize: 14, color: C.text1 });
+  s.addNotes("Deux pages d'auto-vérification. Les régimes montrent dans quel contexte la stratégie fonctionne, avec un garde-fou : un régime peu exposé est grisé. Les contrôles vérifient la cohérence de la configuration courante, par exemple le décalage ou les coûts, seulement quand on clique. Chaque contrôle a été éprouvé en lui injectant volontairement une erreur. Les seuils des régimes restent arbitraires.");
 
   // ============================================================ 14. Limites
   pres.addSection({ title: "Conclusion" });

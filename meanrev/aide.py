@@ -3,16 +3,15 @@ from __future__ import annotations
 
 from . import config
 
-GUIDE = [
-    ("Barre latérale", "Choix de l'actif, bouton de mise à jour, hypothèses modifiables, période analysée."),
-    ("Prix, Z-score, Positions", "Le signal : écart du prix à sa moyenne, règles d'entrée/sortie/stop, exposition réellement tenue."),
-    ("Capital, Drawdown, Transactions", "Le résultat net après frais : valeur du portefeuille, pertes depuis le sommet, détail par trade."),
-    ("Régimes", "Performance de la stratégie selon la volatilité et la tendance (seuils modifiables)."),
-    ("Réglage vs Test", "Comparaison hors échantillon, référence achat-conservation, optimisation sur le Réglage uniquement."),
-    ("Comparaison actifs", "Métriques de Test des actifs téléchargés, avec les hypothèses courantes."),
-    ("Traçabilité, Hypothèses", "Journal des téléchargements ; tableau des hypothèses avec leur statut."),
-    ("Contrôles", "Vérifications de cohérence sur la configuration courante et suite de tests pytest, à lancer à la demande."),
-]
+def _guide():
+    """Guide des pages, dérivé de navigation.GROUPES (une seule source de vérité)."""
+    from . import navigation
+    lateral = ("Barre latérale", "Choix de l'actif, bouton de mise à jour, hypothèses modifiables, période analysée.")
+    return [lateral] + [(f"{groupe} : {', '.join(p for p, _ in pages)}", " ".join(d for _, d in pages))
+                        for groupe, pages in navigation.GROUPES]
+
+
+GUIDE = _guide()
 
 # (terme, définition, formule LaTeX ou None)
 GLOSSAIRE = [

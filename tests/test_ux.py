@@ -99,7 +99,7 @@ def test_hypothese_incoherente_message_clair_et_arret(cache_synthetique):
     assert not at.exception
     msgs = [e.value for e in at.error]
     assert any("Le stop sur |z| doit dépasser" in m and "rétablissez" in m for m in msgs), msgs
-    assert not at.tabs or "Prix" not in [t.label for t in at.tabs]   # le calcul est arrêté
+    assert "nav_groupe" not in [b.key for b in at.get("button_group")]   # le calcul est arrêté : pas de navigation
 
 
 def test_banniere_erreur_claire_detail_technique_et_reessayer(cache_synthetique):

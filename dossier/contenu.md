@@ -5,7 +5,7 @@
 <table class="meta">
 <tr><td>Date de rédaction</td><td>1er décembre 2026</td></tr>
 <tr><td>Auteur</td><td>[à renseigner]</td></tr>
-<tr><td>Code décrit</td><td>dossier <code>Projet9_RetourMoyenne</code> (Streamlit, <code>yfinance</code> 1.8.0, 81 tests pytest passés le 2026-12-02)</td></tr>
+<tr><td>Code décrit</td><td>dossier <code>Projet9_RetourMoyenne</code> (Streamlit, <code>yfinance</code> 1.8.0, 110 tests pytest passés le 2026-12-05)</td></tr>
 </table>
 <div class="warn">Projet éducatif d'analyse historique. Ce document ne constitue pas un conseil en investissement : une performance passée ne garantit pas les performances futures.</div>
 <div class="legend-box">
@@ -25,13 +25,13 @@
 
 **Ce qui existe** <span class="b fait">Fait</span>
 
-- Une application Streamlit : barre latérale (actif, période, mise à jour, hypothèses) et treize onglets, avec un bandeau d'état des données toujours visible.
+- Une application Streamlit : barre latérale (actif, période, mise à jour, hypothèses) et treize pages réparties en cinq groupes (navigation à deux niveaux, liens directs), avec un bandeau d'état des données toujours visible.
 - Une collecte Yahoo Finance avec cache disque, statut explicite (`a_jour`, `cache`, `aucune`) et journal de traçabilité.
 - Un moteur causal : indicateurs glissants, signal à la clôture de *t*, exécution en *t+1* (décalage appliqué une seule fois), coûts sur le turnover, capital net, drawdown.
 - Une séparation chronologique Réglage/Test (70/30) et une optimisation limitée au Réglage.
-- Trois onglets d'analyse et d'aide : *Régimes* (performance par volatilité × tendance), *Contrôles* (contrôles de cohérence et suite pytest lancés à la demande), *Aide et sources* (guide, glossaire de 25 termes, limites, sources).
+- Trois pages d'analyse et d'aide : *Régimes* (performance par volatilité × tendance), *Contrôles* (contrôles de cohérence et suite pytest lancés à la demande), *Aide et sources* (guide, glossaire de 25 termes, limites, sources).
 - Une introduction guidée en quatre étapes, qui mène à un premier résultat hors échantillon (passable à tout moment, sans donnée personnelle).
-- 81 tests pytest, tous passés le 2026-12-02 ; un carnet exécuté sans erreur.
+- 110 tests pytest, tous passés le 2026-12-05 ; un carnet exécuté sans erreur.
 
 **Résultats observés** (paramètres par défaut, long seulement, exécutés le 2026-12-01 sur des données réelles Yahoo) <span class="b fait">Fait</span>
 
@@ -44,7 +44,7 @@
 
 **Lecture prudente.** La stratégie n'est exposée qu'environ 12–23 % du temps : comparer son rendement brut à celui d'un achat-conservation n'est pas équitable. Le nombre de transactions du Test (31 à 40 selon l'actif) est trop faible pour conclure statistiquement. Sur TLT, actif en tendance baissière, le retour à la moyenne échoue. Les résultats sont sensibles aux hypothèses (fenêtre, seuil, frais, exécution).
 
-**Écarts avec le menu envisagé.** Les dix entrées envisagées existent désormais : *Accueil* et *Données* sont réalisés par le bandeau d'état, la barre latérale et l'onglet *Traçabilité* (pas d'onglet dédié) ; *Régimes*, *Contrôles* et *Aide et sources* sont des onglets. Écarts restants : la coupure Réglage/Test se règle par une part et non par une date, les transactions n'ont pas de filtre, et les contrôles ne tournent qu'à la demande.
+**Écarts avec le menu envisagé.** Les dix entrées envisagées existent désormais : *Accueil* et *Données* sont réalisés par le bandeau d'état, la barre latérale et la page *Traçabilité* (pas de page dédiée) ; *Régimes*, *Contrôles* et *Aide et sources* sont des pages. Écarts restants : la coupure Réglage/Test se règle par une part et non par une date, les transactions n'ont pas de filtre, et les contrôles ne tournent qu'à la demande.
 
 **Limites principales.** Données Yahoo non officielles et ajustées rétroactivement ; exécution supposée à la clôture du signal (optimiste) ; pas de coût d'emprunt, de financement du levier ni d'impôts ; cinq ETF seulement ; pas de test de significativité statistique.
 
@@ -57,30 +57,30 @@
 L'application a **deux zones de navigation**, lues dans le code (`app.py`) <span class="b fait">Fait</span> :
 
 1. **Barre latérale**, toujours présente : choix de l'actif, date de début du téléchargement, bouton *Mettre à jour les données*, quatorze réglages d'hypothèses, et (une fois les données chargées) le curseur *Période analysée*.
-2. **Bandeau d'état** puis **treize onglets**, dans l'ordre : *Prix · Z-score · Positions · Capital · Drawdown · Transactions · Régimes · Réglage vs Test · Comparaison actifs · Traçabilité · Hypothèses · Contrôles · Aide et sources*.
+2. **Bandeau d'état** puis **une navigation à deux niveaux : cinq groupes (*Signal*, *Résultat*, *Analyse*, *Données*, *Contrôle et aide*) et treize pages** (*Prix · Z-score · Positions · Capital · Drawdown · Transactions · Régimes · Réglage vs Test · Comparaison actifs · Traçabilité · Hypothèses · Contrôles · Aide et sources*), avec fil d'Ariane, boutons précédent/suivant et liens directs (`?nav_groupe=…&nav_page=…`).
 
-Logique de navigation : l'utilisateur choisit un actif, met à jour (ou lit le cache), règle les hypothèses dans la barre latérale, puis parcourt les onglets du signal vers le résultat (Prix → Z-score → Positions → Capital → Drawdown → Transactions), de l'analyse conditionnelle (Régimes), de la validation (Réglage vs Test, Comparaison actifs), de la traçabilité (Traçabilité, Hypothèses) et enfin de l'auto-vérification et de l'aide (Contrôles, Aide et sources). Les onglets sont dans un seul script : il n'y a ni pages séparées ni état propre à chaque onglet.
+Logique de navigation : l'utilisateur choisit un actif, met à jour (ou lit le cache), règle les hypothèses dans la barre latérale, puis parcourt les groupes du signal vers le résultat (*Signal*, *Résultat*), l'analyse conditionnelle et la validation (*Analyse*), la traçabilité (*Données*) et enfin l'auto-vérification et l'aide (*Contrôle et aide*). Tout est dans un seul script ; la page courante est conservée dans l'état de session et dans l'URL, et seule la page ouverte exécute son contenu.
 
 ## 1.2 Correspondance avec le menu envisagé dans la consigne
 
 | Entrée envisagée | Ce qui existe réellement | Écart |
 |---|---|---|
-| Accueil | Bandeau d'état au-dessus des onglets : statut vert « à jour » ou orange « cache », série, devise, dernière barre, récupération UTC, dernière cotation, nombre de barres, dates de séparation | Pas d'onglet dédié |
-| Données | Bouton de mise à jour et date de début (barre latérale) ; onglet *Traçabilité* | La fréquence est fixe (quotidienne) ; la fin de période n'est pas réglable |
-| Hypothèses | Widgets de la barre latérale + onglet *Hypothèses* (tableau avec statut) | Aucun |
-| Signaux | Onglets *Prix*, *Z-score*, *Positions* | Aucun |
-| Backtest | Onglets *Capital* et *Drawdown* ; métriques dans *Réglage vs Test* | Les métriques annualisées ne sont pas dans l'onglet *Capital* |
-| Réglage / Test | Onglet *Réglage vs Test* | La coupure se règle par la **part** de Réglage (50–90 %), pas par une date ; critère d'optimisation fixe (Sharpe) |
-| Transactions | Onglet *Transactions* (graphique + tableau) | Pas de filtres ; gain moyen et perte moyenne non affichés (taux de gain dans *Réglage vs Test*) |
-| Régimes | Onglet *Régimes* : performance par volatilité × tendance, transactions par régime à l'entrée | Seuils réglables dans l'onglet, non dans la barre latérale ; seuils arbitraires |
-| Contrôles | Onglet *Contrôles* : 16 contrôles de cohérence sur la configuration courante et bouton de lancement de la suite pytest | Exécutés **à la demande** (rien n'est affiché comme vérifié avant le clic) ; pas de réglage propre |
-| Aide et sources | Onglet *Aide et sources* : guide des onglets, glossaire filtrable (25 termes, formules), limites, contenu de `Sources.md` ; légende « Lecture » sous chaque graphique | Glossaire et limites dupliqués entre l'application et ce dossier : risque de divergence |
+| Accueil | Bandeau d'état au-dessus des pages : statut vert « à jour » ou orange « cache », série, devise, dernière barre, récupération UTC, dernière cotation, nombre de barres, dates de séparation | Pas de page dédiée |
+| Données | Bouton de mise à jour et date de début (barre latérale) ; page *Traçabilité* | La fréquence est fixe (quotidienne) ; la fin de période n'est pas réglable |
+| Hypothèses | Widgets de la barre latérale + page *Hypothèses* (tableau avec statut) | Aucun |
+| Signaux | Pages *Prix*, *Z-score*, *Positions* | Aucun |
+| Backtest | Pages *Capital* et *Drawdown* ; métriques dans *Réglage vs Test* | Les métriques annualisées ne sont pas dans la page *Capital* |
+| Réglage / Test | Page *Réglage vs Test* | La coupure se règle par la **part** de Réglage (50–90 %), pas par une date ; critère d'optimisation fixe (Sharpe) |
+| Transactions | Page *Transactions* (graphique + tableau) | Pas de filtres ; gain moyen et perte moyenne non affichés (taux de gain dans *Réglage vs Test*) |
+| Régimes | Page *Régimes* : performance par volatilité × tendance, transactions par régime à l'entrée | Seuils réglables dans la page, non dans la barre latérale ; seuils arbitraires |
+| Contrôles | Page *Contrôles* : 16 contrôles de cohérence sur la configuration courante et bouton de lancement de la suite pytest | Exécutés **à la demande** (rien n'est affiché comme vérifié avant le clic) ; pas de réglage propre |
+| Aide et sources | Page *Aide et sources* : guide des pages, glossaire filtrable (25 termes, formules), limites, contenu de `Sources.md` ; légende « Lecture » sous chaque graphique | Glossaire et limites dupliqués entre l'application et ce dossier : risque de divergence |
 
-L'onglet *Comparaison actifs* n'était pas prévu dans la consigne ; il a été ajouté pour comparer les cinq actifs en cache.
+La page *Comparaison actifs* n'était pas prévue dans la consigne ; elle a été ajoutée pour comparer les cinq actifs en cache.
 
 ## 1.3 Détail de chaque élément
 
-**Cache et recalcul.** Deux niveaux existent <span class="b fait">Fait</span> : (1) un **cache disque** des prix par actif (`data/cache/*.csv` + `.json`), mis à jour seulement après un téléchargement valide ; (2) l'état de session Streamlit (`st.session_state`) qui garde le dernier résultat de mise à jour de chaque actif. Il n'y a **pas** de `st.cache_data` : indicateurs, backtests, découpage Réglage/Test et comparaison des actifs sont **recalculés à chaque interaction** avec la barre latérale. Le temps de calcul n'a pas été chronométré.
+**Cache et recalcul.** Deux niveaux existent <span class="b fait">Fait</span> : (1) un **cache disque** des prix par actif (`data/cache/*.csv` + `.json`), mis à jour seulement après un téléchargement valide ; (2) l'état de session Streamlit (`st.session_state`) qui garde le dernier résultat de mise à jour de chaque actif. Il n'y a **pas** de `st.cache_data` : indicateurs, backtests et découpage Réglage/Test sont **recalculés à chaque interaction** avec la barre latérale ; en revanche, seule la **page ouverte** exécute son contenu (la comparaison des actifs, par exemple, ne tourne que sur sa page). Mesure sur les données réelles de SPY (`AppTest`, 6 interactions, deux séries) : environ 0,76 s par interaction avec les 13 onglets de l'ancienne navigation rendus, environ 0,28 s depuis que seule la page ouverte s'exécute.
 
 {{long}}
 
@@ -99,15 +99,17 @@ L'onglet *Comparaison actifs* n'était pas prévu dans la consigne ; il a été 
 | Traçabilité | Auditer les téléchargements | Contenu de `data/trace.csv` | Rien | Relecture du fichier | Fichier journal |
 | Hypothèses | Séparer hypothèses et données | Tableau Paramètre / Valeur courante / Justification / Statut | Rien (les valeurs viennent de la barre latérale) | Reconstruit avec les valeurs courantes | Non |
 | Contrôles | Vérifier la cohérence de la configuration courante | 16 contrôles (données, non-anticipation, alignement, coûts, capital, Réglage/Test) avec statut OK, ÉCHEC ou non applicable ; sortie brute de pytest | Rien ; deux boutons : exécuter les contrôles, lancer pytest | **Seulement au clic** (relance des backtests ; pytest dans un sous-processus) | Dernier résultat en `st.session_state` avec la configuration testée ; signalé « obsolète » si elle change |
-| Aide et sources | Documenter l'outil | Guide des onglets, glossaire de 25 termes filtrable (formules LaTeX), limites, contenu de `Sources.md` | Filtre du glossaire | Filtre uniquement | Non |
+| Aide et sources | Documenter l'outil | Guide des pages, glossaire de 25 termes filtrable (formules LaTeX), limites, contenu de `Sources.md` | Filtre du glossaire | Filtre uniquement | Non |
 
 {{/long}}
 
-**Contrôles exécutés le 2026-12-01** <span class="b fait">Fait</span> : sur les données réelles en cache de SPY et de TLT (hypothèses par défaut), l'onglet Contrôles a donné 16 contrôles OK et 0 échec (exécution via `AppTest`, pas par clic dans un navigateur). La suite pytest lancée par `controles.lancer_pytest()` a renvoyé 81 tests passés en 21 s (exécution du 2026-12-02). Des tests vérifient aussi que chaque contrôle **détecte** une erreur injectée (décalage oublié, frais qui améliorent le résultat, drawdown incohérent, transactions qui ne reconstituent pas le capital, donnée invalide). Sur les données réelles de SPY, l'onglet Régimes signale par exemple le régime « vol. basse / tendance » comme non fiable (2 jours exposés seulement).
+**Contrôles exécutés le 2026-12-01** <span class="b fait">Fait</span> : sur les données réelles en cache de SPY et de TLT (hypothèses par défaut), la page Contrôles a donné 16 contrôles OK et 0 échec (exécution via `AppTest`, pas par clic dans un navigateur). La suite pytest lancée par `controles.lancer_pytest()` a renvoyé 110 tests passés en 40 s (exécution du 2026-12-05). Des tests vérifient aussi que chaque contrôle **détecte** une erreur injectée (décalage oublié, frais qui améliorent le résultat, drawdown incohérent, transactions qui ne reconstituent pas le capital, donnée invalide). Sur les données réelles de SPY, la page Régimes signale par exemple le régime « vol. basse / tendance » comme non fiable (2 jours exposés seulement).
 
 **Audit ergonomique** <span class="b fait">Fait</span> : une revue heuristique de Nielsen (lecture du code et captures réelles, sans test avec des utilisateurs) a donné une note moyenne de 3,3 sur 5. Cinq corrections ont été appliquées et testées (15 tests) : bouton « Rétablir les valeurs par défaut », messages d'erreur en langage clair avec détail technique à part et bouton « Réessayer », formats français (« 5 513 », « 72,5 % »), rapport de nettoyage en phrase, hypothèses regroupées en trois volets avec info-bulles. Limite : les curseurs et champs numériques suivent la langue du navigateur et gardent le point décimal.
 
-**Introduction guidée** <span class="b fait">Fait</span> : un bandeau en quatre étapes (actif, données, premier résultat, essai d'un réglage) mène l'utilisateur à lire un résultat hors échantillon et à comprendre pourquoi s'en méfier. Elle ne collecte aucune donnée personnelle, se passe à tout moment et se rejoue depuis l'onglet « Aide et sources ». Les chiffres affichés sont calculés sur les données chargées ; sans données, aucun résultat n'est montré.
+**Introduction guidée** <span class="b fait">Fait</span> : un bandeau en quatre étapes (actif, données, premier résultat, essai d'un réglage) mène l'utilisateur à lire un résultat hors échantillon et à comprendre pourquoi s'en méfier. Elle ne collecte aucune donnée personnelle, se passe à tout moment et se rejoue depuis la page « Aide et sources ». Les chiffres affichés sont calculés sur les données chargées ; sans données, aucun résultat n'est montré.
+
+**Navigation à deux niveaux** <span class="b fait">Fait</span> : cinq groupes et treize pages, liens directs, boutons précédent/suivant ; seule la page ouverte s'exécute. Mesure `AppTest` sur les données réelles de SPY : environ 0,76 s par interaction avec les 13 onglets de l'ancienne navigation rendus, environ 0,28 s depuis que seule la page ouverte s'exécute (la page *Comparaison actifs*, qui calcule les cinq actifs, reste plus lente quand on l'ouvre). Comportement vérifié dans un navigateur réel (11 contrôles sur 11 : clic, URL, rechargement, bouton précédent, URL invalides, précédent/suivant, largeur de 700 px). Limites : la mesure vient d'`AppTest` et non d'un navigateur ; à 700 px de large, deux horodatages du bandeau sont tronqués.
 
 {{pb}}
 
@@ -135,10 +137,11 @@ L'onglet *Comparaison actifs* n'était pas prévu dans la consigne ; il a été 
 | `meanrev/viz.py` | Figures Plotly (aucun calcul) | — |
 | `meanrev/regimes.py` | Classement causal des régimes ; performance et transactions par régime | `engine` |
 | `meanrev/controles.py` | Contrôles de cohérence sur la configuration courante ; lancement de pytest | `config`, `engine`, `metrics` |
-| `meanrev/aide.py` | Texte de l'onglet Aide : guide, glossaire, limites | `config` |
+| `meanrev/navigation.py` | Groupes et pages, validation des liens directs, page précédente et suivante | — |
+| `meanrev/aide.py` | Texte de la page Aide : guide, glossaire, limites | `config`, `navigation` |
 | `app.py` | Interface et assemblage | tous |
 
-Séparation voulue : un module de calcul (`engine`, `metrics`) ne connaît ni Streamlit ni Plotly ; il peut donc être testé sans interface. 81 tests pytest couvrent `data`, `engine`, `metrics`, `regimes`, `controles`, l'application, son ergonomie et son introduction guidée.
+Séparation voulue : un module de calcul (`engine`, `metrics`) ne connaît ni Streamlit ni Plotly ; il peut donc être testé sans interface. 110 tests pytest couvrent `data`, `engine`, `metrics`, `regimes`, `controles`, `navigation`, l'application, son ergonomie et son introduction guidée.
 
 ## 2.3 Erreurs et cache lors d'un échec de téléchargement
 
@@ -169,7 +172,7 @@ Tests correspondants (exécutés) : `test_echec_conserve_le_cache_et_le_signale`
 - Le Test est initialisé avec les observations antérieures pour remplir les fenêtres glissantes, **sans** compter leurs rendements et sans position héritée.
 - L'optimisation (`optimiser_sur_reglage`) coupe elle-même les données à la fin du Réglage : le Test lui est inaccessible. Critère fixé à l'avance : Sharpe net sur le Réglage, avec au moins 10 transactions. Test exécuté : `test_reglage_independant_du_test`.
 
-**Limites honnêtes de cette règle.** La règle « le Test ne sert jamais à choisir les paramètres » est ici une **discipline de l'utilisateur**, que l'interface n'impose pas : l'onglet *Réglage vs Test* et l'onglet *Comparaison actifs* affichent les métriques de Test, et rien n'empêche de bouger un curseur en les regardant. De plus, l'analyse de sensibilité du rapport (fenêtre 40, seuil 2,5, frais ×4, décalage 2, long/short) a été calculée **sur le Test à titre descriptif** ; aucun paramètre n'a été modifié ensuite, mais ces scénarios ne doivent pas servir à choisir de nouveaux paramètres. Enfin, Bailey et coll. (2017) jugent un simple échantillon de validation insuffisant face au surajustement : la séparation réduit le risque sans l'éliminer.
+**Limites honnêtes de cette règle.** La règle « le Test ne sert jamais à choisir les paramètres » est ici une **discipline de l'utilisateur**, que l'interface n'impose pas : la page *Réglage vs Test* et la page *Comparaison actifs* affichent les métriques de Test, et rien n'empêche de bouger un curseur en les regardant. De plus, l'analyse de sensibilité du rapport (fenêtre 40, seuil 2,5, frais ×4, décalage 2, long/short) a été calculée **sur le Test à titre descriptif** ; aucun paramètre n'a été modifié ensuite, mais ces scénarios ne doivent pas servir à choisir de nouveaux paramètres. Enfin, Bailey et coll. (2017) jugent un simple échantillon de validation insuffisant face au surajustement : la séparation réduit le risque sans l'éliminer.
 
 {{land}}
 
@@ -193,7 +196,7 @@ Lecture : les branches « Menu de l'interface » et « Choix de conception » d�
 
 - Les paramètres utilisateur n'influencent que les indicateurs, le signal et les coûts ; ils ne modifient jamais les données téléchargées.
 - Le statut du cache est transmis séparément à l'interface (trait pointillé) : l'état des données est donc affiché même si les calculs réussissent.
-- Les 81 tests automatiques vérifient le décalage, les coûts et la courbe de capital sur données synthétiques ; l'onglet Contrôles les relance à la demande (sous-processus) et y ajoute 16 contrôles sur les données réelles chargées.
+- Les 110 tests automatiques vérifient le décalage, les coûts et la courbe de capital sur données synthétiques ; la page Contrôles les relance à la demande (sous-processus) et y ajoute 16 contrôles sur les données réelles chargées.
 - Les flèches entre phases relient des blocs entiers ; l'ordre détaillé à l'intérieur de chaque phase suit exactement la chaîne Yahoo Finance → cache → nettoyage → indicateurs → signal → décalage → position → rendement brut → coûts → rendement net → capital → métriques → interface.
 
 {{/land}}
@@ -281,7 +284,7 @@ Lecture : les branches « Menu de l'interface » et « Choix de conception » d�
 | Rubrique | Contenu |
 |---|---|
 | Objectif | Montrer dans quels contextes le retour à la moyenne fonctionne ou échoue, et combien de jours exposés étayent chaque conclusion |
-| Données | Régimes connus à la clôture précédente et associés au rendement du lendemain : volatilité haute si l'écart-type des rendements sur 20 jours dépasse sa médiane **causale** (expansive) ; « tendance » si le prix s'écarte de plus de 5 % de sa moyenne sur 100 jours, sinon « range » (<span class="b hyp">hypothèse</span> : seuils arbitraires, réglables dans l'onglet Régimes) |
+| Données | Régimes connus à la clôture précédente et associés au rendement du lendemain : volatilité haute si l'écart-type des rendements sur 20 jours dépasse sa médiane **causale** (expansive) ; « tendance » si le prix s'écarte de plus de 5 % de sa moyenne sur 100 jours, sinon « range » (<span class="b hyp">hypothèse</span> : seuils arbitraires, réglables dans la page Régimes) |
 | Axes, unités, période | Ordonnée : rendement net cumulé (composé) en % sur la période analysée ; texte : jours observés et jours exposés dans chaque régime |
 | Interprétation | Comparer les contributions et surtout le nombre de jours exposés : un régime peu exposé ne permet aucune conclusion (barre grise, avertissement affiché) |
 | Limites | Seuils non justifiés statistiquement ; régimes définis sur la même série que celle tradée ; la période analysée inclut le Réglage et le Test ; un petit nombre de transactions par régime donne des estimations très instables |
@@ -375,7 +378,7 @@ L'option `-o` accepte aussi `.svg` ou `.pdf`. Le script `build_dossier.py` appel
 ## 9.3 Étapes non exécutées ou limitées dans cet environnement
 
 - Le PDF final n'a pas été relu page par page dans un lecteur PDF : seuls le nombre de pages, le texte extrait et des captures du HTML source ont été contrôlés.
-- Aucun test de l'interface dans un navigateur réel (les onglets, y compris Régimes, Contrôles et Aide, ont été exécutés via `AppTest`) ; aucun fichier Power BI.
+- Aucun test de l'interface dans un navigateur réel (les pages, y compris Régimes, Contrôles et Aide, ont été exécutées via `AppTest`) ; aucun fichier Power BI.
 - Pas de relecture du site officiel de Mermaid, de Mermaid CLI ni de matplotlib (statut « à vérifier »).
 - Les textes intégraux des articles payants cités dans les sources n'ont pas été lus.
 

@@ -8,6 +8,7 @@ flowchart TD
     viz["viz<br/>figures Plotly"]:::calc
     aide["aide<br/>guide, glossaire"]:::calc
     onb["onboarding<br/>introduction guidée"]:::calc
+    nav["navigation<br/>groupes et pages"]:::calc
     fmt["fmt<br/>formats français"]:::calc
     data["data<br/>collecte et cache"]:::calc
     metrics["metrics<br/>Réglage/Test, métriques"]:::calc
@@ -20,6 +21,7 @@ flowchart TD
     app --> viz
     app --> aide
     app --> onb
+    app --> nav
     app --> fmt
     app --> data
     app --> metrics
@@ -33,4 +35,5 @@ flowchart TD
     ctrl --> metrics
     engine --> config
     aide --> config
+    aide --> nav
     data --> config

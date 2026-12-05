@@ -2,7 +2,7 @@
 import pandas as pd
 import streamlit as st
 
-from meanrev import aide, config, controles, data, fmt, onboarding, regimes, viz
+from meanrev import aide, config, controles, data, fmt, navigation, onboarding, regimes, viz
 from meanrev.config import Params
 from meanrev.engine import backtest
 from meanrev.metrics import (GRILLE_DEFAUT, evaluer_reglage_test, metriques, optimiser_sur_reglage,
@@ -45,6 +45,21 @@ def demander_relance():
 
 def aller_etape(n):
     st.session_state["onb_etape"] = n
+
+
+def changer_groupe():
+    """Changer de groupe ouvre sa première page (callback : exécuté avant l'instanciation du sélecteur de pages)."""
+    st.session_state["nav_page"] = navigation.pages_du_groupe(st.session_state["nav_groupe"])[0]
+
+
+def aller_page(page):
+    """Ouvre une page donnée (boutons précédent/suivant et liens de l'introduction)."""
+    st.session_state["nav_groupe"], st.session_state["nav_page"] = navigation.valider(None, page)
+
+
+def aller_page_et_terminer(page):
+    aller_page(page)
+    st.session_state["onb_termine"] = True
 
 
 def passer_onboarding():
@@ -107,9 +122,11 @@ def afficher_onboarding(res, resultat, ticker, params):
             c[2].metric("Transactions (Test)", fmt.entier(mt["nb_transactions"]))
             st.markdown(onboarding.phrase_resultat(ticker, mt, rt))
             st.caption(onboarding.phrase_prudence(mt["nb_transactions"]))
-            st.caption("Le détail est dans les onglets Capital, Drawdown et Transactions.")
+            st.caption("Le détail est dans les pages Capital, Drawdown et Transactions.")
             with st.container(horizontal=True):
                 st.button("Continuer", type="primary", on_click=aller_etape, args=(4,), key="onb_next_3")
+                st.button("Voir le détail du capital", icon=":material/show_chart:", on_click=aller_page, args=("Capital",),
+                          key="onb_voir_capital")
                 st.button("Passer l'introduction", on_click=passer_onboarding, key="onb_skip_3")
         elif etape == 4:
             mt = resultat["m_test"]
@@ -126,7 +143,11 @@ def afficher_onboarding(res, resultat, ticker, params):
                 st.button("Passer l'introduction", on_click=passer_onboarding, key="onb_skip_4")
         else:
             st.markdown(onboarding.TEXTE_FIN)
-            st.button("Terminer l'introduction", type="primary", on_click=passer_onboarding, key="onb_done")
+            with st.container(horizontal=True):
+                st.button("Voir les régimes", on_click=aller_page_et_terminer, args=("Régimes",), key="onb_go_regimes")
+                st.button("Lancer les contrôles", on_click=aller_page_et_terminer, args=("Contrôles",), key="onb_go_controles")
+                st.button("Ouvrir l'aide", on_click=aller_page_et_terminer, args=("Aide et sources",), key="onb_go_aide")
+                st.button("Terminer l'introduction", type="primary", on_click=passer_onboarding, key="onb_done")
 
 
 # --------------------------------------------------------------------- barre latérale
@@ -261,11 +282,19 @@ pct = fmt.pct       # formats français : « 72,5 % », « 1 234,50 », « n/d �
 num = fmt.nombre
 
 
-ONGLETS = ["Prix", "Z-score", "Positions", "Capital", "Drawdown", "Transactions", "Régimes", "Réglage vs Test",
-           "Comparaison actifs", "Traçabilité", "Hypothèses", "Contrôles", "Aide et sources"]
-tabs = dict(zip(ONGLETS, st.tabs(ONGLETS)))
+# --------------------------------------------------------------------- navigation à deux niveaux
+# Liens directs : ?nav_groupe=Analyse&nav_page=Régimes. Seule la page ouverte s'exécute (avec st.tabs, les 13 corps étaient
+# calculés à chaque interaction). Une valeur d'URL inconnue retombe sur la première page du groupe (comportement de `bind`).
+groupe = st.segmented_control("Section", navigation.noms_groupes(), key="nav_groupe", bind="query-params", required=True,
+                              default=navigation.GROUPE_DEFAUT, on_change=changer_groupe, width="stretch",
+                              label_visibility="collapsed")
+pages_groupe = navigation.pages_du_groupe(groupe) or navigation.pages_du_groupe(navigation.GROUPE_DEFAUT)
+page = st.segmented_control("Page", pages_groupe, key="nav_page", bind="query-params", required=True,
+                            default=pages_groupe[0], width="stretch", label_visibility="collapsed")
+page = page if page in pages_groupe else pages_groupe[0]
+st.caption(f"**{navigation.fil_d_ariane(page)}** — {navigation.description(page)}")
 
-with tabs["Prix"]:
+if page == "Prix":
     st.plotly_chart(viz.fig_prix(bt_full.df, bt_full.trades, dts["debut_test"], params.seuil_entree, ticker),
                     alt=f"Prix ajusté de {ticker} avec moyenne mobile, bandes de Bollinger et points d'entrée/sortie")
     st.caption("**Lecture** — La moyenne mobile est la moyenne des prix des "
@@ -273,19 +302,19 @@ with tabs["Prix"]:
                "Un prix sous la bande basse signale un écart « extrême » ; ce n'est une opportunité que si le prix "
                "revient effectivement vers la moyenne, ce qui n'est pas garanti (tendance, rupture de régime).")
 
-with tabs["Z-score"]:
+if page == "Z-score":
     st.plotly_chart(viz.fig_z(bt_full.df, params.seuil_entree, params.seuil_sortie, params.stop_z, dts["debut_test"],
                               params.mode), alt="Z-score du prix avec seuils d'entrée, de sortie et de stop")
     st.caption("**Lecture** — z = (prix − moyenne mobile) / écart-type mobile, sans unité. Entrée quand z franchit "
                "le seuil vers l'extérieur, sortie quand |z| redevient ≤ seuil de sortie. z est vide pendant "
                "l'échauffement (fenêtre incomplète) et quand l'écart-type est nul.")
 
-with tabs["Positions"]:
+if page == "Positions":
     st.plotly_chart(viz.fig_positions(bt_full.df, dts["debut_test"]), alt="Exposition détenue au cours du temps")
     st.caption("**Lecture** — Exposition réellement tenue, décalée d'une barre par rapport au signal "
                f"({params.decalage} barre). 1 = 100 % du capital investi long ; 0 = hors marché.")
 
-with tabs["Capital"]:
+if page == "Capital":
     cap_r = ev["reglage"].df
     cap_t = ev["test"].df
     if cap_r.empty or cap_t.empty:
@@ -298,14 +327,14 @@ with tabs["Capital"]:
                    "pour la lisibilité. Pointillés : achat-conservation avec un seul coût d'entrée. "
                    "Seule la partie Test (hors échantillon) est une évaluation non biaisée par le choix des paramètres.")
 
-with tabs["Drawdown"]:
+if page == "Drawdown":
     if not ev["reglage"].df.empty and not ev["test"].df.empty:
         st.plotly_chart(viz.fig_drawdown(ev["reglage"].df, ev["test"].df, dts["debut_test"]),
                         alt="Drawdown de la courbe de capital nette, Réglage et Test")
     st.caption("**Lecture** — Baisse en % depuis le plus haut précédent de la courbe de capital NETTE. "
                "Le minimum de la courbe est la perte maximale cumulée (maximum drawdown). Chaque période repart de son propre plus haut.")
 
-with tabs["Transactions"]:
+if page == "Transactions":
     tr = bt_full.trades
     st.plotly_chart(viz.fig_trades(tr), alt="Résultat net par transaction clôturée")
     if tr.empty:
@@ -322,7 +351,7 @@ with tabs["Transactions"]:
                "frais et slippage d'entrée et de sortie. Les prix sont des prix de référence d'exécution (clôture du "
                "signal), non des fills réels. Une transaction « ouverte » est valorisée au dernier prix.")
 
-with tabs["Réglage vs Test"]:
+if page == "Réglage vs Test":
     lignes = []
     for nom, mm in [("Réglage", m_r), ("Test", m_t)]:
         lignes.append({"Période": nom, "Jours": mm["jours"], "Transactions": mm["nb_transactions"],
@@ -348,7 +377,7 @@ with tabs["Réglage vs Test"]:
             st.caption("Optimiser sur le Réglage puis regarder le Test une seule fois ; ré-optimiser après avoir vu "
                        "le Test le contaminerait.")
 
-with tabs["Comparaison actifs"]:
+if page == "Comparaison actifs":
     rows = []
     for t in config.UNIVERS:
         s_t, _ = data.lire_cache(t)
@@ -366,17 +395,17 @@ with tabs["Comparaison actifs"]:
     st.caption("Calculé sur la totalité des données en cache de chaque actif (pas sur le filtre de dates). "
                "Actifs absents du tableau : pas encore téléchargés.")
 
-with tabs["Traçabilité"]:
+if page == "Traçabilité":
     st.dataframe(data.lire_trace(), hide_index=True, alt="Journal des téléchargements")
     st.caption("Chaque tentative est consignée : actif, période demandée, fréquence, lignes, dernière barre, devise, "
                "horodatages UTC, statut (a_jour / cache / aucune) et erreur éventuelle.")
 
-with tabs["Hypothèses"]:
+if page == "Hypothèses":
     st.dataframe(pd.DataFrame(config.tableau_parametres(params)), hide_index=True, alt="Tableau des hypothèses")
     st.caption("Toutes ces valeurs sont des hypothèses saisies (sauf mention contraire) et non des données de marché.")
 
 
-with tabs["Régimes"]:
+if page == "Régimes":
     st.caption("Analyse **conditionnelle** : la stratégie est-elle meilleure ou pire selon le contexte de marché ? "
                "Les seuils ci-dessous sont des hypothèses saisies, non justifiées statistiquement.")
     cr = st.columns(3)
@@ -414,7 +443,7 @@ with tabs["Régimes"]:
                "Le retour à la moyenne est attendu en « range » ; en « tendance » il peut échouer. Sur une seule "
                "série et peu de transactions, ces écarts peuvent être dus au hasard.")
 
-with tabs["Contrôles"]:
+if page == "Contrôles":
     st.caption("Contrôles de cohérence sur les **données chargées et les hypothèses courantes**. Ils ne tournent qu'à la "
                "demande ; avant de cliquer, rien n'est vérifié.")
     signature = (ticker, str(periode), tuple(sorted(params.dict().items())), res.statut, m.get("derniere_barre"))
@@ -451,7 +480,7 @@ with tabs["Contrôles"]:
             st.error(f"Échec ou interruption (code {pt['code']}).")
         st.code(pt["sortie"][-3000:], language="text")
 
-with tabs["Aide et sources"]:
+if page == "Aide et sources":
     st.button("Revoir l'introduction guidée", icon=":material/school:", on_click=rejouer_onboarding, key="btn_onb_replay")
     st.subheader("Comment lire l'application")
     st.table(pd.DataFrame(aide.GUIDE, columns=["Élément", "Rôle"]).set_index("Élément"))
@@ -470,3 +499,12 @@ with tabs["Aide et sources"]:
         st.markdown(f"- {lim}")
     st.subheader("Sources")
     st.markdown(aide.texte_sources())
+
+# --------------------------------------------------------------------- précédent / suivant (ordre de lecture logique)
+precedente, suivante = navigation.voisins(page)
+st.divider()
+with st.container(horizontal=True):
+    if precedente:
+        st.button(f"← {precedente}", on_click=aller_page, args=(precedente,), key="nav_prec")
+    if suivante:
+        st.button(f"{suivante} →", on_click=aller_page, args=(suivante,), type="primary", key="nav_suiv")
