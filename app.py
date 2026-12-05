@@ -241,7 +241,12 @@ elif res.erreur:   # un téléchargement a échoué : on explique, on garde le d
 else:              # simple lecture du cache, aucune tentative de mise à jour dans cette session
     st.warning("Données issues du CACHE (non rafraîchies) : aucune mise à jour n'a été demandée dans cette session. "
                "Cliquez sur « Mettre à jour les données ».", icon=":material/warning:")
-# deux rangées de trois : avec six colonnes, les horodatages étaient tronqués (« 2026-12… ») sur écran moyen
+# deux rangées de trois : avec six colonnes, les horodatages étaient tronqués (« 2026-12… ») sur écran moyen.
+# Sur écran très étroit (≈ 700 px) un horodatage complet ne tient plus sur une ligne : on autorise le retour à la ligne
+# plutôt que la troncature « … », qui cacherait l'heure.
+st.html("<style>[data-testid='stMetricValue'], [data-testid='stMetricValue'] * "
+        "{ white-space: normal !important; overflow: visible !important; text-overflow: clip !important; "
+        "overflow-wrap: anywhere; line-height: 1.2; }</style>")
 c = st.columns(3)
 c[0].metric("Série de prix", config.SERIE_PRIX, help="Prix ajusté dividendes + splits (auto_adjust=False, colonne Adj Close).")
 c[1].metric("Devise", m.get("devise") or "non disponible")

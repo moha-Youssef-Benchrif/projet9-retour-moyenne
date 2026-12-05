@@ -104,3 +104,7 @@ Introduction guidée (première session) : un bandeau en quatre étapes (actif, 
 | Aide, glossaire, sources | `aide.py`, page *Aide et sources* | `tests/test_app.py` (glossaire, filtre) |
 | Navigation à deux niveaux | `navigation.py`, `app.py` | `tests/test_navigation.py` (27 tests : liens directs, URL invalides, précédent/suivant, page masquée non exécutée) |
 | 6 sources | `Sources.md` | Statuts « à vérifier » explicites |
+
+## Licence et reproduction
+
+Code et documents sous licence MIT (fichier `LICENSE`). Le dépôt ne contient **pas** les données Yahoo Finance (`data/` est ignoré) : après `pip install -r requirements.txt` et `python -m streamlit run app.py`, cliquez sur « Mettre à jour les données » pour reconstituer le cache. Les chiffres cités dans les documents (5 513 barres, résultats du 2026-12-01) datent de cette collecte : une collecte plus récente ajoute des barres et peut changer légèrement les résultats. Projet éducatif : aucun conseil en investissement.
