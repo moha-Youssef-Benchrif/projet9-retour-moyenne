@@ -130,8 +130,8 @@ async function preparerFlux() {
   const crop = async (src, dst, top) => {
     await sharp(path.join(ASSETS, src)).extract({ left: 545, top, width: 1620, height: 1000 }).toFile(path.join(ASSETS, dst));
   };
-  await crop("app_regimes.png", "crop_regimes.png", 1330);
-  await crop("app_controles.png", "crop_controles.png", 1180);
+  await crop("app_regimes.png", "crop_regimes.png", 1385);
+  await crop("app_controles.png", "crop_controles.png", 1235);
 
   // ============================================================ 1. Titre
   pres.addSection({ title: "Introduction" });

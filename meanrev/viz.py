@@ -5,8 +5,9 @@ import pandas as pd
 import plotly.graph_objects as go
 
 # Palette monochrome (encre / ardoise) ; le vert et le rouge, sourds, ne servent qu'au sens gain/perte et entrée/sortie.
-ENCRE, ARDOISE, CLAIR, VERT, ROUGE, GRIS = "#111111", "#64748B", "#A3ADBA", "#2F6F4F", "#A63D2F", "#666666"
+ENCRE, ARDOISE, CLAIR, VERT, ROUGE, GRIS = "#111111", "#64748B", "#A3ADBA", "#2F6F4F", "#A63D2F", "#4A4A4A"
 BORDURE = "#E5E5E5"
+POLICE_TITRE = "'Instrument Serif', Georgia, 'Times New Roman', serif"
 POLICE = "Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
 
 # Thème Plotly du projet : fond transparent (la page est blanc cassé), grille pointillée très claire, axe x sans grille,
@@ -16,11 +17,11 @@ TEMPLATE = go.layout.Template(layout=dict(
     paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
     colorway=[ENCRE, ARDOISE, CLAIR, VERT, ROUGE],
     xaxis=dict(showgrid=False, zeroline=False, automargin=True, linecolor=BORDURE, ticks="outside", tickcolor=BORDURE,
-               tickfont=dict(color=GRIS, size=12), title=dict(font=dict(color=GRIS, size=12))),
+               tickfont=dict(color=GRIS, size=13), title=dict(font=dict(color=GRIS, size=13))),
     yaxis=dict(showgrid=True, automargin=True, gridcolor=BORDURE, griddash="dot", gridwidth=1, zeroline=False, showline=False,
-               tickfont=dict(color=GRIS, size=12), title=dict(font=dict(color=GRIS, size=12))),
-    title=dict(font=dict(size=15, color=ENCRE), x=0, xanchor="left"),
-    legend=dict(font=dict(color=GRIS, size=12), bgcolor="rgba(0,0,0,0)"),
+               tickfont=dict(color=GRIS, size=13), title=dict(font=dict(color=GRIS, size=13))),
+    title=dict(font=dict(family=POLICE_TITRE, size=22, color=ENCRE), x=0, xanchor="left"),
+    legend=dict(font=dict(color=GRIS, size=13), bgcolor="rgba(0,0,0,0)"),
     hoverlabel=dict(bgcolor=ENCRE, bordercolor=ENCRE, font=dict(color="#FFFFFF", family=POLICE, size=12)),
 ))
 

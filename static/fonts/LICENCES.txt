@@ -1,0 +1,4 @@
+Polices auto-hébergées (aucune requête externe à l'exécution), toutes sous licence SIL Open Font License 1.1 :
+- Instrument Serif (Rodrigo Fuenzalida, Jordan Egstad) : titres.
+- Inter (Rasmus Andersson) : texte courant.
+Source : Google Fonts, sous-ensemble latin.

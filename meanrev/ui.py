@@ -13,7 +13,7 @@ import re
 import pandas as pd
 import streamlit as st
 
-ENCRE, GRIS, BORDURE, FOND, CARTE = "#111111", "#666666", "#E5E5E5", "#F9F9F6", "#FFFFFF"
+ENCRE, GRIS, BORDURE, FOND, CARTE = "#111111", "#4A4A4A", "#E5E5E5", "#F9F9F6", "#FFFFFF"   # gris relevé : texte secondaire lisible (≈ 8,4:1 sur le fond)
 VERT, ROUGE = "#2F6F4F", "#A63D2F"
 FOND_VERT, FOND_ROUGE, FOND_NEUTRE = "#E6F0EA", "#F5E3E0", "#EEEEEA"
 
@@ -23,11 +23,21 @@ CSS = f"""
 footer, #MainMenu, [data-testid="stToolbar"], [data-testid="stDecoration"] {{ display: none !important; visibility: hidden; }}
 [data-testid="stHeader"] {{ background: transparent; }}
 
-/* --- typographie --- */
-.stApp {{ -webkit-font-smoothing: antialiased; letter-spacing: -0.003em; }}
-h1 {{ letter-spacing: -0.03em; }}
-h2, h3 {{ letter-spacing: -0.015em; }}
-[data-testid="stCaptionContainer"] {{ color: {GRIS}; }}
+/* --- typographie : titres en Instrument Serif (affichage), texte en Inter ; polices auto-hébergées (static/fonts) --- */
+.stApp {{ -webkit-font-smoothing: antialiased; }}
+h1 {{ letter-spacing: -0.02em; line-height: 1.02; }}
+h1 em {{ color: #64748B; font-style: italic; }}          /* mot mis en valeur dans le titre */
+h2, h3 {{ letter-spacing: -0.01em; line-height: 1.1; }}
+[data-testid="stMain"] h3 {{ margin-top: .6rem; padding-bottom: .25rem; border-bottom: 1px solid {BORDURE}; }}
+[data-testid="stSidebar"] h2 {{ font-size: 2.2rem; }}
+[data-testid="stSidebar"] .stButton button p {{ font-size: .85rem; white-space: nowrap; }}
+
+/* --- libellés et textes secondaires : plus gros, plus foncés, plus gras --- */
+[data-testid="stWidgetLabel"] p, [data-testid="stWidgetLabel"] label {{ color: {ENCRE}; font-weight: 600; font-size: .95rem; }}
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p {{ color: {GRIS}; font-size: .9rem; }}
+[data-testid="stSliderThumbValue"], [data-testid="stSliderTickBarMin"], [data-testid="stSliderTickBarMax"] {{ color: {ENCRE}; font-weight: 600; font-size: .85rem; }}
+[data-testid="stExpander"] summary {{ font-weight: 600; }}
+[data-testid="stSidebar"] [data-testid="stExpander"] summary p {{ font-size: .92rem; }}
 
 /* --- cartes : toute zone à clé « carte… » ou « kpi… » --- */
 [class*="st-key-carte"], [class*="st-key-kpi"] {{
@@ -37,15 +47,19 @@ h2, h3 {{ letter-spacing: -0.015em; }}
 [class*="st-key-kpi"]:hover {{ border-color: #BDBDB5; }}
 [class*="st-key-kpisynth"] {{ min-height: 10rem; }}   /* les quatre cartes de synthèse gardent la même hauteur, avec ou sans tendance */
 [class*="st-key-kpi"] [data-testid="stMetricLabel"] p {{
-  font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: {GRIS}; font-weight: 600;
+  font-size: .78rem; letter-spacing: .07em; text-transform: uppercase; color: {GRIS}; font-weight: 700;
+}}
+/* grands chiffres de la synthèse en caractère d'affichage */
+[class*="st-key-kpisynth"] [data-testid="stMetricValue"], [class*="st-key-kpisynth"] [data-testid="stMetricValue"] * {{
+  font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: 3rem; letter-spacing: -0.01em; line-height: 1;
 }}
 /* les chiffres restent alignés d'une carte à l'autre ; le texte long (horodatage) peut passer à la ligne */
 [data-testid="stMetricValue"], [data-testid="stMetricValue"] * {{
   font-variant-numeric: tabular-nums; white-space: normal !important; overflow: visible !important;
   text-overflow: clip !important; overflow-wrap: anywhere; line-height: 1.15;
 }}
-[data-testid="stMetricDelta"] {{ font-size: .85rem; font-weight: 600; }}
-.kpi-contexte {{ color: {GRIS}; font-size: .8rem; line-height: 1.35; margin-top: .15rem; }}
+[data-testid="stMetricDelta"] {{ font-size: .9rem; font-weight: 600; }}
+.kpi-contexte {{ color: {GRIS}; font-size: .85rem; line-height: 1.35; margin-top: .15rem; }}
 
 /* --- boutons, onglets, champs --- */
 .stButton > button, .stDownloadButton > button {{ border-radius: 8px; font-weight: 550; transition: all .15s ease; }}
@@ -53,7 +67,7 @@ h2, h3 {{ letter-spacing: -0.015em; }}
 .stButton > button[kind="secondary"]:hover {{ border-color: {ENCRE}; }}
 .stButton > button[kind="primary"]:hover {{ opacity: .88; }}
 [data-baseweb="tab-list"] {{ gap: .25rem; border-bottom: 1px solid {BORDURE}; }}
-[data-baseweb="tab"] {{ padding-left: .9rem; padding-right: .9rem; color: {GRIS}; }}
+[data-baseweb="tab"] {{ padding-left: .9rem; padding-right: .9rem; color: {GRIS}; font-size: .98rem; }}
 [data-baseweb="tab"][aria-selected="true"] {{ color: {ENCRE}; font-weight: 600; }}
 [data-baseweb="tab-highlight"] {{ background-color: {ENCRE}; height: 2px; }}
 [data-baseweb="input"], [data-baseweb="select"] > div, [data-baseweb="base-input"] {{
@@ -65,15 +79,16 @@ h2, h3 {{ letter-spacing: -0.015em; }}
 [data-testid="stSidebar"] [data-testid="stExpander"] details {{ background: {CARTE}; }}
 
 /* --- en-tête : pastilles de méthode --- */
-.hero-kicker {{ font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: {GRIS}; font-weight: 600; }}
+.hero-kicker {{ font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: {GRIS}; font-weight: 700; }}
 .hero-puces {{ display: flex; flex-wrap: wrap; gap: .4rem; margin: .35rem 0 .15rem; }}
 .puce {{ display: inline-flex; gap: .4rem; align-items: baseline; background: {CARTE}; border: 1px solid {BORDURE};
-  border-radius: 999px; padding: .2rem .7rem; font-size: .78rem; color: {ENCRE}; white-space: nowrap; }}
+  border-radius: 999px; padding: .25rem .8rem; font-size: .85rem; color: {ENCRE}; font-weight: 600; white-space: nowrap; }}
 .puce b {{ color: {GRIS}; font-weight: 500; }}
 
 /* --- notes de lecture et lectures de tableaux --- */
 [class*="st-key-lecture"] {{ border-left: 3px solid {ENCRE}; background: {CARTE}; border-radius: 0 8px 8px 0;
-  padding: .55rem 1rem; margin: .35rem 0 .75rem; font-size: .92rem; }}
+  padding: .55rem 1rem; margin: .35rem 0 .75rem; font-size: .96rem; }}
+[class*="st-key-lecture"] p strong:first-child {{ font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: 1.3rem; }}
 [class*="st-key-lecture"] p {{ margin: .15rem 0; }}
 [class*="st-key-note"] {{ color: {GRIS}; font-size: .85rem; }}
 

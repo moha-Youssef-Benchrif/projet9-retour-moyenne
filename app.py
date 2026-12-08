@@ -10,7 +10,7 @@ from meanrev.metrics import (GRILLE_DEFAUT, evaluer_reglage_test, metriques, opt
 
 st.set_page_config(page_title="Retour à la moyenne", page_icon=":material/show_chart:", layout="wide")
 ui.injecter_css()   # habillage : voir .streamlit/config.toml (thème) et meanrev/ui.py (CSS, cartes, tableaux)
-st.title("Projet 9 — Trading par retour à la moyenne")
+st.title("Projet 9 — Trading par *retour à la moyenne*")
 st.caption("Projet éducatif d'analyse historique. Ce n'est pas un conseil en investissement : "
            "une performance passée ne garantit pas les performances futures.")
 

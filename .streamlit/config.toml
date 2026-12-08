@@ -1,6 +1,26 @@
 # Thème « SaaS minimaliste » : blanc cassé, noir d'encre, gris discrets.
 # Le thème est verrouillé en clair (pas de bascule clair/sombre) pour garantir la lisibilité des graphiques.
-# Aucune police distante n'est chargée : la pile « sans-serif » du système (voir meanrev/ui.py pour Inter si installée).
+# Polices AUTO-HÉBERGÉES dans static/fonts (aucune requête externe) : Instrument Serif pour les titres, Inter pour le texte.
+
+[server]
+enableStaticServing = true       # sert le dossier static/ (polices) ; redémarrer l'application si cette ligne vient d'être ajoutée
+
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/fonts/Inter-Variable.woff2"
+weight = "400 700"
+
+[[theme.fontFaces]]
+family = "Instrument Serif"
+url = "app/static/fonts/InstrumentSerif-Regular.woff2"
+weight = 400
+style = "normal"
+
+[[theme.fontFaces]]
+family = "Instrument Serif"
+url = "app/static/fonts/InstrumentSerif-Italic.woff2"
+weight = 400
+style = "italic"
 
 [client]
 toolbarMode = "minimal"          # masque le menu « Deploy » et les outils de développement
@@ -15,14 +35,16 @@ borderColor = "#E5E5E5"
 linkColor = "#111111"
 linkUnderline = true
 codeBackgroundColor = "#F1F1EC"
-font = "sans-serif"
+font = "Inter, sans-serif"
+headingFont = "Instrument Serif, serif"
 baseRadius = "8px"
 buttonRadius = "8px"
 showWidgetBorder = true
 showSidebarBorder = true
 baseFontSize = 15
-headingFontSizes = ["2rem", "1.4rem", "1.1rem", "1rem", "0.9rem", "0.8rem"]
-headingFontWeights = [650, 600, 600, 600, 600, 600]
+# Instrument Serif est un caractère d'affichage (une seule graisse, étroit) : on le monte en corps.
+headingFontSizes = ["3.4rem", "2.2rem", "1.65rem", "1.2rem", "1rem", "0.9rem"]
+headingFontWeights = [400, 400, 400, 600, 600, 600]
 metricValueFontSize = "1.9rem"
 metricValueFontWeight = 650
 paddingTop = "2rem"
