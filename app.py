@@ -2,17 +2,19 @@
 import pandas as pd
 import streamlit as st
 
-from meanrev import aide, config, controles, data, fmt, navigation, onboarding, regimes, viz
+from meanrev import aide, config, controles, data, fmt, lecture, navigation, onboarding, regimes, ui, viz
 from meanrev.config import Params
 from meanrev.engine import backtest
 from meanrev.metrics import (GRILLE_DEFAUT, evaluer_reglage_test, metriques, optimiser_sur_reglage,
                              reference_achat_conserve)
 
 st.set_page_config(page_title="Retour à la moyenne", page_icon=":material/show_chart:", layout="wide")
+ui.injecter_css()   # habillage : voir .streamlit/config.toml (thème) et meanrev/ui.py (CSS, cartes, tableaux)
 st.title("Projet 9 — Trading par retour à la moyenne")
 st.caption("Projet éducatif d'analyse historique. Ce n'est pas un conseil en investissement : "
            "une performance passée ne garantit pas les performances futures.")
 
+slot_hero = st.container()  # résumé de méthode, rempli une fois les hypothèses validées
 slot_onb = st.container()   # réservé sous le titre : rempli une fois les données et les résultats connus
 
 # --------------------------------------------------------------------- état de session
@@ -117,9 +119,9 @@ def afficher_onboarding(res, resultat, ticker, params):
             if params.frais_bps == DEFAUTS.frais_bps and params.slippage_bps == DEFAUTS.slippage_bps:
                 st.session_state["onb_base_test"] = mt["rendement_total"]   # référence pour l'essai de l'étape 4
             c = st.columns(3)
-            c[0].metric("Rendement net (Test)", fmt.pct(mt["rendement_total"]))
-            c[1].metric("Perte maximale (Test)", fmt.pct(mt["max_drawdown"]))
-            c[2].metric("Transactions (Test)", fmt.entier(mt["nb_transactions"]))
+            c[0].metric("Rendement net (Test)", fmt.pct(mt["rendement_total"]), border=True)
+            c[1].metric("Perte maximale (Test)", fmt.pct(mt["max_drawdown"]), border=True)
+            c[2].metric("Transactions (Test)", fmt.entier(mt["nb_transactions"]), border=True)
             st.markdown(onboarding.phrase_resultat(ticker, mt, rt))
             st.caption(onboarding.phrase_prudence(mt["nb_transactions"]))
             st.caption("Le détail est dans les pages Capital, Drawdown et Transactions.")
@@ -158,6 +160,7 @@ with st.sidebar:
                               help="Date de début demandée à Yahoo Finance lors de la mise à jour.")
     maj = st.button("Mettre à jour les données", icon=":material/refresh:", type="primary", width="stretch", key="btn_maj")
     maj = maj or st.session_state.pop("relancer", False)
+    slot_periode = st.container()   # le filtre de dates a besoin des données : rempli plus bas, mais affiché ici, avec l'actif
 
     st.header("Hypothèses modifiables")
     st.button("Rétablir les valeurs par défaut", icon=":material/restart_alt:", on_click=reinitialiser_hypotheses,
@@ -209,6 +212,11 @@ except AssertionError as e:
              icon=":material/error:")
     st.stop()
 
+with slot_hero:
+    ui.hero(lecture.puces_methode(params))
+    with st.expander("Méthode en bref (calculée à partir des hypothèses courantes)", icon=":material/menu_book:"):
+        st.markdown(lecture.methode(params))
+
 # --------------------------------------------------------------------- données
 if maj:
     with st.spinner(f"Téléchargement de {ticker} sur Yahoo Finance…"):
@@ -241,29 +249,28 @@ elif res.erreur:   # un téléchargement a échoué : on explique, on garde le d
 else:              # simple lecture du cache, aucune tentative de mise à jour dans cette session
     st.warning("Données issues du CACHE (non rafraîchies) : aucune mise à jour n'a été demandée dans cette session. "
                "Cliquez sur « Mettre à jour les données ».", icon=":material/warning:")
-# deux rangées de trois : avec six colonnes, les horodatages étaient tronqués (« 2026-12… ») sur écran moyen.
-# Sur écran très étroit (≈ 700 px) un horodatage complet ne tient plus sur une ligne : on autorise le retour à la ligne
-# plutôt que la troncature « … », qui cacherait l'heure.
-st.html("<style>[data-testid='stMetricValue'], [data-testid='stMetricValue'] * "
-        "{ white-space: normal !important; overflow: visible !important; text-overflow: clip !important; "
-        "overflow-wrap: anywhere; line-height: 1.2; }</style>")
-c = st.columns(3)
-c[0].metric("Série de prix", config.SERIE_PRIX, help="Prix ajusté dividendes + splits (auto_adjust=False, colonne Adj Close).")
-c[1].metric("Devise", m.get("devise") or "non disponible")
-c[2].metric("Nombre de barres", fmt.entier(len(res.prix)))
-c = st.columns(3)
-c[0].metric("Dernière barre", str(res.prix.index[-1].date()),
-            help="Horodatage de la dernière barre QUOTIDIENNE (jour de bourse). Ce n'est pas une cotation temps réel.")
-c[1].metric("Récupération (UTC)", (m.get("recuperation_utc") or "inconnue")[:19].replace("T", " "))
-c[2].metric("Dernière cotation (UTC)", (m.get("derniere_cotation_utc") or "heure de cotation non disponible")[:19].replace("T", " "),
-            help=f"Fuseau de la bourse : {m.get('fuseau_bourse') or 'non disponible'}. Fournie par Yahoo, pas déduite.")
-if res.nettoyage:
-    st.caption(fmt.resume_nettoyage(res.nettoyage))
+with st.expander("Données : provenance, horodatages et nettoyage", icon=":material/database:"):
+    c = st.columns(3)
+    ui.kpi(c[0], "Série de prix", config.SERIE_PRIX, contexte="Dividendes et splits intégrés",
+           aide="Prix ajusté dividendes + splits (auto_adjust=False, colonne Adj Close).")
+    ui.kpi(c[1], "Devise", m.get("devise") or "non disponible", contexte="Fournie par Yahoo Finance")
+    ui.kpi(c[2], "Nombre de barres", fmt.entier(len(res.prix)), contexte="Barres quotidiennes retenues après nettoyage")
+    c = st.columns(3)
+    ui.kpi(c[0], "Dernière barre", str(res.prix.index[-1].date()), contexte="Jour de bourse, pas du temps réel",
+           aide="Horodatage de la dernière barre QUOTIDIENNE (jour de bourse). Ce n'est pas une cotation temps réel.")
+    ui.kpi(c[1], "Récupération (UTC)", (m.get("recuperation_utc") or "inconnue")[:19].replace("T", " "),
+           contexte="Moment du téléchargement")
+    ui.kpi(c[2], "Dernière cotation (UTC)",
+           (m.get("derniere_cotation_utc") or "heure de cotation non disponible")[:19].replace("T", " "),
+           contexte="Heure de cotation fournie par Yahoo",
+           aide=f"Fuseau de la bourse : {m.get('fuseau_bourse') or 'non disponible'}. Fournie par Yahoo, pas déduite.")
+    if res.nettoyage:
+        st.caption(fmt.resume_nettoyage(res.nettoyage))
 
 # filtre de dates (période analysée)
 prix_all = res.prix
 a, b = prix_all.index[0].date(), prix_all.index[-1].date()
-periode = st.sidebar.slider("Période analysée", a, b, (a, b), key="periode")
+periode = slot_periode.slider("Période analysée", a, b, (a, b), key="periode")
 prix = prix_all[(prix_all.index >= pd.Timestamp(periode[0])) & (prix_all.index <= pd.Timestamp(periode[1]))]
 if len(prix) < max(100, params.fenetre * 5):
     st.warning("Période trop courte pour séparer Réglage et Test de façon utile. Élargissez la période.")
@@ -287,6 +294,31 @@ pct = fmt.pct       # formats français : « 72,5 % », « 1 234,50 », « n/d �
 num = fmt.nombre
 
 
+# --------------------------------------------------------------------- synthèse hors échantillon (cartes KPI)
+def _ecart(a, b, f):
+    """Écart formaté a − b, ou None si l'un des deux n'est pas calculable."""
+    return None if (a is None or b is None or a != a or b != b) else f(a - b)
+
+
+st.subheader("Synthèse sur le Test (hors échantillon)")
+k = st.columns(4)
+ui.kpi(k[0], "Rendement net", pct(m_t["rendement_total"]),
+       delta=_ecart(m_t["rendement_total"], ref_t["rendement_total"], fmt.points), delta_description="vs réf.",
+       contexte=f"Achat-conservation : {pct(ref_t['rendement_total'])}",
+       aide="Rendement total net de frais et de slippage sur la période Test.", synthese=True)
+ui.kpi(k[1], "Perte maximale", pct(m_t["max_drawdown"]),
+       delta=_ecart(m_t["max_drawdown"], ref_t["max_drawdown"], fmt.points), delta_description="vs réf.",
+       contexte=f"Achat-conservation : {pct(ref_t['max_drawdown'])}",
+       aide="Pire baisse de la courbe de capital depuis un plus haut. Un écart positif = perte moins profonde.", synthese=True)
+ui.kpi(k[2], "Sharpe", num(m_t["sharpe"]),
+       delta=_ecart(m_t["sharpe"], ref_t["sharpe"], fmt.ecart), delta_description="vs réf.",
+       contexte=f"Réglage : {num(m_r['sharpe'])}",
+       aide="(rendement moyen − taux sans risque) / volatilité, annualisé.", synthese=True)
+ui.kpi(k[3], "Transactions", fmt.entier(m_t["nb_transactions"]),
+       contexte=(f"Trop peu pour conclure (< {lecture.SEUIL_TRANSACTIONS})" if m_t["nb_transactions"] < lecture.SEUIL_TRANSACTIONS
+                 else f"Taux de gain {pct(m_t['taux_gain'], 0)} · exposé {pct(m_t['exposition_temps'], 0)} du temps"),
+       aide="Nombre de transactions clôturées ou ouvertes sur le Test.", synthese=True)
+
 # --------------------------------------------------------------------- navigation à deux niveaux
 # Liens directs : ?nav_groupe=Analyse&nav_page=Régimes. Seule la page ouverte s'exécute (avec st.tabs, les 13 corps étaient
 # calculés à chaque interaction). Une valeur d'URL inconnue retombe sur la première page du groupe (comportement de `bind`).
@@ -300,23 +332,23 @@ page = page if page in pages_groupe else pages_groupe[0]
 st.caption(f"**{navigation.fil_d_ariane(page)}** — {navigation.description(page)}")
 
 if page == "Prix":
-    st.plotly_chart(viz.fig_prix(bt_full.df, bt_full.trades, dts["debut_test"], params.seuil_entree, ticker),
+    ui.graphique(viz.fig_prix(bt_full.df, bt_full.trades, dts["debut_test"], params.seuil_entree, ticker),
                     alt=f"Prix ajusté de {ticker} avec moyenne mobile, bandes de Bollinger et points d'entrée/sortie")
-    st.caption("**Lecture** — La moyenne mobile est la moyenne des prix des "
+    ui.lecture("**Lecture** — La moyenne mobile est la moyenne des prix des "
                f"{params.fenetre} dernières barres (jour inclus). Les bandes sont à ±{params.seuil_entree} écarts-types. "
                "Un prix sous la bande basse signale un écart « extrême » ; ce n'est une opportunité que si le prix "
                "revient effectivement vers la moyenne, ce qui n'est pas garanti (tendance, rupture de régime).")
 
 if page == "Z-score":
-    st.plotly_chart(viz.fig_z(bt_full.df, params.seuil_entree, params.seuil_sortie, params.stop_z, dts["debut_test"],
+    ui.graphique(viz.fig_z(bt_full.df, params.seuil_entree, params.seuil_sortie, params.stop_z, dts["debut_test"],
                               params.mode), alt="Z-score du prix avec seuils d'entrée, de sortie et de stop")
-    st.caption("**Lecture** — z = (prix − moyenne mobile) / écart-type mobile, sans unité. Entrée quand z franchit "
+    ui.lecture("**Lecture** — z = (prix − moyenne mobile) / écart-type mobile, sans unité. Entrée quand z franchit "
                "le seuil vers l'extérieur, sortie quand |z| redevient ≤ seuil de sortie. z est vide pendant "
                "l'échauffement (fenêtre incomplète) et quand l'écart-type est nul.")
 
 if page == "Positions":
-    st.plotly_chart(viz.fig_positions(bt_full.df, dts["debut_test"]), alt="Exposition détenue au cours du temps")
-    st.caption("**Lecture** — Exposition réellement tenue, décalée d'une barre par rapport au signal "
+    ui.graphique(viz.fig_positions(bt_full.df, dts["debut_test"]), alt="Exposition détenue au cours du temps")
+    ui.lecture("**Lecture** — Exposition réellement tenue, décalée d'une barre par rapport au signal "
                f"({params.decalage} barre). 1 = 100 % du capital investi long ; 0 = hors marché.")
 
 if page == "Capital":
@@ -325,60 +357,68 @@ if page == "Capital":
     if cap_r.empty or cap_t.empty:
         st.warning("Capital indisponible : série trop courte.")
     else:
-        st.plotly_chart(viz.fig_capital(cap_r, cap_t, ref_r.get("capital"), ref_t.get("capital"), params.capital,
+        ui.graphique(viz.fig_capital(cap_r, cap_t, ref_r.get("capital"), ref_t.get("capital"), params.capital,
                                         dts["debut_test"]), alt="Courbe de capital nette de la stratégie, Réglage puis Test")
-        st.caption("**Lecture** — Valeur du portefeuille après frais et slippage, partant du capital initial. "
+        ui.lecture("**Lecture** — Valeur du portefeuille après frais et slippage, partant du capital initial. "
                    "La partie Test est un backtest distinct (position initiale nulle) raccordé à la fin du Réglage "
                    "pour la lisibilité. Pointillés : achat-conservation avec un seul coût d'entrée. "
                    "Seule la partie Test (hors échantillon) est une évaluation non biaisée par le choix des paramètres.")
 
 if page == "Drawdown":
     if not ev["reglage"].df.empty and not ev["test"].df.empty:
-        st.plotly_chart(viz.fig_drawdown(ev["reglage"].df, ev["test"].df, dts["debut_test"]),
+        ui.graphique(viz.fig_drawdown(ev["reglage"].df, ev["test"].df, dts["debut_test"]),
                         alt="Drawdown de la courbe de capital nette, Réglage et Test")
-    st.caption("**Lecture** — Baisse en % depuis le plus haut précédent de la courbe de capital NETTE. "
+    ui.lecture("**Lecture** — Baisse en % depuis le plus haut précédent de la courbe de capital NETTE. "
                "Le minimum de la courbe est la perte maximale cumulée (maximum drawdown). Chaque période repart de son propre plus haut.")
 
 if page == "Transactions":
     tr = bt_full.trades
-    st.plotly_chart(viz.fig_trades(tr), alt="Résultat net par transaction clôturée")
-    if tr.empty:
-        st.info("Aucune transaction sur la période avec ces hypothèses.")
-    else:
-        aff = tr.copy()
-        aff["rendement_brut"] = aff["rendement_brut"].map(pct)
-        aff["rendement_net"] = aff["rendement_net"].map(pct)
-        st.dataframe(aff, hide_index=True, alt="Tableau des transactions",
-                     column_config={"resultat_net": st.column_config.NumberColumn("résultat net (USD)", format="%.2f"),
-                                    "prix_entree": st.column_config.NumberColumn("prix réf. entrée", format="%.2f"),
-                                    "prix_sortie": st.column_config.NumberColumn("prix réf. sortie", format="%.2f")})
-    st.caption("**Lecture** — Une transaction = suite de barres exposées dans le même sens. Le résultat inclut "
+    t_graph, t_tab = st.tabs(["Graphique", "Données détaillées"])
+    with t_graph:
+        ui.graphique(viz.fig_trades(tr), alt="Résultat net par transaction clôturée")
+    with t_tab:
+        if tr.empty:
+            st.info("Aucune transaction sur la période avec ces hypothèses.")
+        else:
+            aff = tr.rename(columns={"sens": "Sens", "date_entree": "Entrée", "date_sortie": "Sortie",
+                                     "prix_entree": "Prix réf. entrée", "prix_sortie": "Prix réf. sortie", "jours": "Jours",
+                                     "rendement_brut": "Rendement brut", "rendement_net": "Rendement net",
+                                     "resultat_net": "Résultat net (USD)", "raison_sortie": "Raison de sortie", "statut": "Statut"})
+            jour = lambda d: d.strftime("%Y-%m-%d")  # noqa: E731
+            ui.tableau(aff, alt="Tableau des transactions",
+                       formats={"Entrée": jour, "Sortie": jour, "Prix réf. entrée": num, "Prix réf. sortie": num,
+                                "Rendement brut": pct, "Rendement net": pct, "Résultat net (USD)": num},
+                       signe=["Rendement brut", "Rendement net", "Résultat net (USD)"], pastilles=["Statut"],
+                       colonnes={"Jours": st.column_config.ProgressColumn("Jours en position", format="%d",
+                                                                          min_value=0, max_value=int(tr["jours"].max()))})
+            ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_transactions(tr))
+    ui.lecture("**Lecture** — Une transaction = suite de barres exposées dans le même sens. Le résultat inclut "
                "frais et slippage d'entrée et de sortie. Les prix sont des prix de référence d'exécution (clôture du "
                "signal), non des fills réels. Une transaction « ouverte » est valorisée au dernier prix.")
 
 if page == "Réglage vs Test":
+    MESURES = [("Jours", "jours", fmt.entier), ("Transactions", "nb_transactions", fmt.entier),
+               ("Rendement net", "rendement_total", pct), ("Rendement brut", "rendement_brut_total", pct),
+               ("Rendement annualisé", "rendement_annualise", pct), ("Volatilité annualisée", "volatilite_annualisee", pct),
+               ("Sharpe", "sharpe", num), ("Perte maximale", "max_drawdown", pct), ("Taux de gain", "taux_gain", pct),
+               ("Temps exposé", "exposition_temps", pct)]
     lignes = []
-    for nom, mm in [("Réglage", m_r), ("Test", m_t)]:
-        lignes.append({"Période": nom, "Jours": mm["jours"], "Transactions": mm["nb_transactions"],
-                       "Rendement net": pct(mm["rendement_total"]), "Rendement brut": pct(mm["rendement_brut_total"]),
-                       "Annualisé": pct(mm["rendement_annualise"]), "Volatilité ann.": pct(mm["volatilite_annualisee"]),
-                       "Sharpe": num(mm["sharpe"]), "Max drawdown": pct(mm["max_drawdown"]),
-                       "Taux de gain": pct(mm["taux_gain"]), "Temps exposé": pct(mm["exposition_temps"])})
-    for nom, rr in [("Réf. achat-conservation — Réglage", ref_r), ("Réf. achat-conservation — Test", ref_t)]:
-        lignes.append({"Période": nom, "Rendement net": pct(rr["rendement_total"]), "Sharpe": num(rr["sharpe"]),
-                       "Max drawdown": pct(rr["max_drawdown"])})
-    st.dataframe(pd.DataFrame(lignes), hide_index=True, alt="Comparaison des métriques Réglage, Test et référence")
-    if m_t["nb_transactions"] < 30:
-        st.warning(f"Seulement {m_t['nb_transactions']} transaction(s) en Test : trop peu pour conclure "
-                   "statistiquement. Les écarts Réglage/Test peuvent être dus au hasard.")
-    st.caption("**Lecture** — Le Test n'a servi ni à choisir ni à ajuster les paramètres. Un écart marqué entre Réglage "
+    for libelle, cle, f in MESURES:
+        ligne = {"Mesure": libelle, "Réglage": f(m_r[cle]), "Test (hors échantillon)": f(m_t[cle])}
+        for nom, rr in (("Réf. Réglage", ref_r), ("Réf. Test", ref_t)):   # achat-conservation : seulement 3 mesures définies
+            ligne[nom] = f(rr[cle]) if cle in ("rendement_total", "sharpe", "max_drawdown") else "—"
+        lignes.append(ligne)
+    ui.tableau(pd.DataFrame(lignes), alt="Comparaison des métriques Réglage, Test et référence achat-conservation")
+    ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_reglage_test(m_r, m_t, ref_r, ref_t))
+    ui.lecture("**Lecture** — Le Test n'a servi ni à choisir ni à ajuster les paramètres. Un écart marqué entre Réglage "
                "et Test signale un risque de surajustement ou un changement de régime. Sharpe : (rendement moyen − "
-               f"taux sans risque) / volatilité, annualisé sur {config.PERIODES_ANNEE} jours ; « n/d » = non calculable.")
-    with st.expander("Optimisation sur la période Réglage uniquement"):
+               f"taux sans risque) / volatilité, annualisé sur {config.PERIODES_ANNEE} jours ; « n/d » = non calculable. "
+               "« Réf. » = achat-conservation, avec un seul coût d'entrée.")
+    with st.expander("Optimisation sur la période Réglage uniquement", icon=":material/tune:"):
         st.write("Critère fixé à l'avance : Sharpe net sur le Réglage (≥ 10 transactions). Le Test n'est jamais vu.")
         if st.button("Lancer la grille", key="opt"):
             res_opt = optimiser_sur_reglage(prix, params, GRILLE_DEFAUT)
-            st.dataframe(res_opt, hide_index=True, alt="Résultats de la grille d'optimisation sur le Réglage")
+            st.dataframe(res_opt, hide_index=True, width="stretch", alt="Résultats de la grille d'optimisation sur le Réglage")
             st.caption("Optimiser sur le Réglage puis regarder le Test une seule fois ; ré-optimiser après avoir vu "
                        "le Test le contaminerait.")
 
@@ -390,24 +430,36 @@ if page == "Comparaison actifs":
             continue
         try:
             e = evaluer_reglage_test(s_t, params)
-            rows.append({"Actif": t, "Test — rendement net": pct(e["m_test"]["rendement_total"]),
-                         "Test — Sharpe": num(e["m_test"]["sharpe"]), "Test — max DD": pct(e["m_test"]["max_drawdown"]),
-                         "Test — transactions": e["m_test"]["nb_transactions"],
-                         "Dernière barre (cache)": str(s_t.index[-1].date())})
+            rows.append({"Actif": t, "Rendement net": e["m_test"]["rendement_total"], "Sharpe": e["m_test"]["sharpe"],
+                         "Perte maximale": e["m_test"]["max_drawdown"], "Transactions": e["m_test"]["nb_transactions"],
+                         "Temps exposé (%)": e["m_test"]["exposition_temps"] * 100, "Dernière barre (cache)": str(s_t.index[-1].date())})
         except ValueError:
             pass
-    st.dataframe(pd.DataFrame(rows), hide_index=True, alt="Comparaison des actifs en cache sur la période Test")
-    st.caption("Calculé sur la totalité des données en cache de chaque actif (pas sur le filtre de dates). "
-               "Actifs absents du tableau : pas encore téléchargés.")
+    if rows:
+        ui.tableau(pd.DataFrame(rows), alt="Comparaison des actifs en cache sur la période Test",
+                   formats={"Rendement net": pct, "Sharpe": num, "Perte maximale": pct, "Transactions": fmt.entier},
+                   signe=["Rendement net"],
+                   colonnes={"Temps exposé (%)": st.column_config.ProgressColumn("Temps exposé", format="%.0f %%",
+                                                                                 min_value=0, max_value=100)})
+    ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_comparaison(rows))
+    ui.lecture("Métriques de la période **Test**, calculées sur la totalité des données en cache de chaque actif "
+               "(pas sur le filtre de dates). Actifs absents du tableau : pas encore téléchargés.")
 
 if page == "Traçabilité":
-    st.dataframe(data.lire_trace(), hide_index=True, alt="Journal des téléchargements")
-    st.caption("Chaque tentative est consignée : actif, période demandée, fréquence, lignes, dernière barre, devise, "
+    trace = data.lire_trace()
+    if trace.empty:
+        st.info("Aucun téléchargement consigné pour l'instant.")
+    else:
+        ui.tableau(trace, alt="Journal des téléchargements", pastilles=["statut"])
+    ui.puces_lecture("Ce que montre le journal", lecture.lecture_trace(trace))
+    ui.lecture("Chaque tentative est consignée : actif, période demandée, fréquence, lignes, dernière barre, devise, "
                "horodatages UTC, statut (a_jour / cache / aucune) et erreur éventuelle.")
 
 if page == "Hypothèses":
-    st.dataframe(pd.DataFrame(config.tableau_parametres(params)), hide_index=True, alt="Tableau des hypothèses")
-    st.caption("Toutes ces valeurs sont des hypothèses saisies (sauf mention contraire) et non des données de marché.")
+    tab_hyp = pd.DataFrame(config.tableau_parametres(params))
+    ui.tableau(tab_hyp, alt="Tableau des hypothèses", pastilles=["Statut"])
+    ui.puces_lecture("À retenir", lecture.lecture_hypotheses(tab_hyp))
+    ui.lecture("Toutes ces valeurs sont des hypothèses saisies (sauf mention contraire) et non des données de marché.")
 
 
 if page == "Régimes":
@@ -422,27 +474,31 @@ if page == "Régimes":
     if perf.empty:
         st.info("Aucun régime exploitable : série trop courte pour remplir les fenêtres.")
     else:
-        st.plotly_chart(viz.fig_regimes(perf), alt="Rendement net cumulé de la stratégie par régime de marché")
-        aff = perf.copy()
-        aff["rendement_net_cumule"] = aff["rendement_net_cumule"].map(pct)
-        aff["rendement_net_moyen_jour_expose"] = aff["rendement_net_moyen_jour_expose"].map(pct)
-        aff["fiable"] = aff["fiable"].map({True: "oui", False: f"non (< {regimes.MIN_EXPOSES_FIABLE} jours exposés)"})
-        st.dataframe(aff.rename(columns={"regime": "Régime", "jours": "Jours", "jours_exposes": "Jours exposés",
-                                         "rendement_net_cumule": "Rendement net cumulé",
-                                         "rendement_net_moyen_jour_expose": "Rendement moyen par jour exposé",
-                                         "fiable": "Échantillon suffisant"}),
-                     hide_index=True, alt="Performance par régime de marché")
+        ui.graphique(viz.fig_regimes(perf), alt="Rendement net cumulé de la stratégie par régime de marché")
+        aff = perf.assign(**{"Temps exposé (%)": perf["jours_exposes"] / perf["jours"] * 100,
+                             "Échantillon": perf["fiable"].map(lecture.statut_echantillon)}
+                          ).drop(columns="fiable").rename(columns={
+            "regime": "Régime", "jours": "Jours", "jours_exposes": "Jours exposés", "rendement_net_cumule": "Rendement net cumulé",
+            "rendement_net_moyen_jour_expose": "Rendement moyen par jour exposé"})
+        ui.tableau(aff, alt="Performance par régime de marché",
+                   formats={"Rendement net cumulé": pct, "Rendement moyen par jour exposé": lambda x: pct(x, 3)},
+                   signe=["Rendement net cumulé", "Rendement moyen par jour exposé"], pastilles=["Échantillon"],
+                   colonnes={"Temps exposé (%)": st.column_config.ProgressColumn("Temps exposé", format="%.0f %%",
+                                                                                 min_value=0, max_value=100)})
         trr = regimes.transactions_par_regime(bt_full, reg, prix)
         if not trr.empty:
-            trr["taux_gain"] = trr["taux_gain"].map(pct)
-            st.dataframe(trr.rename(columns={"regime": "Régime à l'entrée", "transactions": "Transactions",
-                                             "taux_gain": "Taux de gain", "resultat_net_total": "Résultat net total (USD)"}),
-                         hide_index=True, alt="Transactions par régime à l'entrée",
-                         column_config={"Résultat net total (USD)": st.column_config.NumberColumn(format="%.2f")})
+            trr = trr.assign(taux_gain=trr["taux_gain"] * 100).rename(columns={
+                "regime": "Régime à l'entrée", "transactions": "Transactions", "taux_gain": "Taux de gain (%)",
+                "resultat_net_total": "Résultat net total (USD)"})
+            ui.tableau(trr, alt="Transactions par régime à l'entrée", formats={"Résultat net total (USD)": num},
+                       signe=["Résultat net total (USD)"],
+                       colonnes={"Taux de gain (%)": st.column_config.ProgressColumn("Taux de gain", format="%.0f %%",
+                                                                                    min_value=0, max_value=100)})
+        ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_regimes(perf))
         if not perf["fiable"].all():
             st.warning("Certains régimes ont moins de 30 jours exposés (barres grises) : leurs chiffres sont trop "
                        "fragiles pour conclure. Un régime peu fréquent ou peu exposé ne prouve rien.")
-    st.caption("**Lecture** — Volatilité haute/basse : écart-type des rendements comparé à sa médiane calculée uniquement "
+    ui.lecture("**Lecture** — Volatilité haute/basse : écart-type des rendements comparé à sa médiane calculée uniquement "
                "sur le passé. Tendance : le prix s'écarte de plus du seuil de sa moyenne mobile ; sinon « range ». "
                "Le régime observé à la clôture de t−1 est associé au rendement de t (pas de fuite temporelle). "
                "Le retour à la moyenne est attendu en « range » ; en « tendance » il peut échouer. Sur une seule "
@@ -467,7 +523,7 @@ if page == "Contrôles":
         n_ok = sum(c.statut == controles.OK for c in liste)
         n_na = sum(c.statut == controles.NA for c in liste)
         (st.error if n_ko else st.success)(f"{n_ok} contrôle(s) OK, {n_ko} en échec, {n_na} non applicable(s).")
-        st.dataframe(controles.tableau(liste), hide_index=True, alt="Résultats des contrôles de cohérence")
+        ui.tableau(controles.tableau(liste), alt="Résultats des contrôles de cohérence", pastilles=["Statut"])
     st.divider()
     st.subheader("Suite de tests pytest")
     st.caption("Lance réellement `python -m pytest -q` dans un sous-processus (données synthétiques, réseau simulé). "

@@ -5,7 +5,7 @@ const path = require("path");
 const puppeteer = require(path.join(__dirname, "..", "dossier", "tools", "node_modules", "puppeteer"));
 
 const EDGE = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
-const BASE = "http://localhost:8501";
+const BASE = process.env.APP_URL || "http://localhost:8501";
 const OUT = path.join(__dirname, "assets");
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const lien = (groupe, pageNom) => `${BASE}/?nav_groupe=${encodeURIComponent(groupe)}&nav_page=${encodeURIComponent(pageNom)}`;
@@ -13,7 +13,7 @@ const lien = (groupe, pageNom) => `${BASE}/?nav_groupe=${encodeURIComponent(grou
 (async () => {
   const browser = await puppeteer.launch({ executablePath: EDGE, headless: true, args: ["--no-sandbox", "--disable-gpu"] });
   const page = await browser.newPage();
-  await page.setViewport({ width: 1500, height: 940, deviceScaleFactor: 1.5 });
+  await page.setViewport({ width: 1500, height: 1250, deviceScaleFactor: 1.5 });
   await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]);
 
   const ouvrir = async (groupe, pageNom) => {
@@ -36,11 +36,12 @@ const lien = (groupe, pageNom) => `${BASE}/?nav_groupe=${encodeURIComponent(grou
   console.log("app_prix.png");
 
   // fenêtre plus haute pour les pages Régimes et Contrôles (graphique et tableau entiers)
-  await page.setViewport({ width: 1500, height: 1500, deviceScaleFactor: 1.5 });
+  await page.setViewport({ width: 1500, height: 1750, deviceScaleFactor: 1.5 });
   await ouvrir("Analyse", "Régimes");
   await page.screenshot({ path: path.join(OUT, "app_regimes.png") });
   console.log("app_regimes.png");
 
+  await page.setViewport({ width: 1500, height: 1500, deviceScaleFactor: 1.5 });
   await ouvrir("Contrôle et aide", "Contrôles");
   await page.evaluate(() => {
     const b = [...document.querySelectorAll("button")].find((x) => x.innerText.includes("Exécuter les contrôles"));

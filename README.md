@@ -25,8 +25,11 @@ Carnet : `Projet9_RetourMoyenne.ipynb` (exécutable de haut en bas). Sources : [
 | `meanrev/controles.py` | Contrôles de cohérence à la demande et lancement de pytest |
 | `meanrev/navigation.py` | Navigation à deux niveaux : groupes, pages, liens directs, précédent et suivant |
 | `meanrev/aide.py` | Texte de la page Aide (guide, glossaire, limites) |
+| `meanrev/ui.py` | Habillage : CSS, cartes KPI, tableaux (formats français, pastilles, barres), notes de lecture |
+| `meanrev/lecture.py` | Phrases de lecture calculées à partir des chiffres (sans Streamlit) |
+| `.streamlit/config.toml` | Thème (blanc cassé, noir d'encre, gris), barre d'outils minimale |
 | `app.py` | Interface Streamlit |
-| `tests/` | 110 tests pytest |
+| `tests/` | 119 tests pytest |
 
 ## Rapport de fin d'année (PDF)
 
@@ -35,6 +38,10 @@ Carnet : `Projet9_RetourMoyenne.ipynb` (exécutable de haut en bas). Sources : [
 ## Diaporama
 
 `Projet9_Presentation.pptx` (15 diapositives et 5 d'annexes de révision, notes de l'orateur). Pour préparer l'oral : `REVISION.md` (concepts, formules, exemple chiffré, 35 questions du jury avec réponses modèles, auto-test). Régénération : `cd presentation && npm install`, `node capture_app.js` (application lancée sur le port 8501), puis `PPTX_SKILL_DIR=<dossier du skill pptx> NODE_PATH=$(pwd)/node_modules node build_pptx.js` (sans `PPTX_SKILL_DIR`, le diaporama est généré mais ses couleurs de thème restent celles d'Office). Les graphiques de résultats sont natifs ; les figures « prix » et « z-score » viennent de données fictives et sont signalées comme telles.
+
+## Interface : habillage
+
+Thème « SaaS minimaliste » : fond blanc cassé (`#F9F9F6`), texte noir d'encre (`#111111`), bordures `#E5E5E5`, rayon 8 px, police sans empattement du système (aucune police distante n'est chargée). Le thème est dans `.streamlit/config.toml` ; le reste (pied de page et menu masqués, cartes à contour fin, onglets, champs, pastilles) est un bloc CSS unique dans `meanrev/ui.py`, qui vise des attributs `data-testid` et des clés posées par le code, jamais les classes générées de Streamlit. En-tête : pastilles de méthode calculées à partir des hypothèses courantes et résumé de méthode repliable. Cartes de synthèse du Test (rendement net, perte maximale, Sharpe, transactions) avec l'écart face à l'achat-conservation. Graphiques Plotly au thème du projet (`viz.TEMPLATE` : fond transparent, grille pointillée, info-bulle blanche sur noir). Tableaux : formats français, gains en vert et pertes en rouge, pastilles de statut, barres de progression, et sous chacun une section « Ce que montrent les chiffres » dont les phrases sont calculées (jamais de conclusion « rentable » ; la fragilité statistique est signalée). Rendu **vérifié par captures dans Edge** (largeurs 1 500 et 700 px) ; il n'existe pas de test visuel automatisé. Le sélecteur de thème clair/sombre est volontairement retiré (thème verrouillé en clair).
 
 ## Interface : navigation
 
@@ -98,7 +105,7 @@ Introduction guidée (première session) : un bandeau en quatre étapes (actif, 
 | 4.2 échauffement du Test | `backtest(debut=…)` | `test_test_utilise_le_passe_pour_les_fenetres_sans_compter_ses_rendements` |
 | 4.3 référence simple | `metrics.reference_achat_conserve` | `test_reference_achat_conserve` |
 | 4.* Test non utilisé pour choisir | `metrics.optimiser_sur_reglage` | `test_reglage_independant_du_test` |
-| 5 interface et graphiques | `app.py`, `viz.py` | `tests/test_app.py` (démarrage sans erreur ; rendu visuel **non** vérifié dans un navigateur) |
+| 5 interface et graphiques | `app.py`, `viz.py` | `tests/test_app.py` (démarrage sans erreur) ; `tests/test_lecture.py` (lectures, formats signés, cartes KPI) ; rendu visuel vérifié à la main par captures (voir « Interface : habillage ») |
 | Régimes de marché | `regimes.py`, page *Régimes* | `tests/test_regimes.py` (causalité, alignement sur la veille, séries courtes) |
 | Contrôles de cohérence | `controles.py`, page *Contrôles* | `tests/test_controles.py` (chaque contrôle détecte une erreur injectée) |
 | Aide, glossaire, sources | `aide.py`, page *Aide et sources* | `tests/test_app.py` (glossaire, filtre) |

@@ -4,13 +4,31 @@ from __future__ import annotations
 import pandas as pd
 import plotly.graph_objects as go
 
-BLEU, ORANGE, VERT, ROUGE, GRIS = "#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#7f7f7f"
+# Palette monochrome (encre / ardoise) ; le vert et le rouge, sourds, ne servent qu'au sens gain/perte et entrée/sortie.
+ENCRE, ARDOISE, CLAIR, VERT, ROUGE, GRIS = "#111111", "#64748B", "#A3ADBA", "#2F6F4F", "#A63D2F", "#666666"
+BORDURE = "#E5E5E5"
+POLICE = "Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
+
+# Thème Plotly du projet : fond transparent (la page est blanc cassé), grille pointillée très claire, axe x sans grille,
+# info-bulle blanche sur noir. À appliquer avec `theme=None` côté Streamlit, sinon le thème de Streamlit l'écrase.
+TEMPLATE = go.layout.Template(layout=dict(
+    font=dict(family=POLICE, color=ENCRE, size=13),
+    paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+    colorway=[ENCRE, ARDOISE, CLAIR, VERT, ROUGE],
+    xaxis=dict(showgrid=False, zeroline=False, automargin=True, linecolor=BORDURE, ticks="outside", tickcolor=BORDURE,
+               tickfont=dict(color=GRIS, size=12), title=dict(font=dict(color=GRIS, size=12))),
+    yaxis=dict(showgrid=True, automargin=True, gridcolor=BORDURE, griddash="dot", gridwidth=1, zeroline=False, showline=False,
+               tickfont=dict(color=GRIS, size=12), title=dict(font=dict(color=GRIS, size=12))),
+    title=dict(font=dict(size=15, color=ENCRE), x=0, xanchor="left"),
+    legend=dict(font=dict(color=GRIS, size=12), bgcolor="rgba(0,0,0,0)"),
+    hoverlabel=dict(bgcolor=ENCRE, bordercolor=ENCRE, font=dict(color="#FFFFFF", family=POLICE, size=12)),
+))
 
 
 def _base(titre: str, yaxis: str, hauteur: int = 380) -> go.Figure:
     fig = go.Figure()
-    fig.update_layout(title=titre, height=hauteur, margin=dict(l=10, r=10, t=50, b=10), hovermode="x unified", separators=", ",
-                      yaxis_title=yaxis, xaxis_title="Date (jour de bourse)",
+    fig.update_layout(template=TEMPLATE, plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)", title=titre, height=hauteur, margin=dict(l=10, r=10, t=50, b=10),
+                      hovermode="x unified", separators=", ", yaxis_title=yaxis, xaxis_title="Date (jour de bourse)",
                       legend=dict(orientation="h", y=-0.2))
     return fig
 
@@ -19,16 +37,17 @@ def _sep(fig: go.Figure, debut_test) -> None:
     """Trait vertical Réglage | Test."""
     if debut_test is not None:
         fig.add_vline(x=pd.Timestamp(debut_test), line_dash="dash", line_color=GRIS,
-                      annotation_text="Réglage | Test", annotation_position="top left")
+                      annotation_text="Réglage | Test", annotation_position="top left",
+                      annotation_font_color=GRIS)
 
 
 def fig_prix(df, trades, debut_test, k, ticker) -> go.Figure:
     fig = _base(f"{ticker} — prix ajusté, moyenne mobile et bandes de Bollinger (±{k} σ)", "Prix ajusté (USD)", 460)
     fig.add_trace(go.Scatter(x=df.index, y=df["bande_haute"], line=dict(width=0), showlegend=False, hoverinfo="skip"))
-    fig.add_trace(go.Scatter(x=df.index, y=df["bande_basse"], fill="tonexty", fillcolor="rgba(31,119,180,0.12)",
+    fig.add_trace(go.Scatter(x=df.index, y=df["bande_basse"], fill="tonexty", fillcolor="rgba(100,116,139,0.14)",
                              line=dict(width=0), name=f"Bande ±{k} σ"))
-    fig.add_trace(go.Scatter(x=df.index, y=df["moyenne"], name="Moyenne mobile", line=dict(color=ORANGE, width=1.5)))
-    fig.add_trace(go.Scatter(x=df.index, y=df["prix"], name="Prix ajusté", line=dict(color=BLEU, width=1.4)))
+    fig.add_trace(go.Scatter(x=df.index, y=df["moyenne"], name="Moyenne mobile", line=dict(color=ARDOISE, width=1.6)))
+    fig.add_trace(go.Scatter(x=df.index, y=df["prix"], name="Prix ajusté", line=dict(color=ENCRE, width=1.4)))
     _marqueurs(fig, df, trades)
     _sep(fig, debut_test)
     return fig
@@ -48,7 +67,7 @@ def _marqueurs(fig, df, trades) -> None:
 
 def fig_z(df, entree, sortie, stop_z, debut_test, mode) -> go.Figure:
     fig = _base("Z-score du prix (écarts-types par rapport à la moyenne mobile)", "z (σ)")
-    fig.add_trace(go.Scatter(x=df.index, y=df["z"], name="z-score", line=dict(color=BLEU, width=1.2)))
+    fig.add_trace(go.Scatter(x=df.index, y=df["z"], name="z-score", line=dict(color=ENCRE, width=1.2)))
     for niveau, nom, coul in [(-entree, "entrée long", VERT), (sortie, "sortie", GRIS), (-sortie, None, GRIS)]:
         fig.add_hline(y=niveau, line_dash="dot", line_color=coul, annotation_text=nom)
     if mode == "long_short":
@@ -71,24 +90,24 @@ def fig_capital(df_reglage, df_test, ref_reglage, ref_test, capital, debut_test)
     """Courbe nette chaînée : le Test repart de la valeur finale du Réglage (position initiale nulle)."""
     fig = _base("Courbe de capital NETTE (frais et slippage déduits)", "Capital (USD)", 420)
     fin_reglage = df_reglage["capital"].iloc[-1]
-    fig.add_trace(go.Scatter(x=df_reglage.index, y=df_reglage["capital"], name="Stratégie — Réglage", line=dict(color=BLEU)))
+    fig.add_trace(go.Scatter(x=df_reglage.index, y=df_reglage["capital"], name="Stratégie — Réglage", line=dict(color=ARDOISE)))
     fig.add_trace(go.Scatter(x=df_test.index, y=df_test["capital"] / capital * fin_reglage,
-                             name="Stratégie — Test (hors échantillon)", line=dict(color=ORANGE)))
+                             name="Stratégie — Test (hors échantillon)", line=dict(color=ENCRE)))
     if ref_reglage is not None:
         fig.add_trace(go.Scatter(x=ref_reglage.index, y=ref_reglage, name="Achat-conservation (réf.)",
-                                 line=dict(color=GRIS, dash="dot")))
+                                 line=dict(color=CLAIR, dash="dot")))
     if ref_test is not None:
         fin_ref = ref_reglage.iloc[-1] if ref_reglage is not None else capital
         fig.add_trace(go.Scatter(x=ref_test.index, y=ref_test / capital * fin_ref, showlegend=False,
-                                 line=dict(color=GRIS, dash="dot")))
+                                 line=dict(color=CLAIR, dash="dot")))
     _sep(fig, debut_test)
     return fig
 
 
 def fig_drawdown(df_reglage, df_test, debut_test) -> go.Figure:
     fig = _base("Drawdown de la courbe de capital nette (perte depuis le plus haut précédent)", "Drawdown (%)", 300)
-    for d, nom, c in [(df_reglage, "Réglage", BLEU), (df_test, "Test", ORANGE)]:
-        fig.add_trace(go.Scatter(x=d.index, y=d["drawdown"] * 100, fill="tozeroy", name=nom, line=dict(color=c)))
+    for d, nom, c, fond in [(df_reglage, "Réglage", ARDOISE, "rgba(100,116,139,0.18)"), (df_test, "Test", ENCRE, "rgba(17,17,17,0.14)")]:
+        fig.add_trace(go.Scatter(x=d.index, y=d["drawdown"] * 100, fill="tozeroy", fillcolor=fond, name=nom, line=dict(color=c, width=1.2)))
     _sep(fig, debut_test)
     return fig
 

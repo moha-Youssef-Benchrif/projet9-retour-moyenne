@@ -126,11 +126,12 @@ async function preparerFlux() {
     chart: await icone(fa.FaChartLine, HEX.lt1),
   };
   // recadrages des captures réelles de l'application
-  const crop = async (src, dst) => {
-    await sharp(path.join(ASSETS, src)).extract({ left: 545, top: 840, width: 1620, height: 1000 }).toFile(path.join(ASSETS, dst));
+  // Zone utile de chaque capture (la page comporte désormais un en-tête et des cartes de synthèse au-dessus du contenu).
+  const crop = async (src, dst, top) => {
+    await sharp(path.join(ASSETS, src)).extract({ left: 545, top, width: 1620, height: 1000 }).toFile(path.join(ASSETS, dst));
   };
-  await crop("app_regimes.png", "crop_regimes.png");
-  await crop("app_controles.png", "crop_controles.png");
+  await crop("app_regimes.png", "crop_regimes.png", 1330);
+  await crop("app_controles.png", "crop_controles.png", 1180);
 
   // ============================================================ 1. Titre
   pres.addSection({ title: "Introduction" });
@@ -360,9 +361,10 @@ async function preparerFlux() {
     texte(s, t, { x: 1.6, y: y + 0.1, w: 4.4, h: 0.32, fontSize: 16, bold: true, color: C.text2 });
     texte(s, d, { x: 1.6, y: y + 0.46, w: 4.4, h: 0.4, fontSize: 13, color: C.text1 });
   }
-  const h12 = await image(s, path.join(ASSETS, "app_prix.png"), 6.45, 1.5, 6.3, "Capture de l'application : bandeau d'état, métriques et graphique des prix");
-  texte(s, "Capture réelle de l'application (SPY, données en cache : bandeau orange).", { x: 6.45, y: 1.5 + h12 + 0.1, w: 6.3, h: 0.3, fontSize: 12, color: C.accent5 });
-  texte(s, "Navigation à deux niveaux (groupes, puis pages), avec liens directs. Bandeau toujours visible : statut des données, série, devise, horodatages.", { x: 6.45, y: 1.5 + h12 + 0.55, w: 6.3, h: 0.9, fontSize: 14, color: C.text1 });
+  await sharp(path.join(ASSETS, "app_prix.png")).extract({ left: 520, top: 60, width: 1720, height: 1500 }).toFile(path.join(ASSETS, "crop_prix.png"));
+  const h12 = await image(s, path.join(ASSETS, "crop_prix.png"), 6.45, 1.5, 4.9, "Capture de l'application : en-tête de méthode, cartes de synthèse et graphique des prix");
+  texte(s, "Capture réelle de l'application (SPY, données en cache : bandeau orange).", { x: 6.45, y: 1.5 + h12 + 0.05, w: 6.3, h: 0.3, fontSize: 12, color: C.accent5 });
+  texte(s, "Navigation à deux niveaux (groupes, puis pages), avec liens directs. En-tête de méthode, statut des données et cartes de synthèse du Test toujours visibles.", { x: 6.45, y: 1.5 + h12 + 0.4, w: 6.3, h: 0.7, fontSize: 13, color: C.text1 });
   s.addNotes("L'interface est une application Streamlit unique : barre latérale pour l'actif, la mise à jour et les quatorze hypothèses, puis une navigation à deux niveaux : cinq groupes et treize pages. Chaque page a son lien direct dans l'URL et seule la page ouverte est calculée : une interaction passe d'environ 0,76 s à 0,28 s dans notre mesure. Le bandeau d'état est toujours visible : orange ici car les données viennent du cache et qu'aucune mise à jour n'a été demandée dans la session. La capture est réelle. À la première visite, une introduction guidée en quatre étapes (actif, données, premier résultat, essai d'un réglage) mène l'utilisateur à lire un résultat hors échantillon ; on peut la passer à tout moment.");
 
   // ============================================================ 13. Régimes et contrôles
@@ -377,7 +379,7 @@ async function preparerFlux() {
   texte(s, puces(["Volatilité haute ou basse × tendance ou range", "Seuils réglables ; régime de la veille (sans fuite)", "Gris : moins de 30 jours exposés, trop fragile"], { paraSpaceAfter: 2 }), { x: 0.85, y: y13 + 0.88, w: 5.55, h: 1.0, fontSize: 14, color: C.text1 });
   carte(s, 6.75, y13 + 0.4, 6.0, 1.5);
   texte(s, "Contrôles", { x: 7.0, y: y13 + 0.48, w: 5.5, h: 0.36, fontSize: 18, bold: true, color: C.accent1 });
-  texte(s, puces(["16 contrôles à la demande : rien n'est vérifié avant le clic", "Chacun détecte une erreur injectée (testé)", "Bouton pytest : 110 tests passés en 40 s"], { paraSpaceAfter: 2 }), { x: 7.0, y: y13 + 0.88, w: 5.55, h: 1.0, fontSize: 14, color: C.text1 });
+  texte(s, puces(["16 contrôles à la demande : rien n'est vérifié avant le clic", "Chacun détecte une erreur injectée (testé)", "Bouton pytest : 119 tests, moins d'une minute"], { paraSpaceAfter: 2 }), { x: 7.0, y: y13 + 0.88, w: 5.55, h: 1.0, fontSize: 14, color: C.text1 });
   s.addNotes("Deux pages d'auto-vérification. Les régimes montrent dans quel contexte la stratégie fonctionne, avec un garde-fou : un régime peu exposé est grisé. Les contrôles vérifient la cohérence de la configuration courante, par exemple le décalage ou les coûts, seulement quand on clique. Chaque contrôle a été éprouvé en lui injectant volontairement une erreur. Les seuils des régimes restent arbitraires.");
 
   // ============================================================ 14. Limites

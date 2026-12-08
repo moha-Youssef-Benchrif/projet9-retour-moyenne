@@ -5,7 +5,7 @@
 <table class="meta">
 <tr><td>Date de rédaction</td><td>5 décembre 2026</td></tr>
 <tr><td>Auteur</td><td>[à renseigner]</td></tr>
-<tr><td>Code décrit</td><td>dossier <code>Projet9_RetourMoyenne</code> (Streamlit, <code>yfinance</code> 1.8.0, 110 tests pytest passés le 2026-12-05)</td></tr>
+<tr><td>Code décrit</td><td>dossier <code>Projet9_RetourMoyenne</code> (Streamlit, <code>yfinance</code> 1.8.0, 119 tests pytest passés le 2026-12-08)</td></tr>
 </table>
 <div class="warn">Projet éducatif d'analyse historique. Ce document ne constitue pas un conseil en investissement : une performance passée ne garantit pas les performances futures.</div>
 <div class="legend-box">
@@ -31,7 +31,7 @@
 - Une séparation chronologique Réglage/Test (70/30) et une optimisation limitée au Réglage.
 - Trois pages d'analyse et d'aide : *Régimes* (performance par volatilité × tendance), *Contrôles* (contrôles de cohérence et suite pytest lancés à la demande), *Aide et sources* (guide, glossaire de 25 termes, limites, sources).
 - Une introduction guidée en quatre étapes, qui mène à un premier résultat hors échantillon (passable à tout moment, sans donnée personnelle).
-- 110 tests pytest, tous passés le 2026-12-05 ; un carnet exécuté sans erreur.
+- 119 tests pytest, tous passés le 2026-12-08 ; un carnet exécuté sans erreur.
 
 **Résultats observés** (paramètres par défaut, long seulement, exécutés le 2026-12-05 sur des données réelles Yahoo allant jusqu'au 2026-12-04) <span class="b fait">Fait</span>
 
@@ -141,7 +141,7 @@ La page *Comparaison actifs* n'était pas prévue dans la consigne ; elle a ét�
 | `meanrev/aide.py` | Texte de la page Aide : guide, glossaire, limites | `config`, `navigation` |
 | `app.py` | Interface et assemblage | tous |
 
-Séparation voulue : un module de calcul (`engine`, `metrics`) ne connaît ni Streamlit ni Plotly ; il peut donc être testé sans interface. 110 tests pytest couvrent `data`, `engine`, `metrics`, `regimes`, `controles`, `navigation`, l'application, son ergonomie et son introduction guidée.
+Séparation voulue : un module de calcul (`engine`, `metrics`) ne connaît ni Streamlit ni Plotly ; il peut donc être testé sans interface. 119 tests pytest couvrent `data`, `engine`, `metrics`, `regimes`, `controles`, `navigation`, les lectures de tableaux (`lecture`), l'application, son ergonomie et son introduction guidée.
 
 ## 2.3 Erreurs et cache lors d'un échec de téléchargement
 
@@ -196,7 +196,7 @@ Lecture : les branches « Menu de l'interface » et « Choix de conception » d�
 
 - Les paramètres utilisateur n'influencent que les indicateurs, le signal et les coûts ; ils ne modifient jamais les données téléchargées.
 - Le statut du cache est transmis séparément à l'interface (trait pointillé) : l'état des données est donc affiché même si les calculs réussissent.
-- Les 110 tests automatiques vérifient le décalage, les coûts et la courbe de capital sur données synthétiques ; la page Contrôles les relance à la demande (sous-processus) et y ajoute 16 contrôles sur les données réelles chargées.
+- Les 119 tests automatiques vérifient le décalage, les coûts et la courbe de capital sur données synthétiques ; la page Contrôles les relance à la demande (sous-processus) et y ajoute 16 contrôles sur les données réelles chargées.
 - Les flèches entre phases relient des blocs entiers ; l'ordre détaillé à l'intérieur de chaque phase suit exactement la chaîne Yahoo Finance → cache → nettoyage → indicateurs → signal → décalage → position → rendement brut → coûts → rendement net → capital → métriques → interface.
 
 {{/land}}

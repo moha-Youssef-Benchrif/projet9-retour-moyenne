@@ -32,6 +32,21 @@ def pct(x, decimales: int = 1) -> str:
     return nombre(x * 100, decimales) + ESPACE + "%"
 
 
+def points(x, decimales: int = 1) -> str:
+    """Écart signé en points de pourcentage : 0.141 -> « +14,1 pts » (la valeur est une différence de fractions)."""
+    if _inconnu(x):
+        return "n/d"
+    signe = "+" if x >= 0 else "−"
+    return f"{signe}{nombre(abs(x) * 100, decimales)}{ESPACE}pts"
+
+
+def ecart(x, decimales: int = 2) -> str:
+    """Écart signé d'une grandeur sans unité (par ex. un Sharpe) : « +0,35 » ou « −0,35 »."""
+    if _inconnu(x):
+        return "n/d"
+    return ("+" if x >= 0 else "−") + nombre(abs(x), decimales)
+
+
 def _pluriel(n: int, mot: str) -> str:
     return f"{entier(n)} {mot}" + ("s" if n > 1 else "")
 

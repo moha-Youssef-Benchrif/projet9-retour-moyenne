@@ -1,0 +1,50 @@
+# Thème « SaaS minimaliste » : blanc cassé, noir d'encre, gris discrets.
+# Le thème est verrouillé en clair (pas de bascule clair/sombre) pour garantir la lisibilité des graphiques.
+# Aucune police distante n'est chargée : la pile « sans-serif » du système (voir meanrev/ui.py pour Inter si installée).
+
+[client]
+toolbarMode = "minimal"          # masque le menu « Deploy » et les outils de développement
+
+[theme]
+base = "light"
+primaryColor = "#111111"
+backgroundColor = "#F9F9F6"
+secondaryBackgroundColor = "#F1F1EC"
+textColor = "#111111"
+borderColor = "#E5E5E5"
+linkColor = "#111111"
+linkUnderline = true
+codeBackgroundColor = "#F1F1EC"
+font = "sans-serif"
+baseRadius = "8px"
+buttonRadius = "8px"
+showWidgetBorder = true
+showSidebarBorder = true
+baseFontSize = 15
+headingFontSizes = ["2rem", "1.4rem", "1.1rem", "1rem", "0.9rem", "0.8rem"]
+headingFontWeights = [650, 600, 600, 600, 600, 600]
+metricValueFontSize = "1.9rem"
+metricValueFontWeight = 650
+paddingTop = "2rem"
+paddingBottom = "3rem"
+
+# Palette sémantique volontairement sobre (vert/rouge sourds pour les gains/pertes).
+greenColor = "#2F6F4F"
+redColor = "#A63D2F"
+orangeColor = "#9A6B1F"
+blueColor = "#3D4A5C"
+grayColor = "#666666"
+
+# Graphiques : camaïeu d'encre et d'ardoise.
+chartCategoricalColors = ["#111111", "#64748B", "#A3ADBA", "#2F6F4F", "#A63D2F", "#9A6B1F", "#CBD2DA"]
+chartSequentialColors = ["#F4F4F0", "#E5E7EA", "#D0D5DB", "#B6BDC7", "#9AA3AF", "#7F8996", "#646E7D", "#4A5463", "#333B47", "#111111"]
+
+dataframeBorderColor = "#E5E5E5"
+dataframeHeaderBackgroundColor = "#F1F1EC"
+dataframeHeaderTextColor = "#111111"
+
+[theme.sidebar]
+backgroundColor = "#F4F4F0"
+secondaryBackgroundColor = "#FFFFFF"
+borderColor = "#E5E5E5"
+paddingTop = "1rem"
