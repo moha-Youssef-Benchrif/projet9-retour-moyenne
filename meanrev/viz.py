@@ -1,6 +1,7 @@
 """Figures Plotly (étape 5). Aucune logique de calcul ici : uniquement de la mise en forme."""
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 
@@ -133,4 +134,56 @@ def fig_regimes(perf) -> go.Figure:
                              text=[f"{j} j · {e} exposés" for j, e in zip(perf["jours"], perf["jours_exposes"])],
                              textposition="outside", name="Rendement net cumulé"))
     fig.update_layout(showlegend=False)
+    return fig
+
+
+def fig_hasard(res) -> go.Figure:
+    """Distribution du rendement net des entrées au hasard, avec la stratégie réelle (trait plein) et la médiane (pointillés)."""
+    fig = _base("Rendement net : entrées au hasard (même nombre, mêmes durées, mêmes coûts)", "Nombre de tirages", 360)
+    fig.update_layout(xaxis_title="Rendement net total sur le Test (%)", hovermode="closest", showlegend=False, bargap=0.04)
+    x = res.rendements * 100
+    fig.add_trace(go.Histogram(x=x, nbinsx=40, marker_color=CLAIR, name="Tirages au hasard",
+                               hovertemplate="%{x:.1f} % : %{y} tirages<extra></extra>"))
+    fig.add_vline(x=res.reel_rendement * 100, line_color=ENCRE, line_width=2,
+                  annotation_text="Stratégie réelle", annotation_position="top", annotation_font_color=ENCRE)
+    fig.add_vline(x=float(np.median(x)), line_color=GRIS, line_dash="dot",
+                  annotation_text="Médiane au hasard", annotation_position="top left", annotation_font_color=GRIS)
+    return fig
+
+
+def fig_bootstrap(res) -> go.Figure:
+    """Distribution du Sharpe rééchantillonné, avec l'intervalle à 90 % (pointillés) et le zéro (rouge)."""
+    fig = _base("Sharpe rééchantillonné par blocs (incertitude d'échantillonnage)", "Nombre de tirages", 340)
+    fig.update_layout(xaxis_title="Sharpe annualisé", hovermode="closest", showlegend=False, bargap=0.04)
+    fig.add_trace(go.Histogram(x=res.sharpes[~np.isnan(res.sharpes)], nbinsx=40, marker_color=ARDOISE,
+                               hovertemplate="Sharpe %{x:.2f} : %{y} tirages<extra></extra>"))
+    lo, med, hi = res.sharpe
+    for v, nom in ((lo, "5 %"), (hi, "95 %")):
+        fig.add_vline(x=v, line_color=ENCRE, line_dash="dot", annotation_text=nom, annotation_font_color=GRIS)
+    fig.add_vline(x=0, line_color=ROUGE, line_dash="dash")
+    return fig
+
+
+def fig_wf_barres(tab) -> go.Figure:
+    """Rendement par fenêtre de test : réglages réoptimisés, réglages fixes et achat-conservation."""
+    fig = _base("Walk-forward : rendement net de chaque fenêtre de test (hors échantillon)", "Rendement net (%)", 380)
+    fig.update_layout(xaxis_title="Début de la fenêtre de test", barmode="group", hovermode="x unified")
+    x = [t.split(" → ")[0] for t in tab["Test"]]
+    for col, nom, c in (("rendement_opt", "Réglage réoptimisé", ENCRE), ("rendement_fixe", "Réglage fixe", ARDOISE),
+                        ("rendement_bh", "Achat-conservation", CLAIR)):
+        fig.add_trace(go.Bar(x=x, y=tab[col] * 100, name=nom, marker_color=c))
+    return fig
+
+
+def fig_wf_capital(synth, capital) -> go.Figure:
+    """Capital chaîné sur l'ensemble des fenêtres de test (base 1)."""
+    fig = _base("Walk-forward : capital chaîné hors échantillon (base 1)", "Capital relatif", 360)
+    fig.add_trace(go.Scatter(x=synth["opt"]["serie"].index, y=synth["opt"]["serie"].to_numpy(), name="Réglage réoptimisé",
+                             line=dict(color=ENCRE, width=1.6)))
+    fig.add_trace(go.Scatter(x=synth["fixe"]["serie"].index, y=synth["fixe"]["serie"].to_numpy(), name="Réglage fixe",
+                             line=dict(color=ARDOISE, width=1.4)))
+    bh = synth["bh"].get("capital")
+    if bh is not None:
+        fig.add_trace(go.Scatter(x=bh.index, y=(bh / capital).to_numpy(), name="Achat-conservation",
+                                 line=dict(color=CLAIR, dash="dot", width=1.4)))
     return fig

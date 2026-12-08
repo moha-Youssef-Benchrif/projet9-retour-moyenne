@@ -129,9 +129,18 @@ Pour chaque concept : *en une phrase*, *l'intuition*, *dans le projet*, et *le p
 - **Nettoyage.** Doublons, valeurs invalides et sauts extrêmes (> 40 %) sont comptés ; sur la collecte du 2026-12-05 : 0, 0 et 0.
 
 ### 2.19 Tests et contrôles
-- **119 tests pytest** : collecte et cache avec réseau simulé (8), moteur et validation (18), régimes (7), contrôles (11), interface (7), ergonomie (15), introduction guidée (17), navigation (27), lectures de tableaux et cartes KPI (9).
+- **157 tests pytest** : collecte et cache avec réseau simulé (8), moteur et validation (18), régimes (7), contrôles (11), interface (7), ergonomie (15), introduction guidée (17), navigation (27), lectures de tableaux et cartes KPI (9), significativité (38).
 - **16 contrôles à la demande** dans l'application (données, non-anticipation, alignement, coûts, capital, Réglage/Test) : 16 OK sur chacun des cinq actifs. Chaque contrôle a été éprouvé en lui injectant une erreur.
 - **Piège.** Des tests qui passent prouvent que le code fait ce qu'on a *écrit*, pas que la stratégie est bonne.
+
+### 2.20 Significativité : test face au hasard, bootstrap, walk-forward
+
+- **Idée.** Un bon chiffre sur 36 transactions peut venir de la chance. La page *Significativité* mesure si le résultat du **Test** est distinguable du hasard, avec quatre outils (module `meanrev/statistiques.py`, graine fixe, donc reproductible).
+- **Face au hasard (Monte Carlo).** On garde le même nombre de transactions, les mêmes durées d'exposition, le même sens et les mêmes coûts, mais on place les entrées à des dates tirées au hasard (5 000 tirages). La **valeur p** est la part des tirages au moins aussi bons que le réel (avec +1 : plancher 1/5 001 ≈ 0,0002). La tendance de l'actif profite autant aux tirages qu'au réel.
+- **Bootstrap par blocs.** On reconstitue des historiques plausibles en retirant des blocs de 20 jours consécutifs ; l'intervalle à 90 % dit de combien le rendement ou le Sharpe dépend de la chance de l'échantillon.
+- **Exposition égale.** Un achat-conservation réduit à la même part de temps investi (12 % pour SPY) sépare le choix des dates de la quantité de marché détenue.
+- **Walk-forward.** On règle sur 5 ans, on évalue sur l'année suivante, on avance d'un an (16 fenêtres sur SPY). Il montre si un résultat hors échantillon est stable.
+- **Piège.** Une petite valeur p ne dit ni « rentable » ni « le restera ». Avec cinq actifs testés, un seuil corrigé (Bonferroni) est 0,05 / 5 = 0,01 ; et le test ne distingue pas le retour à la moyenne de l'effet « acheter après une baisse dans un marché haussier ».
 
 ---
 
@@ -213,7 +222,7 @@ Premier trade de SPY sur le Test (`bt.trades` du moteur, cache du 2026-12-05).
 1. Moins de rendement que l'achat-conservation, mais des pertes maximales plus faibles sur les cinq actifs (la stratégie est exposée 12 à 23 % du temps).
 2. TLT : le retour à la moyenne échoue en tendance baissière.
 3. Le résultat dépend fortement des hypothèses : 40 jours ou un seuil de 2,5 divisent le rendement de SPY par plus de 2.
-4. 31 à 40 transactions : trop peu pour conclure, et aucun test de significativité n'a été fait.
+4. 31 à 40 transactions : trop peu pour conclure sans précaution ; le test face au hasard aide mais ne corrige pas les essais multiples.
 5. Données et résultats sont datés : une collecte plus récente peut les modifier (§6, question 31).
 
 ---
@@ -263,7 +272,7 @@ Choisir des paramètres qui épousent le bruit du passé. Avec peu de transactio
 Non : ils ont été fixés avant de regarder le Test et n'ont pas été modifiés depuis. Mais deux réserves honnêtes : l'interface affiche les résultats du Test pendant le réglage (c'est une discipline, pas une interdiction technique), et les scénarios de sensibilité ont été calculés sur le Test, à titre descriptif seulement.
 
 **13. Comment prouvez-vous que votre code ne triche pas ?**
-119 tests automatiques, dont un test de coût recalculé à la main, et 16 contrôles à la demande dans l'application. Chaque contrôle a été éprouvé en lui injectant volontairement une erreur (décalage oublié, frais qui améliorent le résultat, drawdown incohérent…). Mais des tests prouvent que le code fait ce qui est écrit, pas que la stratégie est bonne.
+157 tests automatiques, dont un test de coût recalculé à la main, et 16 contrôles à la demande dans l'application. Chaque contrôle a été éprouvé en lui injectant volontairement une erreur (décalage oublié, frais qui améliorent le résultat, drawdown incohérent…). Mais des tests prouvent que le code fait ce qui est écrit, pas que la stratégie est bonne.
 
 **14. Qu'est-ce que le glissement (slippage) ?**
 L'écart entre le prix théorique et le prix réellement obtenu à l'exécution. Ici, une hypothèse fixe de 2 points de base par unité échangée, en plus de 5 pb de frais.
@@ -291,7 +300,7 @@ Pas au sens du rendement : sur le Test, SPY fait 84,1 % net contre 179,9 % pour 
 C'est la référence la plus simple : si une stratégie active ne fait pas mieux qu'acheter et attendre, il faut un autre argument (risque plus faible, par exemple). Comparer les rendements bruts serait trompeur car l'exposition est très différente ; seule la lecture rendement/risque a un sens, et elle reste limitée.
 
 **21. Votre Sharpe de 0,86 est-il significatif ?**
-Non établi : 36 transactions, aucun test de significativité dans le projet. *Ordre de grandeur pédagogique, non calculé dans le projet :* sous l'hypothèse (forte) de rendements indépendants, l'erreur-type d'un Sharpe annualisé est environ √[(1 + SR²/2) / T] avec T en années, soit √[(1 + 0,37) / 6,57] ≈ 0,46. Un intervalle à 95 % serait donc large (environ 0 à 1,8). Ne présentez ce calcul que comme illustration, pas comme résultat du projet.
+Partiellement établi : 36 transactions ; l'intervalle bootstrap à 90 % du Sharpe de SPY va de 0,46 à 1,28 et le test face au hasard donne p ≈ 0,0002 (page Significativité), mais sur un seul actif et une seule période. *Ordre de grandeur pédagogique, non calculé dans le projet :* sous l'hypothèse (forte) de rendements indépendants, l'erreur-type d'un Sharpe annualisé est environ √[(1 + SR²/2) / T] avec T en années, soit √[(1 + 0,37) / 6,57] ≈ 0,46. Un intervalle à 95 % serait donc large (environ 0 à 1,8). Ne présentez ce calcul que comme illustration, pas comme résultat du projet.
 
 **22. Pourquoi TLT perd-il de l'argent ?**
 Il est en tendance baissière sur le Test (−39,6 % en achat-conservation). Acheter chaque baisse accumule des pertes : le mécanisme suppose que l'écart se résorbe, ce qui n'arrive pas en tendance durable. Résultat de la stratégie : −7,3 % net, perte maximale −24,7 %.
@@ -308,10 +317,10 @@ Forte. Sur SPY (Test) : fenêtre de 40 jours, 35,6 % ; seuil d'entrée 2,5, 37,7
 ### E. Limites et pistes
 
 **26. Quelle est la principale limite du projet ?**
-Le faible nombre de transactions (31 à 40 par actif sur le Test), associé à l'absence de test de significativité. Viennent ensuite l'exécution optimiste à la clôture du signal, les données Yahoo non officielles, l'absence de coût d'emprunt et d'impôts, et l'univers de cinq ETF américains.
+Le faible nombre de transactions (31 à 40 par actif sur le Test), associé à des tests de significativité qui ne corrigent pas les essais multiples. Viennent ensuite l'exécution optimiste à la clôture du signal, les données Yahoo non officielles, l'absence de coût d'emprunt et d'impôts, et l'univers de cinq ETF américains.
 
 **27. Que faudrait-il pour conclure ?**
-Plus d'actifs et de périodes, un test de significativité (par exemple un bootstrap), des coûts et une exécution plus réalistes, et idéalement des données réellement nouvelles après le Test.
+Plus d'actifs et de périodes, une correction des essais multiples, des coûts et une exécution plus réalistes, et idéalement des données réellement nouvelles après le Test.
 
 **28. L'exécution à la clôture du signal est-elle réaliste ?**
 Non, elle est optimiste : le prix de clôture n'est connu qu'à la clôture. Le décalage de 2 barres (exécution à la clôture suivante) coûte environ 10 points sur SPY (84,1 % → 73,6 %). C'est une limite assumée et documentée.
@@ -337,7 +346,18 @@ Rendre visibles et modifiables les hypothèses, les signaux, les coûts et les l
 Répondez honnêtement et précisément, y compris sur l'aide d'un assistant d'IA si elle a été utilisée, et soyez capable d'expliquer chaque partie : c'est exactement le but de cette fiche. Un jury accepte l'aide d'un outil ; il n'accepte pas qu'on ne sache pas expliquer ce qu'on présente.
 
 **35. Qu'est-ce qui n'a pas été fait ?**
-Aucun test de significativité ; pas de coût d'emprunt, de levier financé ni d'impôts ; pas de vérification de l'interface dans un navigateur de test automatisé ; pas de fichier Power BI ; textes intégraux des références non lus ; clauses d'utilisation de Yahoo non vérifiées.
+Significativité limitée au test face au hasard, sans correction des essais multiples ; pas de coût d'emprunt, de levier financé ni d'impôts ; pas de vérification de l'interface dans un navigateur de test automatisé ; pas de fichier Power BI ; textes intégraux des références non lus ; clauses d'utilisation de Yahoo non vérifiées.
+
+### G. Significativité
+
+**36. Comment savez-vous que le résultat de SPY n'est pas dû au hasard ?**
+On ne le « sait » pas : on le teste. En plaçant au hasard les mêmes 36 transactions (mêmes durées, mêmes coûts), le rendement net médian est 8,3 % ; la stratégie fait 84,1 % et aucun des 5 000 tirages ne fait mieux (p ≈ 0,0002, le plancher). Le résultat est donc distinguable d'un timing aléatoire sur SPY. Limites à dire : un seul actif, une seule période, et le test ne distingue pas le retour à la moyenne de l'effet « acheter une baisse dans un marché haussier ».
+
+**37. Et sur les autres actifs ?**
+QQQ : p ≈ 0,015 ; IWM : p ≈ 0,09 ; GLD : p ≈ 0,28 ; TLT : p ≈ 0,25. Cinq actifs ont été testés : avec une correction de Bonferroni (seuil 0,05 / 5 = 0,01), seul SPY passe. Pour GLD et TLT, le hasard explique aussi bien le résultat.
+
+**38. Le walk-forward confirme-t-il que la stratégie est bonne ?**
+Il montre que la stratégie reste positive (13 fenêtres sur 16 pour SPY) mais loin derrière l'achat-conservation (+92 % réoptimisée et +149 % à réglages fixes, contre +709 % sur 2010-2026), et qu'elle ne bat l'achat-conservation que dans 3 fenêtres sur 16. Réoptimiser à chaque fenêtre fait moins bien que garder les réglages fixes : choisir sur le passé récent n'apporte rien ici. Ne pas conclure « la stratégie est rentable ».
 
 ---
 

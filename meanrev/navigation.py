@@ -19,6 +19,7 @@ GROUPES: list[tuple[str, list[tuple[str, str]]]] = [
     ("Analyse", [
         ("Régimes", "La performance selon la volatilité et la tendance, avec des seuils réglables."),
         ("Réglage vs Test", "La comparaison hors échantillon, la référence achat-conservation et l'optimisation."),
+        ("Significativité", "La stratégie fait-elle mieux que le hasard ? Entrées aléatoires, incertitude, exposition égale, walk-forward."),
         ("Comparaison actifs", "Les métriques de Test des actifs téléchargés, avec les hypothèses courantes."),
     ]),
     ("Données", [

@@ -33,6 +33,20 @@ Sensibilité sur SPY, période Test (valeurs descriptives ; aucun paramètre n'a
 | Seuil d'entrée 2,5 | 15 | 37,7 % | 0,46 | −10,5 % |
 | Long/short | 70 | 52,2 % | 0,46 | −10,5 % |
 
+## 2 bis. Significativité (exécutée le 2026-12-08, mêmes données et paramètres par défaut)
+
+Source : `python dossier/resultats_reels.py` (clé `significativite` de `dossier/build/resultats.json`). Période Test, 5 000 tirages, graine 0, blocs de 20 jours ; walk-forward : réglage 1 260 jours, test 252 jours, 16 fenêtres, grille de 18 combinaisons.
+
+| Actif | Rendement net réel | Médiane au hasard | Valeur p | Sharpe, intervalle à 90 % | Exposition égale (part du temps) | Walk-forward chaîné : réoptimisé / fixe / achat-conservation |
+|---|---|---|---|---|---|---|
+| SPY | 84,1 % | 8,3 % | 0,0002 | 0,46 à 1,28 | 14,5 % (12,3 %) | 91,9 % / 148,9 % / 709,2 % |
+| QQQ | 73,2 % | 13,8 % | 0,0146 | 0,15 à 0,89 | 21,7 % (15,3 %) | 66,8 % / 201,2 % / 1 434,7 % |
+| IWM | 40,2 % | 8,5 % | 0,0912 | −0,09 à 0,77 | 16,4 % (15,1 %) | 60,4 % / 105,1 % / 412,9 % |
+| GLD | 18,1 % | 7,1 % | 0,2767 | −0,34 à 0,57 | 14,7 % (15,9 %) | 27,2 % / 9,6 % / 288,0 % |
+| TLT | −7,3 % | −16,1 % | 0,2454 | −0,90 à 0,20 | −10,1 % (23,0 %) | 3,1 % / −3,0 % / 54,5 % |
+
+Lecture : le résultat est distinguable d'un timing aléatoire sur SPY et QQQ (avec cinq actifs testés, seul SPY passe le seuil corrigé de 0,01), pas sur GLD ni TLT. Face à l'achat-conservation, le walk-forward reste très en retrait sur les actifs qui ont fortement monté : la stratégie bat l'achat-conservation dans 3 fenêtres sur 16 pour SPY et QQQ, 4 pour IWM, 6 pour GLD, 5 pour TLT. Réoptimiser à chaque fenêtre fait moins bien que garder les réglages fixes pour SPY, QQQ et IWM, et mieux pour GLD (27,2 % contre 9,6 %) et TLT (3,1 % contre −3,0 %) : pas de règle générale. **Limites** : un test par actif, une seule période, pas de correction formelle de tous les essais ; le test ne distingue pas le retour à la moyenne de l'effet « acheter après une baisse dans un marché haussier » ; les valeurs p ne disent rien de l'avenir.
+
 ## 3. Lecture critique
 - La stratégie est exposée environ 12–23 % du temps (selon l'actif et la période). Elle rapporte moins que l'achat-conservation sur les actifs qui ont fortement monté (SPY, QQQ, IWM, GLD) mais avec des drawdowns plus faibles. Comparer les rendements bruts est donc trompeur ; seule la lecture rendement/risque a un sens, et elle reste limitée.
 - Sur TLT (tendance baissière prolongée sur le Test), le retour à la moyenne **échoue** : rendement négatif et drawdown de −24,7 %. Le mécanisme suppose que les écarts se résorbent ; en tendance, acheter la baisse accumule des pertes.
@@ -41,7 +55,7 @@ Sensibilité sur SPY, période Test (valeurs descriptives ; aucun paramètre n'a
 - Convention d'exécution optimiste : fill supposé à la clôture du signal. Le décalage de 2 barres coûte environ 10 points de rendement net sur SPY.
 
 ## 4. Limites
-Données Yahoo non officielles, sans garantie de continuité ni d'historique ajusté stable ; barre du jour potentiellement provisoire ; pas d'heure de cotation dans les barres quotidiennes ; pas de coût d'emprunt, de financement du levier, d'impôts ni de rendement du cash ; taux sans risque fixe pour le Sharpe ; cinq ETF américains seulement ; paramètres non optimisés (grille disponible, sur le Réglage uniquement) ; pas de test de significativité statistique (p-value, bootstrap) ; aucune vérification visuelle de l'interface dans un navigateur réel.
+Données Yahoo non officielles, sans garantie de continuité ni d'historique ajusté stable ; barre du jour potentiellement provisoire ; pas d'heure de cotation dans les barres quotidiennes ; pas de coût d'emprunt, de financement du levier, d'impôts ni de rendement du cash ; taux sans risque fixe pour le Sharpe ; cinq ETF américains seulement ; paramètres non optimisés (grille disponible, sur le Réglage uniquement) ; significativité mesurée seulement face à un timing aléatoire (valeur p), par bootstrap par blocs et par walk-forward, sans correction des essais multiples ; aucune vérification visuelle de l'interface dans un navigateur réel.
 
 ## 5. Contrôles réellement exécutés
-`python -m pytest -q` : **119 tests passés** le 2026-12-08 (collecte/cache/trace avec réseau simulé : 8 ; moteur et validation Réglage/Test sur données synthétiques : 18 ; régimes : 7 ; contrôles : 11 ; interface via `AppTest` : 7 ; ergonomie, formats et messages d'erreur : 15 ; introduction guidée : 17 ; navigation : 27 ; lectures de tableaux et cartes KPI : 9). Contrôles de cohérence de la page *Contrôles* sur les données réelles en cache des cinq actifs (collecte du 2026-12-05) : 16 OK, 0 échec pour chacun. Carnet : ré-exécuté de bout en bout le 2026-12-05, 0 erreur de cellule. Téléchargement Yahoo réel du 2026-12-05 : 5 actifs, statut `a_jour`, devise USD, 5 516 barres chacun, 0 doublon, 0 valeur invalide, 0 saut > 40 %.
+`python -m pytest -q` : **157 tests passés** le 2026-12-08 (collecte/cache/trace avec réseau simulé : 8 ; moteur et validation Réglage/Test sur données synthétiques : 18 ; régimes : 7 ; contrôles : 11 ; interface via `AppTest` : 7 ; ergonomie, formats et messages d'erreur : 15 ; introduction guidée : 17 ; navigation : 27 ; lectures de tableaux et cartes KPI : 9 ; significativité : 38). Contrôles de cohérence de la page *Contrôles* sur les données réelles en cache des cinq actifs (collecte du 2026-12-05) : 16 OK, 0 échec pour chacun. Carnet : ré-exécuté de bout en bout le 2026-12-05, 0 erreur de cellule. Téléchargement Yahoo réel du 2026-12-05 : 5 actifs, statut `a_jour`, devise USD, 5 516 barres chacun, 0 doublon, 0 valeur invalide, 0 saut > 40 %.

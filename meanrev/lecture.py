@@ -164,3 +164,72 @@ def lecture_hypotheses(tab: pd.DataFrame) -> list[str]:
     return [f"**{saisies}** valeur(s) sur {len(tab)} sont des hypothèses saisies : ce sont des choix, pas des mesures de marché.",
             "Aucune n'a été ajustée après observation du Test ; les modifier dans la barre latérale recalcule tout, "
             "mais choisir une valeur parce qu'elle améliore le Test le contaminerait."]
+
+
+# ---------------------------------------------------------------------------------------------------- significativité
+def lecture_hasard(res) -> list[str]:
+    """Interprétation du test « entrées au hasard » : un fait chiffré, sa portée, ses limites."""
+    med = float(sorted(res.rendements)[len(res.rendements) // 2])
+    out = [f"Avec les mêmes **{res.n_transactions}** transactions ({res.jours_exposes} jours exposés) placées au hasard, le rendement net "
+           f"médian est {fmt.pct(med)}. La stratégie réelle fait **{fmt.pct(res.reel_rendement)}**, soit mieux que "
+           f"{fmt.nombre(res.percentile_rendement, 1)} % des {fmt.entier(res.n_tirages)} tirages (valeur p ≈ {fmt.nombre(res.p_rendement, 3)})."]
+    if res.p_rendement < 0.05:
+        out.append("Au seuil usuel de 5 %, ce résultat est **distinguable d'un timing aléatoire** de même durée d'exposition.")
+    else:
+        out.append("Au seuil usuel de 5 %, ce résultat n'est **pas distinguable d'un timing aléatoire** de même durée d'exposition.")
+    if math.isfinite(res.p_sharpe):
+        out.append(f"Même lecture sur le Sharpe : {fmt.nombre(res.reel_sharpe)} contre une médiane de "
+                   f"{fmt.nombre(float(pd.Series(res.sharpes).median()))} au hasard (p ≈ {fmt.nombre(res.p_sharpe, 3)}).")
+    out.append(f"La valeur p ne peut pas descendre sous 1/({fmt.entier(res.n_tirages)} + 1) = {fmt.nombre(1 / (res.n_tirages + 1), 4)} : "
+               "« aucun tirage ne fait mieux » ne veut pas dire « impossible ».")
+    out.append("Limites : le test neutralise la tendance de l'actif, **pas** l'effet « acheter après une baisse dans un marché haussier » ; "
+               "un seul actif, une seule période ; il ne dit rien de l'avenir.")
+    return out
+
+
+def lecture_bootstrap(res) -> list[str]:
+    lo, med, hi = res.rendement
+    slo, smed, shi = res.sharpe
+    out = [f"Rendement net sur le Test : médiane {fmt.pct(med)}, intervalle à 90 % de {fmt.pct(lo)} à {fmt.pct(hi)}.",
+           f"Sharpe : médiane {fmt.nombre(smed)}, intervalle à 90 % de {fmt.nombre(slo)} à {fmt.nombre(shi)} ; "
+           f"{fmt.pct(res.p_sharpe_non_positif, 1)} des rééchantillons ont un Sharpe ≤ 0."]
+    out.append(f"Bootstrap par blocs de {res.bloc} jours ({fmt.entier(res.n_tirages)} tirages). Cet intervalle mesure l'incertitude "
+               "d'échantillonnage de cette stratégie sur cette période ; il ne couvre ni le choix des paramètres ni un changement de régime.")
+    return out
+
+
+def lecture_exposition(m_t: dict, ref_t: dict, ref_exp: dict) -> list[str]:
+    if not ref_exp:
+        return []
+    out = [f"La stratégie est investie **{fmt.pct(ref_exp['fraction'], 1)}** du temps. Un achat-conservation réduit à cette même part "
+           f"({fmt.pct(ref_exp['fraction'], 1)} de l'actif, le reste en liquidités à 0 %) ferait {fmt.pct(ref_exp['rendement'])} ; "
+           f"la stratégie fait {fmt.pct(m_t['rendement_total'])}."]
+    if _ok(ref_t["rendement_total"]):
+        sens = "inférieur" if m_t["rendement_total"] < ref_t["rendement_total"] else "supérieur"
+        out.append(f"Face à l'achat-conservation **intégral** ({fmt.pct(ref_t['rendement_total'])}), le rendement de la stratégie est {sens} : "
+                   "être investi tout le temps compte autant que le choix des dates.")
+    out.append(f"Rendement moyen par jour exposé : stratégie {fmt.pct(ref_exp['jour_expose_strategie'], 3)} net, "
+               f"actif sur ces mêmes jours {fmt.pct(ref_exp['jour_expose_actif'], 3)} brut, actif un jour quelconque "
+               f"{fmt.pct(ref_exp['jour_quelconque_actif'], 3)}.")
+    out.append("La référence à exposition égale est calculée sans coût de rééquilibrage (hypothèse favorable à la référence).")
+    return out
+
+
+def lecture_walk_forward(synth: dict, tab: pd.DataFrame) -> list[str]:
+    if not synth:
+        return []
+    o, f, b = synth["opt"], synth["fixe"], synth["bh"]
+    n = synth["n_fenetres"]
+    out = [f"**{n}** fenêtres (réglage sur {synth['train']} jours, évaluation sur {synth['test']} jours). Hors échantillon chaîné : "
+           f"réglage réoptimisé {fmt.pct(o['rendement'])} (Sharpe {fmt.nombre(o['sharpe'])}), réglage fixe {fmt.pct(f['rendement'])} "
+           f"(Sharpe {fmt.nombre(f['sharpe'])}), achat-conservation {fmt.pct(b['rendement_total'])} (Sharpe {fmt.nombre(b['sharpe'])})."]
+    out.append(f"{synth['fenetres_positives']} fenêtres sur {n} ont un rendement net positif ; "
+               f"{synth['fenetres_gagnantes_vs_bh']} sur {n} battent l'achat-conservation.")
+    mieux = "meilleur" if o["rendement"] > f["rendement"] else "moins bon"
+    out.append(f"Réoptimiser à chaque fenêtre donne un résultat {mieux} que de garder les réglages fixes ({synth['reglages_distincts']} réglages "
+               "différents choisis) : choisir sur le passé récent n'a d'intérêt que si ce choix se confirme hors échantillon.")
+    if synth["replis"]:
+        out.append(f"{synth['replis']} fenêtre(s) sans réglage éligible : les réglages fixes ont été utilisés.")
+    out.append("Limites : une fenêtre d'un an ne contient que quelques transactions (bruit élevé) ; grille de 18 combinaisons fixée à l'avance ; "
+               "les premières années servent seulement d'entraînement.")
+    return out

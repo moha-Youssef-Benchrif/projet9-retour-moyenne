@@ -26,10 +26,11 @@ Carnet : `Projet9_RetourMoyenne.ipynb` (exécutable de haut en bas). Sources : [
 | `meanrev/navigation.py` | Navigation à deux niveaux : groupes, pages, liens directs, précédent et suivant |
 | `meanrev/aide.py` | Texte de la page Aide (guide, glossaire, limites) |
 | `meanrev/ui.py` | Habillage : CSS, cartes KPI, tableaux (formats français, pastilles, barres), notes de lecture |
+| `meanrev/statistiques.py` | Significativité : entrées au hasard (Monte Carlo), bootstrap par blocs, walk-forward, exposition égale |
 | `meanrev/lecture.py` | Phrases de lecture calculées à partir des chiffres (sans Streamlit) |
 | `.streamlit/config.toml` | Thème (blanc cassé, noir d'encre, gris), barre d'outils minimale |
 | `app.py` | Interface Streamlit |
-| `tests/` | 119 tests pytest |
+| `tests/` | 157 tests pytest |
 
 ## Rapport de fin d'année (PDF)
 
@@ -37,7 +38,7 @@ Carnet : `Projet9_RetourMoyenne.ipynb` (exécutable de haut en bas). Sources : [
 
 ## Diaporama
 
-`Projet9_Presentation.pptx` (15 diapositives et 5 d'annexes de révision, notes de l'orateur). Pour préparer l'oral : `REVISION.md` (concepts, formules, exemple chiffré, 35 questions du jury avec réponses modèles, auto-test). Régénération : `cd presentation && npm install`, `node capture_app.js` (application lancée sur le port 8501), puis `PPTX_SKILL_DIR=<dossier du skill pptx> NODE_PATH=$(pwd)/node_modules node build_pptx.js` (sans `PPTX_SKILL_DIR`, le diaporama est généré mais ses couleurs de thème restent celles d'Office). Les graphiques de résultats sont natifs ; les figures « prix » et « z-score » viennent de données fictives et sont signalées comme telles.
+`Projet9_Presentation.pptx` (15 diapositives et 6 d'annexes de révision, notes de l'orateur). Pour préparer l'oral : `REVISION.md` (concepts, formules, exemple chiffré, 35 questions du jury avec réponses modèles, auto-test). Régénération : `cd presentation && npm install`, `node capture_app.js` (application lancée sur le port 8501), puis `PPTX_SKILL_DIR=<dossier du skill pptx> NODE_PATH=$(pwd)/node_modules node build_pptx.js` (sans `PPTX_SKILL_DIR`, le diaporama est généré mais ses couleurs de thème restent celles d'Office). Les graphiques de résultats sont natifs ; les figures « prix » et « z-score » viennent de données fictives et sont signalées comme telles.
 
 ## Interface : habillage
 
@@ -45,7 +46,7 @@ Thème « SaaS minimaliste » : fond blanc cassé (`#F9F9F6`), texte noir d'encr
 
 ## Interface : navigation
 
-Barre latérale (actif, mise à jour, hypothèses, période) puis une navigation à deux niveaux : cinq groupes (*Signal*, *Résultat*, *Analyse*, *Données*, *Contrôle et aide*) et treize pages : *Prix, Z-score, Positions, Capital, Drawdown, Transactions, Régimes, Réglage vs Test, Comparaison actifs, Traçabilité, Hypothèses, Contrôles, Aide et sources*. La page s'inscrit dans l'URL (`?nav_groupe=Analyse&nav_page=Régimes`) : un lien l'ouvre directement et le bouton précédent du navigateur fonctionne. Seule la page ouverte s'exécute : environ 0,76 s par interaction avec les 13 onglets de l'ancienne navigation rendus, environ 0,28 s depuis que seule la page ouverte s'exécute (mesure `AppTest` sur les données réelles). Des boutons « précédent » et « suivant » parcourent les pages dans l'ordre de lecture. Les contrôles et la suite pytest ne s'exécutent qu'au clic. Le glossaire et les limites de la page Aide sont dupliqués dans le dossier de présentation (`dossier/contenu.md`) : à garder synchronisés.
+Barre latérale (actif, mise à jour, hypothèses, période) puis une navigation à deux niveaux : cinq groupes (*Signal*, *Résultat*, *Analyse*, *Données*, *Contrôle et aide*) et quatorze pages : *Prix, Z-score, Positions, Capital, Drawdown, Transactions, Régimes, Réglage vs Test, Significativité, Comparaison actifs, Traçabilité, Hypothèses, Contrôles, Aide et sources*. La page s'inscrit dans l'URL (`?nav_groupe=Analyse&nav_page=Régimes`) : un lien l'ouvre directement et le bouton précédent du navigateur fonctionne. Seule la page ouverte s'exécute : environ 0,76 s par interaction avec les 13 onglets de l'ancienne navigation rendus, environ 0,28 s depuis que seule la page ouverte s'exécute (mesure `AppTest` sur les données réelles). Des boutons « précédent » et « suivant » parcourent les pages dans l'ordre de lecture. Les contrôles et la suite pytest ne s'exécutent qu'au clic. Le glossaire et les limites de la page Aide sont dupliqués dans le dossier de présentation (`dossier/contenu.md`) : à garder synchronisés.
 
 Ergonomie (audit de Nielsen, note moyenne 3,3 / 5) : les hypothèses sont regroupées en trois volets avec info-bulles ; un bouton rétablit les valeurs par défaut ; une erreur de téléchargement s'affiche en phrase claire avec un bouton « Réessayer » (le détail technique reste à part) ; les nombres sont au format français (« 5 516 », « 72,5 % »). Les curseurs suivent la langue du navigateur et gardent le point décimal.
 

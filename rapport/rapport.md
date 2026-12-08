@@ -230,21 +230,21 @@ L'optimisation, lorsqu'elle est utilisée, porte sur une grille de 18 combinaiso
 
 ## 4.1 L'application
 
-L'application Streamlit comporte une barre latérale (actif, mise à jour, quatorze hypothèses regroupées en trois volets, période analysée), un bandeau d'état toujours visible et une navigation à deux niveaux de treize pages ({{ref:app}}, {{ref:pages}}). Le bandeau indique le statut des données, la série, la devise, la dernière barre, l'horodatage de récupération et la dernière cotation.
+L'application Streamlit comporte une barre latérale (actif, mise à jour, quatorze hypothèses regroupées en trois volets, période analysée), un bandeau d'état toujours visible et une navigation à deux niveaux de quatorze pages ({{ref:app}}, {{ref:pages}}). Le bandeau indique le statut des données, la série, la devise, la dernière barre, l'horodatage de récupération et la dernière cotation.
 
 La navigation compte deux niveaux : cinq groupes, puis les pages de chaque groupe. La page courante est inscrite dans l'URL (`?nav_groupe=Analyse&nav_page=Régimes`) : un lien l'ouvre directement et le bouton précédent du navigateur fonctionne ; des boutons « précédent » et « suivant » parcourent les pages dans l'ordre de lecture. Seule la page ouverte exécute son contenu. Sur les données réelles de SPY, une interaction passe d'environ 0,76 s avec les treize onglets de l'ancienne navigation rendus à environ 0,28 s (mesure `AppTest`, six interactions, deux séries concordantes) ; le comportement a aussi été vérifié dans un navigateur réel (11 contrôles sur 11).
 
 {{fig:app|app_prix.png|Capture réelle de l'application (SPY, données en cache)}}
 
-{{tab:pages|Les treize pages de l'application, par groupe}}
+{{tab:pages|Les quatorze pages de l'application, par groupe}}
 
 | Groupe | Pages | Rôle |
 | --- | --- | --- |
 | Signal | Prix, Z-score, Positions | Le signal : écart du prix à sa moyenne, seuils, exposition réellement tenue |
 | Résultat | Capital, Drawdown, Transactions | Le résultat net : valeur du portefeuille, pertes depuis le sommet, détail par transaction |
-| Analyse | Régimes, Réglage vs Test, Comparaison actifs | Performance par régime, comparaison hors échantillon et optimisation, métriques par actif |
+| Analyse | Régimes, Réglage vs Test, Significativité, Comparaison actifs | Performance par régime, comparaison hors échantillon et optimisation, test face au hasard, bootstrap, walk-forward, métriques par actif |
 | Données | Traçabilité, Hypothèses | Journal des téléchargements ; hypothèses avec leur statut |
-| Contrôle et aide | Contrôles, Aide et sources | Contrôles de cohérence et tests à la demande ; guide, glossaire de 25 termes, limites, sources |
+| Contrôle et aide | Contrôles, Aide et sources | Contrôles de cohérence et tests à la demande ; guide, glossaire de 29 termes, limites, sources |
 
 ## 4.2 Régimes de marché
 
@@ -277,7 +277,7 @@ Une revue heuristique des dix principes d'utilisabilité de Nielsen, menée par 
 
 ## 5.1 Tests automatiques
 
-La suite compte 119 tests, tous passés le 2026-12-08 ({{ref:tests}}). Ils utilisent des données synthétiques ou un réseau simulé et ne contactent pas Yahoo Finance. L'interface est testée avec `AppTest`, c'est-à-dire sans navigateur automatisé.
+La suite compte 157 tests, tous passés le 2026-12-08 ({{ref:tests}}). Ils utilisent des données synthétiques ou un réseau simulé et ne contactent pas Yahoo Finance. L'interface est testée avec `AppTest`, c'est-à-dire sans navigateur automatisé.
 
 {{tab:tests|Répartition des tests automatiques}}
 
@@ -351,7 +351,7 @@ Les résultats sont cohérents avec l'idée de départ sur quatre actifs, mais t
 
 ## 6.2 Ce que les résultats ne montrent pas
 
-- **Aucune significativité statistique :** 31 à 40 transactions par actif sur le Test, et aucun test (valeur p, rééchantillonnage) n'a été mené.
+- **Significativité partielle :** 31 à 40 transactions par actif sur le Test. Un test face à un timing aléatoire (5 000 tirages) donne p ≈ 0,0002 pour SPY, 0,015 pour QQQ, 0,09 pour IWM, 0,28 pour GLD et 0,25 pour TLT ; avec cinq actifs testés, seul SPY passe un seuil corrigé de 0,01 (Bonferroni). Un seul test par actif, une seule période, et le test ne distingue pas le retour à la moyenne de l'effet « acheter après une baisse dans un marché haussier ».
 - **Aucune robustesse :** une fenêtre de 40 jours ou un seuil de 2,5 divise par plus de 2 le rendement net de SPY. Choisir ces valeurs après coup relèverait du surajustement.
 - **Aucune généralité :** la période 2020-2026 est un régime particulier, et cinq ETF américains ne représentent pas d'autres marchés.
 
@@ -375,13 +375,13 @@ La validité *interne* est protégée par le décalage unique, les tests de non-
 
 # Conclusion générale et perspectives
 
-Les quatre objectifs sont atteints sur le plan de l'outil : le projet fournit une chaîne reproductible et testée (119 tests), qui rend les hypothèses visibles et empêche les erreurs classiques du backtest. Sur le plan scientifique, il ne permet pas de conclure à l'efficacité de la stratégie : sur le Test, elle rapporte moins que l'achat-conservation sur quatre actifs sur cinq, avec des pertes maximales plus faibles, et sur trop peu de transactions pour conclure.
+Les quatre objectifs sont atteints sur le plan de l'outil : le projet fournit une chaîne reproductible et testée (157 tests), qui rend les hypothèses visibles et empêche les erreurs classiques du backtest. Sur le plan scientifique, il ne permet pas de conclure à l'efficacité de la stratégie : sur le Test, elle rapporte moins que l'achat-conservation sur quatre actifs sur cinq, avec des pertes maximales plus faibles, et sur trop peu de transactions pour conclure.
 
 Le projet a aussi montré la valeur des contrôles : un test a révélé un défaut de robustesse des contrôles eux-mêmes, et une capture réelle a révélé des horodatages tronqués, tous deux corrigés.
 
 Plusieurs prolongements sont possibles :
 
-- ajouter un test de significativité (par exemple par rééchantillonnage) et mesurer la stabilité sur plusieurs périodes ;
+- corriger rigoureusement les essais multiples et mesurer la stabilité sur d'autres actifs et d'autres périodes ;
 - modéliser le coût d'emprunt des positions courtes et le financement du levier ;
 - étendre l'univers (autres marchés, actions individuelles) avant toute généralisation ;
 - tester le rendu de l'interface de manière automatisée dans un navigateur ;
@@ -456,7 +456,7 @@ python -m streamlit run app.py       # interface ; cliquer sur « Mettre à jour
 | Livrable | Emplacement | Remarque |
 | --- | --- | --- |
 | Application et modules | `app.py`, `meanrev/` | Modules de calcul et d'affichage, régimes, contrôles, aide, introduction guidée |
-| Tests | `tests/` | 119 tests automatiques |
+| Tests | `tests/` | 157 tests automatiques |
 | Carnet exécuté | `Projet9_RetourMoyenne.ipynb` | Exécuté de bout en bout sans erreur |
 | Diaporama | `Projet9_Presentation.pptx` | 15 diapositives et 5 d'annexes (révision), avec notes de l'orateur |
 | Rapport court | `RAPPORT.md` | Résultats observés et limites |

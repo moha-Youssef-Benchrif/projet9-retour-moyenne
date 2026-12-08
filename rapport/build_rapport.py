@@ -245,7 +245,7 @@ RESUME_FR = ("Ce rapport présente un projet éducatif d'analyse historique d'un
              "cinq ETF américains cotés en USD (SPY, QQQ, IWM, GLD, TLT), sur 5 516 barres quotidiennes par actif de 2005 à 2026. "
              "L'outil développé comprend une collecte Yahoo Finance avec cache et journal de traçabilité, un moteur de calcul causal "
              "dans lequel le signal calculé à la clôture de <i>t</i> n'agit qu'en <i>t</i>+1, une séparation chronologique "
-             "Réglage/Test, une application Streamlit à navigation à deux niveaux (treize pages) avec introduction guidée, et 119 tests automatiques. "
+             "Réglage/Test, une application Streamlit à navigation à deux niveaux (quatorze pages) avec introduction guidée, et 157 tests automatiques. "
              "Sur la période Test (2020-05-06 → 2026-12-04), la stratégie rapporte moins que l'achat-conservation sur quatre actifs "
              "sur cinq, avec des pertes maximales plus faibles sur les cinq, mais sur 31 à 40 transactions seulement et avec une "
              "forte sensibilité aux hypothèses. Le travail conclut que la chaîne de calcul est reproductible et testée, mais que "

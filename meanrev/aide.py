@@ -38,6 +38,10 @@ GLOSSAIRE = [
     ("Surajustement", "Paramètres ou règles qui épousent le bruit de l'échantillon et se généralisent mal ; le risque croît avec le nombre d'essais.", None),
     ("Biais du backtest", "Écart systématique entre le backtest et la réalité : fuite temporelle, exécution optimiste, coûts sous-estimés, sélection a posteriori, données révisées.", None),
     ("Régime de marché", "Contexte durable (ici : volatilité haute/basse × tendance/range) dans lequel le comportement des prix diffère. Seuils saisis, non justifiés statistiquement.", None),
+    ("Valeur p", "Probabilité d'obtenir un résultat au moins aussi bon si l'hypothèse « dates d'entrée au hasard » était vraie. Une petite valeur dit que le hasard explique mal le résultat ; elle ne dit ni que la stratégie est rentable ni qu'elle le restera.", ""),
+    ("Bootstrap par blocs", "Reconstitution d'historiques plausibles en retirant au hasard des blocs de jours consécutifs ; l'intervalle obtenu mesure l'incertitude d'échantillonnage du rendement ou du Sharpe.", ""),
+    ("Walk-forward", "Validation répétée : choisir les réglages sur une fenêtre passée, les évaluer sur la fenêtre suivante, puis faire glisser les deux. Montre si un résultat hors échantillon est stable.", ""),
+    ("Exposition égale", "Référence d'achat-conservation réduite à la même part de temps investi que la stratégie : elle sépare le choix des dates de la quantité de marché détenue.", ""),
     ("Cache", "Copie locale des dernières données valides, relue quand le téléchargement échoue (fichiers CSV et JSON dans data/cache/).", None),
     ("Horodatage de barre", "Date du jour de bourse d'une barre quotidienne (minuit, fuseau de la bourse). Ce n'est pas une heure de cotation temps réel.", None),
 ]
@@ -48,7 +52,7 @@ LIMITES = [
     "Exécution supposée au prix de clôture du jour du signal (hypothèse optimiste) ; l'option « 2 barres » mesure la sensibilité.",
     "Non modélisés : coût d'emprunt des shorts, financement du levier, impôts, intérêts sur le cash.",
     "Le Test ne doit jamais servir à choisir les paramètres : l'interface l'affiche mais ne l'impose pas.",
-    "Peu de transactions en Test (souvent moins de 40) : aucune conclusion statistique ferme ; aucun test de significativité n'est fourni.",
+    "Peu de transactions en Test (souvent moins de 40) : aucune conclusion statistique ferme ; la page Significativité compare au hasard mais ne corrige pas les essais multiples et ne dit rien de l'avenir.",
     "Projet éducatif : ce n'est pas un conseil en investissement ; une performance passée ne garantit pas les performances futures.",
 ]
 

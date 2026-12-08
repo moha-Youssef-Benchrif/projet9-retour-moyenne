@@ -2,7 +2,7 @@
 import pandas as pd
 import streamlit as st
 
-from meanrev import aide, config, controles, data, fmt, lecture, navigation, onboarding, regimes, ui, viz
+from meanrev import aide, config, controles, data, fmt, lecture, navigation, onboarding, regimes, statistiques, ui, viz
 from meanrev.config import Params
 from meanrev.engine import backtest
 from meanrev.metrics import (GRILLE_DEFAUT, evaluer_reglage_test, metriques, optimiser_sur_reglage,
@@ -294,6 +294,17 @@ pct = fmt.pct       # formats français : « 72,5 % », « 1 234,50 », « n/d �
 num = fmt.nombre
 
 
+@st.cache_data(show_spinner=False, max_entries=16)
+def _hasard(_bt, cle, n_tirages):
+    """Entrées au hasard, mises en cache : `cle` (actif, période, hypothèses) remplace le backtest, non hachable."""
+    return statistiques.entrees_au_hasard(_bt, n_tirages)
+
+
+@st.cache_data(show_spinner=False, max_entries=16)
+def _bootstrap(_bt, cle, bloc):
+    return statistiques.bootstrap_blocs(_bt.df["ret_net"], _bt.params, bloc)
+
+
 # --------------------------------------------------------------------- synthèse hors échantillon (cartes KPI)
 def _ecart(a, b, f):
     """Écart formaté a − b, ou None si l'un des deux n'est pas calculable."""
@@ -421,6 +432,107 @@ if page == "Réglage vs Test":
             st.dataframe(res_opt, hide_index=True, width="stretch", alt="Résultats de la grille d'optimisation sur le Réglage")
             st.caption("Optimiser sur le Réglage puis regarder le Test une seule fois ; ré-optimiser après avoir vu "
                        "le Test le contaminerait.")
+
+if page == "Significativité":
+    st.caption("Question posée : le résultat du **Test** est-il distinguable de ce que donnerait du hasard ? Quatre outils, tous "
+               "reproductibles (graine fixe) et calculés **sur le Test seulement**. Aucun ne prouve qu'une stratégie « marche ».")
+    bt_test = ev["test"]
+    cle_sig = (ticker, str(periode), tuple(sorted(params.dict().items())), str(prix.index[-1].date()), len(prix))
+    t_hasard, t_incert, t_expo, t_wf = st.tabs(["Face au hasard", "Incertitude", "Exposition égale", "Walk-forward"])
+
+    with t_hasard:
+        n_tir = st.select_slider("Nombre de tirages", [500, 1000, 2000, 5000], value=1000, key="sig_tirages",
+                                 help="Plus il y a de tirages, plus la distribution est précise ; la graine est fixe (0).")
+        res_h = _hasard(bt_test, cle_sig, n_tir)
+        if res_h is None:
+            st.info("Aucune transaction sur le Test avec ces hypothèses : rien à comparer au hasard.")
+        else:
+            k = st.columns(4)
+            ui.kpi(k[0], "Rendement net réel", pct(res_h.reel_rendement), contexte="Stratégie, Test", synthese=True)
+            ui.kpi(k[1], "Médiane au hasard", pct(float(pd.Series(res_h.rendements).median())),
+                   contexte=f"{fmt.entier(res_h.n_tirages)} tirages", synthese=True)
+            ui.kpi(k[2], "Rang du réel", f"{fmt.nombre(res_h.percentile_rendement, 1)} %", contexte="Part des tirages battus",
+                   aide="Pourcentage de tirages aléatoires dont le rendement net est strictement inférieur à celui de la stratégie.",
+                   synthese=True)
+            ui.kpi(k[3], "Valeur p", fmt.nombre(res_h.p_rendement, 3), contexte="Part des tirages au moins aussi bons",
+                   aide="Probabilité, sous l'hypothèse « dates au hasard », d'obtenir un rendement au moins aussi bon. "
+                        "Plancher : 1/(tirages + 1).", synthese=True)
+            ui.graphique(viz.fig_hasard(res_h), alt="Distribution du rendement net de stratégies aux entrées aléatoires, "
+                                                   "avec la stratégie réelle et la médiane")
+            ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_hasard(res_h))
+        ui.lecture("**Lecture** — Les tirages reprennent le même nombre de transactions, les mêmes durées d'exposition, le même sens et "
+                   "les mêmes coûts que la stratégie, mais à des dates choisies au hasard (sans chevauchement). La tendance de l'actif "
+                   "profite donc autant aux tirages qu'au réel : seule la **date** d'entrée change.")
+
+    with t_incert:
+        bloc = st.slider("Longueur des blocs (jours)", 5, 60, 20, key="sig_bloc",
+                         help="Hypothèse saisie. Les blocs gardent l'autocorrélation locale des rendements ; 20 jours ≈ un mois de bourse.")
+        res_b = _bootstrap(bt_test, cle_sig, bloc)
+        if res_b is None:
+            st.info("Période de Test trop courte pour un bootstrap par blocs.")
+        else:
+            k = st.columns(2)
+            ui.kpi(k[0], "Rendement net (90 %)", pct(res_b.rendement[1]),
+                   contexte=f"De {pct(res_b.rendement[0])} à {pct(res_b.rendement[2])}", synthese=True)
+            ui.kpi(k[1], "Sharpe (90 %)", num(res_b.sharpe[1]),
+                   contexte=f"De {num(res_b.sharpe[0])} à {num(res_b.sharpe[2])}", synthese=True)
+            ui.graphique(viz.fig_bootstrap(res_b), alt="Distribution du Sharpe rééchantillonné par blocs avec intervalle à 90 pour cent")
+            ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_bootstrap(res_b))
+        ui.lecture("**Lecture** — On retire au hasard des blocs de jours du Test pour reconstituer d'autres historiques plausibles, puis on "
+                   "recalcule rendement et Sharpe : la largeur de l'intervalle dit à quel point le chiffre observé dépend de la chance de "
+                   "l'échantillon.")
+
+    with t_expo:
+        ref_exp = statistiques.reference_exposition_egale(bt_test)
+        if not ref_exp:
+            st.info("Période de Test trop courte.")
+        else:
+            tab_exp = pd.DataFrame([
+                {"Stratégie": "Stratégie (réelle)", "Temps exposé (%)": m_t["exposition_temps"] * 100, "Rendement net": m_t["rendement_total"],
+                 "Sharpe": m_t["sharpe"], "Perte maximale": m_t["max_drawdown"]},
+                {"Stratégie": "Achat-conservation à exposition égale", "Temps exposé (%)": ref_exp["fraction"] * 100,
+                 "Rendement net": ref_exp["rendement"], "Sharpe": ref_exp["sharpe"], "Perte maximale": ref_exp["max_drawdown"]},
+                {"Stratégie": "Achat-conservation intégral", "Temps exposé (%)": 100.0, "Rendement net": ref_t["rendement_total"],
+                 "Sharpe": ref_t["sharpe"], "Perte maximale": ref_t["max_drawdown"]}])
+            ui.tableau(tab_exp, alt="Comparaison de la stratégie, de l'achat-conservation à exposition égale et de l'achat-conservation intégral",
+                       formats={"Rendement net": pct, "Sharpe": num, "Perte maximale": pct},
+                       signe=["Rendement net"],
+                       colonnes={"Temps exposé (%)": st.column_config.ProgressColumn("Temps exposé", format="%.0f %%", min_value=0, max_value=100)})
+            ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_exposition(m_t, ref_t, ref_exp))
+        ui.lecture("**Lecture** — Comparer une stratégie exposée 12 % du temps à un achat-conservation exposé 100 % du temps mélange deux "
+                   "effets : le choix des dates et la quantité de marché détenue. La ligne « exposition égale » isole le premier.")
+
+    with t_wf:
+        st.write("Réglage sur 5 ans (grille de 18 combinaisons, critère Sharpe net, ≥ 10 transactions), évaluation sur l'année suivante, "
+                 "puis on avance d'un an. Calcul sur **toute la période analysée** (quelques secondes).")
+        if st.button("Lancer le walk-forward", icon=":material/play_arrow:", key="btn_wf"):
+            with st.spinner("Walk-forward en cours…"):
+                tab_wf, synth_wf = statistiques.walk_forward(prix, params)
+            st.session_state["wf"] = {"signature": cle_sig, "tab": tab_wf, "synth": synth_wf}
+        wf = st.session_state.get("wf")
+        if wf is None:
+            st.info("Non exécuté dans cette session.", icon=":material/info:")
+        elif not wf["synth"]:
+            st.warning("Période trop courte : il faut au moins 6 ans de données (5 ans de réglage et 1 an de test).")
+        else:
+            if wf["signature"] != cle_sig:
+                st.warning("Résultats **obsolètes** : l'actif, la période ou les hypothèses ont changé. Relancez le walk-forward.",
+                           icon=":material/warning:")
+            tw, sw = wf["tab"], wf["synth"]
+            ui.graphique(viz.fig_wf_barres(tw), alt="Rendement net par fenêtre de test, réglage réoptimisé, fixe et achat-conservation")
+            ui.graphique(viz.fig_wf_capital(sw, params.capital), alt="Capital chaîné hors échantillon, trois approches")
+            aff = tw.rename(columns={"fenetre": "Fenêtre (jours)", "seuil_entree": "Seuil d'entrée", "seuil_sortie": "Seuil de sortie",
+                                     "sharpe_train": "Sharpe (entraînement)", "transactions": "Transactions",
+                                     "rendement_opt": "Rendement réoptimisé", "rendement_fixe": "Rendement fixe",
+                                     "rendement_bh": "Achat-conservation", "drawdown_opt": "Perte maximale"}).drop(columns="repli")
+            ui.tableau(aff, alt="Résultats du walk-forward par fenêtre",
+                       formats={"Rendement réoptimisé": pct, "Rendement fixe": pct, "Achat-conservation": pct, "Perte maximale": pct,
+                                "Sharpe (entraînement)": num,
+                                "Seuil d'entrée": lambda x: num(x, 1), "Seuil de sortie": lambda x: num(x, 1)},
+                       signe=["Rendement réoptimisé", "Rendement fixe", "Achat-conservation"])
+            ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_walk_forward(sw, tw))
+        ui.lecture("**Lecture** — Contrairement à la coupure unique 70/30, le walk-forward répète l'exercice « choisir sur le passé, "
+                   "évaluer sur la suite » sur plusieurs périodes : il montre si un résultat hors échantillon est stable ou dû à une seule période.")
 
 if page == "Comparaison actifs":
     rows = []
