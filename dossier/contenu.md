@@ -25,13 +25,14 @@
 
 **Ce qui existe** <span class="b fait">Fait</span>
 
-- Une application Streamlit : barre latérale (actif, période, mise à jour, hypothèses) et quatorze pages réparties en cinq groupes (navigation à deux niveaux, liens directs), avec un bandeau d'état des données toujours visible.
+- Une application Streamlit : barre latérale (actif, période, mise à jour, hypothèses) et quinze pages réparties en cinq groupes (navigation à deux niveaux, liens directs), avec un bandeau d'état des données toujours visible.
 - Une collecte Yahoo Finance avec cache disque, statut explicite (`a_jour`, `cache`, `aucune`) et journal de traçabilité.
 - Un moteur causal : indicateurs glissants, signal à la clôture de *t*, exécution en *t+1* (décalage appliqué une seule fois), coûts sur le turnover, capital net, drawdown.
 - Une séparation chronologique Réglage/Test (70/30) et une optimisation limitée au Réglage.
-- Trois pages d'analyse et d'aide : *Régimes* (performance par volatilité × tendance), *Contrôles* (contrôles de cohérence et suite pytest lancés à la demande), *Aide et sources* (guide, glossaire de 29 termes, limites, sources).
+- Trois pages d'analyse et d'aide : *Régimes* (performance par volatilité × tendance), *Contrôles* (contrôles de cohérence et suite pytest lancés à la demande), *Aide et sources* (guide, glossaire de 33 termes, limites, sources).
+- Une page *Robustesse* : carte de sensibilité sur le Réglage, coût d'équilibre, exécution à l'ouverture suivante, performance par année, univers élargi à 20 ETF avec correction de Bonferroni, scénarios de coût d'emprunt.
 - Une introduction guidée en quatre étapes, qui mène à un premier résultat hors échantillon (passable à tout moment, sans donnée personnelle).
-- 119 tests pytest, tous passés le 2026-12-08 ; un carnet exécuté sans erreur.
+- 186 tests pytest, tous passés le 2026-12-08 ; un carnet exécuté sans erreur.
 
 **Résultats observés** (paramètres par défaut, long seulement, exécutés le 2026-12-05 sur des données réelles Yahoo allant jusqu'au 2026-12-04) <span class="b fait">Fait</span>
 
@@ -46,7 +47,7 @@
 
 **Écarts avec le menu envisagé.** Les dix entrées envisagées existent désormais : *Accueil* et *Données* sont réalisés par le bandeau d'état, la barre latérale et la page *Traçabilité* (pas de page dédiée) ; *Régimes*, *Contrôles* et *Aide et sources* sont des pages. Écarts restants : la coupure Réglage/Test se règle par une part et non par une date, les transactions n'ont pas de filtre, et les contrôles ne tournent qu'à la demande.
 
-**Limites principales.** Données Yahoo non officielles et ajustées rétroactivement ; exécution supposée à la clôture du signal (optimiste) ; pas de coût d'emprunt, de financement du levier ni d'impôts ; cinq ETF seulement ; significativité testée seulement face à un timing aléatoire, par bootstrap et par walk-forward (page *Significativité*), sans correction des essais multiples.
+**Limites principales.** Données Yahoo non officielles et ajustées rétroactivement ; exécution supposée à la clôture du signal (hypothèse optimiste, comparée à l'ouverture suivante dans la page *Robustesse*) ; pas de financement du levier ni d'impôts, coût d'emprunt seulement par scénarios ; cinq ETF (vingt dans la page *Robustesse*) ; significativité testée face à un timing aléatoire, par bootstrap et par walk-forward (page *Significativité*), avec une correction de Bonferroni seulement entre actifs.
 
 {{pb}}
 
@@ -57,7 +58,7 @@
 L'application a **deux zones de navigation**, lues dans le code (`app.py`) <span class="b fait">Fait</span> :
 
 1. **Barre latérale**, toujours présente : choix de l'actif, date de début du téléchargement, bouton *Mettre à jour les données*, quatorze réglages d'hypothèses, et (une fois les données chargées) le curseur *Période analysée*.
-2. **Bandeau d'état** puis **une navigation à deux niveaux : cinq groupes (*Signal*, *Résultat*, *Analyse*, *Données*, *Contrôle et aide*) et quatorze pages** (*Prix · Z-score · Positions · Capital · Drawdown · Transactions · Régimes · Réglage vs Test · Significativité · Comparaison actifs · Traçabilité · Hypothèses · Contrôles · Aide et sources*), avec fil d'Ariane, boutons précédent/suivant et liens directs (`?nav_groupe=…&nav_page=…`).
+2. **Bandeau d'état** puis **une navigation à deux niveaux : cinq groupes (*Signal*, *Résultat*, *Analyse*, *Données*, *Contrôle et aide*) et quinze pages** (*Prix · Z-score · Positions · Capital · Drawdown · Transactions · Régimes · Réglage vs Test · Significativité · Robustesse · Comparaison actifs · Traçabilité · Hypothèses · Contrôles · Aide et sources*), avec fil d'Ariane, boutons précédent/suivant et liens directs (`?nav_groupe=…&nav_page=…`).
 
 Logique de navigation : l'utilisateur choisit un actif, met à jour (ou lit le cache), règle les hypothèses dans la barre latérale, puis parcourt les groupes du signal vers le résultat (*Signal*, *Résultat*), l'analyse conditionnelle et la validation (*Analyse*), la traçabilité (*Données*) et enfin l'auto-vérification et l'aide (*Contrôle et aide*). Tout est dans un seul script ; la page courante est conservée dans l'état de session et dans l'URL, et seule la page ouverte exécute son contenu.
 
@@ -74,7 +75,7 @@ Logique de navigation : l'utilisateur choisit un actif, met à jour (ou lit le c
 | Transactions | Page *Transactions* (graphique + tableau) | Pas de filtres ; gain moyen et perte moyenne non affichés (taux de gain dans *Réglage vs Test*) |
 | Régimes | Page *Régimes* : performance par volatilité × tendance, transactions par régime à l'entrée | Seuils réglables dans la page, non dans la barre latérale ; seuils arbitraires |
 | Contrôles | Page *Contrôles* : 16 contrôles de cohérence sur la configuration courante et bouton de lancement de la suite pytest | Exécutés **à la demande** (rien n'est affiché comme vérifié avant le clic) ; pas de réglage propre |
-| Aide et sources | Page *Aide et sources* : guide des pages, glossaire filtrable (29 termes, formules), limites, contenu de `Sources.md` ; légende « Lecture » sous chaque graphique | Glossaire et limites dupliqués entre l'application et ce dossier : risque de divergence |
+| Aide et sources | Page *Aide et sources* : guide des pages, glossaire filtrable (33 termes, formules), limites, contenu de `Sources.md` ; légende « Lecture » sous chaque graphique | Glossaire et limites dupliqués entre l'application et ce dossier : risque de divergence |
 
 La page *Comparaison actifs* n'était pas prévue dans la consigne ; elle a été ajoutée pour comparer les cinq actifs en cache.
 
@@ -99,7 +100,7 @@ La page *Comparaison actifs* n'était pas prévue dans la consigne ; elle a ét�
 | Traçabilité | Auditer les téléchargements | Contenu de `data/trace.csv` | Rien | Relecture du fichier | Fichier journal |
 | Hypothèses | Séparer hypothèses et données | Tableau Paramètre / Valeur courante / Justification / Statut | Rien (les valeurs viennent de la barre latérale) | Reconstruit avec les valeurs courantes | Non |
 | Contrôles | Vérifier la cohérence de la configuration courante | 16 contrôles (données, non-anticipation, alignement, coûts, capital, Réglage/Test) avec statut OK, ÉCHEC ou non applicable ; sortie brute de pytest | Rien ; deux boutons : exécuter les contrôles, lancer pytest | **Seulement au clic** (relance des backtests ; pytest dans un sous-processus) | Dernier résultat en `st.session_state` avec la configuration testée ; signalé « obsolète » si elle change |
-| Aide et sources | Documenter l'outil | Guide des pages, glossaire de 29 termes filtrable (formules LaTeX), limites, contenu de `Sources.md` | Filtre du glossaire | Filtre uniquement | Non |
+| Aide et sources | Documenter l'outil | Guide des pages, glossaire de 33 termes filtrable (formules LaTeX), limites, contenu de `Sources.md` | Filtre du glossaire | Filtre uniquement | Non |
 
 {{/long}}
 
@@ -109,7 +110,7 @@ La page *Comparaison actifs* n'était pas prévue dans la consigne ; elle a ét�
 
 **Introduction guidée** <span class="b fait">Fait</span> : un bandeau en quatre étapes (actif, données, premier résultat, essai d'un réglage) mène l'utilisateur à lire un résultat hors échantillon et à comprendre pourquoi s'en méfier. Elle ne collecte aucune donnée personnelle, se passe à tout moment et se rejoue depuis la page « Aide et sources ». Les chiffres affichés sont calculés sur les données chargées ; sans données, aucun résultat n'est montré.
 
-**Navigation à deux niveaux** <span class="b fait">Fait</span> : cinq groupes et quatorze pages, liens directs, boutons précédent/suivant ; seule la page ouverte s'exécute. Mesure `AppTest` sur les données réelles de SPY : environ 0,76 s par interaction avec les 13 onglets de l'ancienne navigation rendus, environ 0,28 s depuis que seule la page ouverte s'exécute (la page *Comparaison actifs*, qui calcule les cinq actifs, reste plus lente quand on l'ouvre). Comportement vérifié dans un navigateur réel (11 contrôles sur 11 : clic, URL, rechargement, bouton précédent, URL invalides, précédent/suivant, largeur de 700 px). Limites : la mesure vient d'`AppTest` et non d'un navigateur ; à 700 px de large, deux horodatages du bandeau sont tronqués.
+**Navigation à deux niveaux** <span class="b fait">Fait</span> : cinq groupes et quinze pages, liens directs, boutons précédent/suivant ; seule la page ouverte s'exécute. Mesure `AppTest` sur les données réelles de SPY : environ 0,76 s par interaction avec les 13 onglets de l'ancienne navigation rendus, environ 0,28 s depuis que seule la page ouverte s'exécute (la page *Comparaison actifs*, qui calcule les cinq actifs, reste plus lente quand on l'ouvre). Comportement vérifié dans un navigateur réel (11 contrôles sur 11 : clic, URL, rechargement, bouton précédent, URL invalides, précédent/suivant, largeur de 700 px). Limites : la mesure vient d'`AppTest` et non d'un navigateur ; à 700 px de large, deux horodatages du bandeau sont tronqués.
 
 {{pb}}
 
@@ -326,6 +327,10 @@ Les formules sont celles du code (`meanrev/engine.py` et `meanrev/metrics.py`) s
 | Bootstrap par blocs | Reconstitution d'historiques plausibles en retirant au hasard des blocs de jours consécutifs ; l'intervalle obtenu mesure l'incertitude d'échantillonnage du rendement ou du Sharpe. | Blocs de 20 jours (hypothèse saisie) |
 | Walk-forward | Validation répétée : choisir les réglages sur une fenêtre passée, les évaluer sur la fenêtre suivante, puis faire glisser les deux. Montre si un résultat hors échantillon est stable. | Réglage 1 260 jours, test 252 jours |
 | Exposition égale | Référence d'achat-conservation réduite à la même part de temps investi que la stratégie : elle sépare le choix des dates de la quantité de marché détenue. | w × rendement de l'actif |
+| Carte de sensibilité | Tableau coloré du Sharpe sur le Réglage pour plusieurs fenêtres et seuils d'entrée. Un plateau est rassurant ; une case isolée parmi des voisines faibles est suspecte. | 30 combinaisons, Réglage seulement |
+| Coût d'équilibre | Coût de transaction (points de base par unité échangée) pour lequel le rendement net s'annule ou rejoint une référence. Marge de sécurité observée, pas prévision. | Bissection sur le rendement net |
+| Exécution à l'ouverture | Variante où le signal de la clôture *t* est exécuté au prix d'ouverture de *t+1* ; la position tenue subit l'écart de nuit. | (1 + e·nuit) × (1 + e·jour) − 1 |
+| Correction de Bonferroni | Quand on teste *m* actifs, on exige une valeur p inférieure à 5 % / *m*. Prudente : suppose des tests indépendants. | 0,05 / 20 = 0,0025 |
 | Cache | Copie locale des dernières données valides, relue quand le téléchargement échoue. Ici : fichiers CSV et JSON dans `data/cache/`. | Statut `cache` affiché |
 | Horodatage de barre | Date du jour de bourse d'une barre quotidienne (minuit, fuseau de la bourse). Ce n'est **pas** une heure de cotation en temps réel. | Heure de cotation fournie séparément par Yahoo, sinon « non disponible » |
 
@@ -337,7 +342,7 @@ Les formules sont celles du code (`meanrev/engine.py` et `meanrev/metrics.py`) s
 
 **Limites des données Yahoo** : données non officielles ; l'historique ajusté peut être recalculé à chaque dividende ou split ; la dernière barre peut être provisoire en séance ; pas d'heure de cotation dans les barres quotidiennes ; disponibilité non garantie. Ces points influencent la série `Adj Close`, donc les signaux et les rendements de toutes les vues. Seul le premier fait (usage prévu de `yfinance`) est confirmé par une source citée ; les autres relèvent de la connaissance générale (voir Sources).
 
-**Limites de la méthode** : exécution supposée à la clôture du signal (optimiste) ; pas de coût d'emprunt des shorts, de financement du levier, d'impôts ni d'intérêts sur le cash ; taux sans risque fixe ; cinq ETF américains seulement ; significativité limitée au test face au hasard, au bootstrap par blocs et au walk-forward de la page *Significativité* (un test par actif, sans correction des essais multiples) ; nombre de transactions du Test faible (31 à 40) ; le régime 2020–2026 est particulier.
+**Limites de la méthode** : exécution supposée à la clôture du signal (hypothèse optimiste, comparée à l'ouverture suivante : effet de −23 à +15 points selon l'actif) ; pas de financement du levier, d'impôts ni d'intérêts sur le cash, coût d'emprunt des shorts seulement par scénarios ; taux sans risque fixe ; ETF américains seulement (cinq, puis vingt dans la page *Robustesse*, corrélés) ; significativité limitée au test face au hasard, au bootstrap par blocs et au walk-forward de la page *Significativité* (un test par actif ; Bonferroni seulement entre actifs, page *Robustesse*) ; nombre de transactions du Test faible (31 à 40) ; le régime 2020–2026 est particulier.
 
 **Limites de l'outil** : pas de filtres sur les transactions ; seuils de régimes arbitraires ; Test visible pendant le réglage (discipline non imposée) ; les contrôles ne tournent qu'à la demande et ne couvrent que la configuration courante (ils ne prouvent pas l'absence de toute erreur) ; glossaire et sources dupliqués entre l'application et le dossier ; recalcul complet à chaque interaction, non chronométré ; rendu de l'interface vérifié par `AppTest` seulement, **pas dans un navigateur réel**.
 

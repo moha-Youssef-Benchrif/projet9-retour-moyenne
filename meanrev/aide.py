@@ -42,6 +42,10 @@ GLOSSAIRE = [
     ("Bootstrap par blocs", "Reconstitution d'historiques plausibles en retirant au hasard des blocs de jours consécutifs ; l'intervalle obtenu mesure l'incertitude d'échantillonnage du rendement ou du Sharpe.", ""),
     ("Walk-forward", "Validation répétée : choisir les réglages sur une fenêtre passée, les évaluer sur la fenêtre suivante, puis faire glisser les deux. Montre si un résultat hors échantillon est stable.", ""),
     ("Exposition égale", "Référence d'achat-conservation réduite à la même part de temps investi que la stratégie : elle sépare le choix des dates de la quantité de marché détenue.", ""),
+    ("Carte de sensibilité", "Tableau coloré du Sharpe sur le Réglage pour plusieurs fenêtres et seuils d'entrée. Une zone étendue de valeurs voisines est rassurante ; une case isolée parmi des voisines faibles est suspecte.", ""),
+    ("Coût d'équilibre", "Coût de transaction (points de base par unité échangée) pour lequel le rendement net de la stratégie s'annule ou rejoint une référence. C'est une marge de sécurité observée sur le passé, pas une prévision.", ""),
+    ("Exécution à l'ouverture", "Variante où le signal de la clôture t est exécuté au prix d'ouverture de t+1 au lieu du prix de clôture de t : la nuit est gagnée par la position encore tenue la veille, le jour par la position de la barre.", ""),
+    ("Correction de Bonferroni", "Quand on teste m actifs, on exige une valeur p inférieure à 5 % / m pour compenser les essais multiples. Prudente : elle suppose des tests indépendants, ce que des actifs corrélés ne sont pas.", ""),
     ("Cache", "Copie locale des dernières données valides, relue quand le téléchargement échoue (fichiers CSV et JSON dans data/cache/).", None),
     ("Horodatage de barre", "Date du jour de bourse d'une barre quotidienne (minuit, fuseau de la bourse). Ce n'est pas une heure de cotation temps réel.", None),
 ]
@@ -49,8 +53,8 @@ GLOSSAIRE = [
 LIMITES = [
     "Données Yahoo Finance non officielles : retards, interruptions ou changements de format possibles ; l'historique ajusté peut être recalculé à chaque dividende ou split ; la dernière barre peut être provisoire en séance.",
     "Barres quotidiennes sans heure de cotation : l'heure de dernière cotation n'est affichée que si Yahoo la fournit.",
-    "Exécution supposée au prix de clôture du jour du signal (hypothèse optimiste) ; l'option « 2 barres » mesure la sensibilité.",
-    "Non modélisés : coût d'emprunt des shorts, financement du levier, impôts, intérêts sur le cash.",
+    "Exécution supposée au prix de clôture du jour du signal (hypothèse optimiste) ; l'option « 2 barres » et la page Robustesse (ouverture de la barre suivante) mesurent la sensibilité.",
+    "Non modélisés : financement du levier, impôts, intérêts sur le cash ; le coût d'emprunt des shorts n'est exploré que par scénarios (page Robustesse), sans taux mesuré.",
     "Le Test ne doit jamais servir à choisir les paramètres : l'interface l'affiche mais ne l'impose pas.",
     "Peu de transactions en Test (souvent moins de 40) : aucune conclusion statistique ferme ; la page Significativité compare au hasard mais ne corrige pas les essais multiples et ne dit rien de l'avenir.",
     "Projet éducatif : ce n'est pas un conseil en investissement ; une performance passée ne garantit pas les performances futures.",

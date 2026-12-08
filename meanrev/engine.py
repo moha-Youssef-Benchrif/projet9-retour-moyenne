@@ -14,6 +14,12 @@ Conventions (toutes documentées, aucune implicite) :
 * Coûts : turnover_t = |exposition_t - exposition_{t-1}| ; coût_t = turnover_t * (frais+slippage)/1e4,
   débité sur le rendement de la barre où la nouvelle exposition est effective.
   Entrée = 1 unité, sortie = 1 unité, retournement direct = 2 unités (mais interdit ici).
+* Exécution à l'OUVERTURE (variante, `Params.execution == "ouverture"`) : le signal de la clôture t est exécuté à l'ouverture de t+1 et
+  non plus à la clôture de t. Pour la barre k, avec e_k l'exposition effective (même décalage de 1) :
+      rendement_k = (1 + e_{k-1} * (O_k/C_{k-1} - 1)) * (1 + e_k * (C_k/O_k - 1)) - 1
+  La partie « nuit » (clôture → ouverture) est gagnée par la position encore tenue la veille ; la partie « jour » (ouverture → clôture)
+  par la position effective de la barre. Les coûts de turnover sont inchangés. Les stops restent évalués sur les clôtures.
+* Coût d'emprunt (`Params.cout_emprunt_pct`) : débité chaque barre sur la part SHORT de l'exposition, au taux annuel / 252.
 """
 from __future__ import annotations
 
@@ -109,14 +115,17 @@ class Backtest:
     avertissements: list = field(default_factory=list)
 
 
-def backtest(prix: pd.Series, p: Params, debut=None, fin=None) -> Backtest:
+def backtest(prix: pd.Series, p: Params, debut=None, fin=None, ouverture: pd.Series | None = None) -> Backtest:
     """Backtest causal sur [debut, fin].
 
     Les observations AVANT `debut` initialisent seulement les fenêtres glissantes : aucune position
     n'y est ouverte et leurs rendements ne sont pas comptés. Couper les données à `fin` ne change pas
     le passé (tout est causal), ce qui permet d'optimiser sur le Réglage sans voir le Test.
+    `ouverture` : prix d'ouverture ajustés (même échelle que `prix`), obligatoires si `p.execution == "ouverture"`.
     """
     p.valider()
+    if p.execution == "ouverture" and ouverture is None:
+        raise ValueError("L'exécution à l'ouverture exige la série des prix d'ouverture.")
     prix = prix.sort_index()
     prix = prix[~prix.index.duplicated(keep="last")].dropna()
     prix = prix[prix > 0]
@@ -134,22 +143,36 @@ def backtest(prix: pd.Series, p: Params, debut=None, fin=None) -> Backtest:
     expo = appliquer_decalage(etat, p.decalage) * p.levier
 
     ret_actif = prix.pct_change().fillna(0.0)
-    brut = expo * ret_actif
+    open_s = None
+    if p.execution == "ouverture":
+        open_s = pd.to_numeric(ouverture, errors="coerce").reindex(prix.index)
+        open_s = open_s.where(open_s > 0)
+        manquantes = int(open_s.isna().sum())
+        if manquantes:   # pas de prix inventé : sans ouverture, on suppose ouverture = clôture de la veille (aucun écart de nuit)
+            avert.append(f"{manquantes} barre(s) sans prix d'ouverture : ouverture supposée égale à la clôture de la veille.")
+            open_s = open_s.fillna(prix.shift(1)).fillna(prix)
+        nuit = (open_s / prix.shift(1) - 1.0).fillna(0.0)
+        jour = prix / open_s - 1.0
+        brut = (1.0 + expo.shift(1).fillna(0.0) * nuit) * (1.0 + expo * jour) - 1.0
+    else:
+        brut = expo * ret_actif
     turnover = expo.diff().abs()
     turnover.iloc[0] = abs(expo.iloc[0])
     cout = turnover * (p.frais_bps + p.slippage_bps) / 1e4
-    net = (brut - cout).clip(lower=-1.0)  # une perte > 100 % est plafonnée (ruine)
+    emprunt = (-expo).clip(lower=0.0) * (p.cout_emprunt_pct / 100.0) / config.PERIODES_ANNEE
+    net = (brut - cout - emprunt).clip(lower=-1.0)  # une perte > 100 % est plafonnée (ruine)
 
     df = ind.copy()
     df["etat"], df["exposition"] = etat, expo
     df["ret_actif"], df["ret_brut"], df["turnover"], df["cout"], df["ret_net"] = ret_actif, brut, turnover, cout, net
+    df["cout_emprunt"] = emprunt
     df = df.iloc[i0:].copy()  # seule la période évaluée est comptée
     df["capital"] = p.capital * (1.0 + df["ret_net"]).cumprod()
     df["capital_brut"] = p.capital * (1.0 + df["ret_brut"]).cumprod()
     df["drawdown"] = drawdown(df["capital"])
     df.attrs["debut_evalue"] = df.index[0]
 
-    tr = _extraire_transactions(df, prix, raison, p, i0)
+    tr = _extraire_transactions(df, prix, raison, p, i0, open_s)
     if tr.empty:
         avert.append("Aucune transaction sur la période : les métriques de transaction sont indisponibles.")
     return Backtest(df, tr, p, avert)
@@ -157,7 +180,7 @@ def backtest(prix: pd.Series, p: Params, debut=None, fin=None) -> Backtest:
 
 def _df_vide() -> pd.DataFrame:
     cols = ["prix", "moyenne", "sigma", "z", "bande_haute", "bande_basse", "etat", "exposition", "ret_actif",
-            "ret_brut", "turnover", "cout", "ret_net", "capital", "capital_brut", "drawdown"]
+            "ret_brut", "turnover", "cout", "ret_net", "cout_emprunt", "capital", "capital_brut", "drawdown"]
     return pd.DataFrame(columns=cols, index=pd.DatetimeIndex([], name="Date"), dtype=float)
 
 
@@ -166,13 +189,14 @@ def _trades_vides() -> pd.DataFrame:
                                  "rendement_brut", "rendement_net", "resultat_net", "raison_sortie", "statut"])
 
 
-def _extraire_transactions(df: pd.DataFrame, prix: pd.Series, raison, p: Params, i0: int) -> pd.DataFrame:
+def _extraire_transactions(df: pd.DataFrame, prix: pd.Series, raison, p: Params, i0: int, open_s: pd.Series | None = None) -> pd.DataFrame:
     """Une transaction = suite de barres d'exposition de même signe.
 
     Date d'entrée = première barre exposée ; date de sortie = première barre à nouveau flat (barre où
     le coût de sortie est débité). Prix d'entrée/sortie = prix de référence d'exécution : clôture de la
     barre précédant la première / la dernière barre exposée (clôture du signal pour décalage = 1).
     Résultat net en devise = capital avant entrée × rendement net composé (coûts inclus).
+    Exécution à l'ouverture : prix d'entrée = ouverture de la première barre exposée, prix de sortie = ouverture de la barre de sortie.
     """
     expo = np.sign(df["exposition"].to_numpy())
     net, brut = df["ret_net"].to_numpy(), df["ret_brut"].to_numpy()
@@ -197,8 +221,8 @@ def _extraire_transactions(df: pd.DataFrame, prix: pd.Series, raison, p: Params,
         lignes.append({
             "sens": "long" if sens > 0 else "short",
             "date_entree": idx[a], "date_sortie": pd.NaT if ouverte else idx[e],
-            "prix_entree": float(prix.iloc[pos(a) - 1]) if pos(a) > 0 else np.nan,
-            "prix_sortie": np.nan if ouverte else float(prix.iloc[pos(b)]),
+            "prix_entree": (float(open_s.iloc[pos(a)]) if open_s is not None else float(prix.iloc[pos(a) - 1]) if pos(a) > 0 else np.nan),
+            "prix_sortie": np.nan if ouverte else float(open_s.iloc[pos(e)]) if open_s is not None else float(prix.iloc[pos(b)]),
             "jours": int(b - a + 1), "rendement_brut": g_brut, "rendement_net": g_net,
             "resultat_net": float(cap_av * g_net),
             "raison_sortie": "position ouverte" if ouverte else str(raison[pos(e) - p.decalage]),

@@ -192,6 +192,87 @@ def mettre_a_jour(ticker: str, debut: str = config.DEBUT_DEFAUT, fin: Optional[s
     return Resultat(ticker, AUCUNE, None, erreur, {}, erreur_clair=clair)
 
 
+# ----------------------------------------------------------------------------------------
+# Prix d'ouverture (phase 2 : exécution à l'ouverture de la barre suivante)
+# ----------------------------------------------------------------------------------------
+def _chemins_ouverture(ticker: str):
+    config.CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    return config.CACHE_DIR / f"{ticker}_open.csv", config.CACHE_DIR / f"{ticker}_open.json"
+
+
+def lire_ouvertures(ticker: str) -> tuple[Optional[pd.Series], dict]:
+    """Ouvertures ajustées en cache (None si absentes). Mêmes dates et même échelle que la série `Adj Close` du cache."""
+    p_csv, p_json = _chemins_ouverture(ticker)
+    if not p_csv.exists():
+        return None, {}
+    s = pd.read_csv(p_csv, index_col=0, parse_dates=True).iloc[:, 0]
+    s.name = "Open_aj"
+    meta = json.loads(p_json.read_text(encoding="utf-8")) if p_json.exists() else {}
+    return s, meta
+
+
+def construire_ouvertures(brut: pd.DataFrame, prix: pd.Series) -> tuple[pd.Series, dict]:
+    """Ouverture ajustée = `Adj Close` du cache × (Open / Close du MÊME jour, données brutes Yahoo).
+
+    Le rapport Open/Close d'un même jour ne dépend pas des ajustements ultérieurs (dividendes, splits) : on l'applique au prix ajusté déjà
+    en cache, qui reste ainsi la seule référence d'échelle. Les jours sans Open ou Close valides (NaN, ≤ 0) sont ABSENTS du résultat
+    (jamais inventés) ; ils sont comptés dans le rapport, ainsi que les rapports extrêmes (> 20 % d'écart intrajournalier), signalés non supprimés.
+    """
+    rap = {"jours_cache": int(len(prix)), "jours_ouverture": 0, "jours_sans_ouverture": 0, "rapports_extremes": 0}
+    if brut is None or brut.empty or not {"Open", "Close"} <= set(brut.columns):
+        rap["jours_sans_ouverture"] = rap["jours_cache"]
+        return pd.Series(dtype=float, name="Open_aj"), rap
+    idx = pd.to_datetime(brut.index)
+    if getattr(idx, "tz", None) is not None:
+        idx = idx.tz_localize(None)
+    o = pd.to_numeric(pd.Series(brut["Open"].to_numpy(), index=idx.normalize()), errors="coerce")
+    c = pd.to_numeric(pd.Series(brut["Close"].to_numpy(), index=idx.normalize()), errors="coerce")
+    o, c = o[~o.index.duplicated(keep="last")], c[~c.index.duplicated(keep="last")]
+    ratio = (o / c).reindex(prix.index)
+    valide = np.isfinite(ratio) & (ratio > 0) & np.isfinite(o.reindex(prix.index)) & (o.reindex(prix.index) > 0)
+    rap["rapports_extremes"] = int(((ratio[valide] - 1).abs() > 0.20).sum())
+    res = (prix * ratio)[valide].astype(float)
+    res.name, res.index.name = "Open_aj", "Date"
+    rap["jours_ouverture"] = int(len(res))
+    rap["jours_sans_ouverture"] = int(len(prix) - len(res))
+    return res, rap
+
+
+def collecter_ouvertures(ticker: str, debut: str = config.DEBUT_DEFAUT, fin: Optional[str] = None,
+                         fetch_fn: Callable = telecharger_yahoo) -> dict:
+    """Télécharge les barres brutes et enregistre les ouvertures ajustées, SANS toucher au cache des prix.
+
+    Le cache des prix (`Adj Close`) doit exister : il fixe les dates et l'échelle. Renvoie un dictionnaire de statut (jamais d'exception).
+    Une ligne est ajoutée au journal de traçabilité (actif « TICKER (ouvertures) »).
+    """
+    maintenant = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    prix, meta_prix = lire_cache(ticker)
+    if prix is None or prix.empty:
+        return {"statut": AUCUNE, "erreur": "Le cache des prix de cet actif est absent : téléchargez d'abord les prix.", "rapport": {}}
+    try:
+        brut, _ = fetch_fn(ticker, debut, fin)
+        ouv, rap = construire_ouvertures(brut, prix)
+        if ouv.empty:
+            raise ValueError("Yahoo Finance a renvoyé 0 ligne d'ouverture exploitable")
+        p_csv, p_json = _chemins_ouverture(ticker)
+        tmp = p_csv.with_suffix(".tmp")
+        ouv.to_csv(tmp, header=True)
+        tmp.replace(p_csv)
+        meta = {"recuperation_utc": maintenant, "derniere_barre": str(ouv.index[-1].date()), "rapport": rap,
+                "methode": "Adj Close du cache × (Open / Close du même jour, données brutes Yahoo)"}
+        p_json.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+        ecrire_trace({"actif": f"{ticker} (ouvertures)", "debut": debut, "fin": fin, "frequence": config.FREQUENCE,
+                      "nb_lignes": len(ouv), "derniere_barre": meta["derniere_barre"], "devise": meta_prix.get("devise"),
+                      "tentative_utc": maintenant, "recuperation_donnees_utc": maintenant, "statut": A_JOUR, "erreur": None})
+        return {"statut": A_JOUR, "erreur": None, "rapport": rap}
+    except Exception as e:  # noqa: BLE001 - visible, pas fatal ; le cache des ouvertures éventuel n'est pas touché
+        erreur = f"{type(e).__name__}: {e}"
+        ecrire_trace({"actif": f"{ticker} (ouvertures)", "debut": debut, "fin": fin, "frequence": config.FREQUENCE, "nb_lignes": 0,
+                      "derniere_barre": None, "devise": meta_prix.get("devise"), "tentative_utc": maintenant,
+                      "recuperation_donnees_utc": None, "statut": AUCUNE, "erreur": erreur})
+        return {"statut": AUCUNE, "erreur": expliquer_erreur(e), "erreur_brute": erreur, "rapport": {}}
+
+
 def _trace(ticker, meta, n, statut, erreur, maintenant) -> dict:
     return {"actif": ticker, "debut": meta.get("debut"), "fin": meta.get("fin"),
             "frequence": config.FREQUENCE, "nb_lignes": n, "derniere_barre": meta.get("derniere_barre"),

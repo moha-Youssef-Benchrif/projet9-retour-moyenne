@@ -233,3 +233,129 @@ def lecture_walk_forward(synth: dict, tab: pd.DataFrame) -> list[str]:
     out.append("Limites : une fenêtre d'un an ne contient que quelques transactions (bruit élevé) ; grille de 18 combinaisons fixée à l'avance ; "
                "les premières années servent seulement d'entraînement.")
     return out
+
+
+# ---------------------------------------------------------------------------------------------------- robustesse (phase 2)
+SEUIL_PIC = 0.25   # écart de Sharpe entre la meilleure cellule et la moyenne de ses voisines au-delà duquel on parle de « pic » (choix arbitraire)
+
+
+def lecture_sensibilite(stab: dict, p) -> list[str]:
+    """Stabilité de la carte fenêtre × seuil, calculée sur le Réglage : plateau ou pic isolé, sans choisir de paramètres."""
+    if not stab or not stab.get("n_fiables"):
+        return ["Aucune cellule de la grille n'a assez de transactions : la carte ne dit rien de fiable."]
+    out = [f"**{stab['n_fiables']}** cellules sur {stab['n_cellules']} ont au moins 10 transactions. Leur Sharpe va de {fmt.nombre(stab['minimum'])} à "
+           f"{fmt.nombre(stab['maximum'])} (médiane {fmt.nombre(stab['mediane'])}) ; **{fmt.pct(stab['part_positive'], 0)}** sont positives."]
+    b = stab.get("base")
+    if b and b["fiable"]:
+        out.append(f"Le réglage courant (fenêtre {b['fenetre']}, seuil {fmt.nombre(b['seuil_entree'], 1)}) a un Sharpe de {fmt.nombre(b['sharpe'])} "
+                   f"et se classe **{b['rang']}ᵉ sur {stab['n_fiables']}** sur le Réglage.")
+    elif b:
+        out.append(f"Le réglage courant (fenêtre {b['fenetre']}, seuil {fmt.nombre(b['seuil_entree'], 1)}) compte {b['transactions']} transaction(s) : "
+                   "trop peu pour être classé.")
+    m = stab["meilleure"]
+    ecart = stab.get("ecart_pic_voisins")
+    if _ok(ecart):
+        forme = (f"se détache de ses voisines (écart moyen {fmt.ecart(ecart)} de Sharpe, au-delà de {fmt.nombre(SEUIL_PIC)}) : "
+                 "un pic isolé est un signe de réglage dû au hasard" if ecart > SEUIL_PIC
+                 else f"reste proche de ses voisines (écart moyen {fmt.ecart(ecart)}) : la zone est plutôt un plateau")
+        out.append(f"La meilleure cellule (fenêtre {m['fenetre']}, seuil {fmt.nombre(m['seuil_entree'], 1)}, Sharpe {fmt.nombre(m['sharpe'])}) {forme}.")
+    else:
+        out.append(f"La meilleure cellule (fenêtre {m['fenetre']}, seuil {fmt.nombre(m['seuil_entree'], 1)}) n'a pas de voisine fiable à comparer.")
+    if stab["maximum"] < 0.5:
+        out.append("Même la meilleure cellule garde un Sharpe faible (< 0,5) : aucune zone de la grille ne montre un avantage net sur le Réglage.")
+    out.append("Limites : carte calculée sur le **Réglage seulement** ; elle sert à juger la stabilité, pas à choisir un réglage. Choisir la meilleure cellule "
+               f"puis lire le Test serait un essai parmi {stab['n_cellules']} : le Test ne serait plus hors échantillon.")
+    return out
+
+
+def lecture_cout(eq_zero: dict, eq_bh: dict, cout_courant: float, turnover: float, rendement_courant: float) -> list[str]:
+    """Distance de sécurité sur les coûts : à partir de quel coût le rendement net s'annule-t-il, ou passe-t-il sous l'achat-conservation ?"""
+    out = [f"Hypothèse courante : **{fmt.nombre(cout_courant, 1)} bps** par unité échangée (soit {fmt.nombre(2 * cout_courant, 1)} bps par aller-retour). "
+           f"La stratégie échange environ {fmt.nombre(turnover, 1)} unités d'exposition par an."]
+    if eq_zero.get("etat") == "ok":
+        mult = eq_zero["bps"] / cout_courant if cout_courant > 0 else math.inf
+        suite = f", soit {fmt.nombre(mult, 1)} fois l'hypothèse courante" if math.isfinite(mult) else ""
+        out.append(f"Le rendement net s'annule vers **{fmt.nombre(eq_zero['bps'], 0)} bps** par unité échangée{suite}.")
+    elif eq_zero.get("etat") == "jamais":
+        out.append("Même **sans aucun coût**, le rendement brut de la stratégie n'est pas positif sur cette période : les coûts ne sont pas la cause du résultat.")
+    elif eq_zero.get("etat") == "au_dela":
+        out.append(f"Le rendement net reste positif même à {fmt.nombre(eq_zero['bps'], 0)} bps par unité échangée.")
+    if eq_bh.get("etat") == "ok":
+        out.append(f"Il passe sous le rendement de l'achat-conservation à **{fmt.nombre(eq_bh['bps'], 0)} bps**.")
+    elif eq_bh.get("etat") == "jamais":
+        out.append("Même à coût nul, le rendement reste inférieur à celui de l'achat-conservation : aucun niveau de coût n'explique cet écart.")
+    elif eq_bh.get("etat") == "au_dela":
+        out.append(f"Le rendement reste supérieur à l'achat-conservation même à {fmt.nombre(eq_bh['bps'], 0)} bps.")
+    out.append("Limites : coût linéaire et constant (pas d'écart achat-vendre variable, pas d'impact de marché), appliqué au Test ; un coût d'équilibre "
+               "est une marge de sécurité observée sur le passé, pas une prévision.")
+    return out
+
+
+def lecture_executions(tab: pd.DataFrame) -> list[str]:
+    """Compare les conventions d'exécution (écarts en points de rendement net)."""
+    if tab.empty:
+        return []
+    def val(nom, periode):
+        r = tab[(tab["Exécution"].str.startswith(nom)) & (tab["Période"] == periode)]
+        return float(r["Rendement net"].iloc[0]) if len(r) else math.nan
+    out = []
+    base_t, base_r = val("Clôture du jour", "Test"), val("Clôture du jour", "Réglage")
+    for nom, titre in (("Ouverture", "l'ouverture de la barre suivante"), ("Clôture de la barre", "la clôture de la barre suivante (2 barres)")):
+        t, r = val(nom, "Test"), val(nom, "Réglage")
+        if not _ok(t):
+            continue
+        out.append(f"Exécuter à {titre} donne **{fmt.pct(t)}** sur le Test ({fmt.points(t - base_t)} par rapport à la base {fmt.pct(base_t)}) "
+                   f"et {fmt.pct(r)} sur le Réglage ({fmt.points(r - base_r)} par rapport à {fmt.pct(base_r)}).")
+    if not any(tab["Exécution"].str.startswith("Ouverture")):
+        out.append("Les prix d'ouverture ne sont pas en cache : la variante « ouverture » n'est pas calculée (bouton de collecte ci-dessus).")
+    out.append("Limites : l'ouverture est un prix d'ouverture de marché, pas un prix d'exécution garanti ; les stops restent évalués sur les clôtures ; "
+               "la différence entre exécutions est mesurée sur UNE série et UNE période.")
+    return out
+
+
+def lecture_annees(tab: pd.DataFrame) -> list[str]:
+    """Résumé année par année : régularité du résultat, années négatives, années de crise du plan."""
+    if tab.empty:
+        return []
+    n = len(tab)
+    pos = int((tab["Stratégie"] > 0).sum())
+    bat = int((tab["Stratégie"] > tab["Achat-conservation"]).sum())
+    out = [f"La stratégie est positive **{pos} années sur {n}** et fait mieux que l'achat-conservation **{bat} années sur {n}**."]
+    neg = tab[tab["Stratégie"] <= 0]
+    if len(neg):
+        out.append("Années négatives : " + ", ".join(f"{int(r.Année)} ({fmt.pct(r.Stratégie)})" for r in neg.itertuples()) + ".")
+    for an in (2008, 2020, 2022):
+        r = tab[tab["Année"] == an]
+        if len(r):
+            r = r.iloc[0]
+            out.append(f"**{an}** : stratégie {fmt.pct(r['Stratégie'])}, achat-conservation {fmt.pct(r['Achat-conservation'])}, "
+                       f"exposée {fmt.pct(r['Temps exposé'], 0)} du temps, {int(r['Transactions'])} transaction(s).")
+    out.append("Une année où l'actif baisse et où la stratégie perd moins s'explique en partie par un faible temps exposé : ce n'est pas, à elle seule, "
+               "la preuve d'une protection. Les années de crise sont peu nombreuses : trois années ne permettent pas de conclure sur le comportement en crise.")
+    return out
+
+
+def lecture_panorama(synth: dict) -> list[str]:
+    """Univers élargi : combien d'actifs franchissent le seuil, combien le feraient par hasard, correction des essais multiples."""
+    if not synth:
+        return []
+    n, k = synth["n_testes"], synth["n_p_05"]
+    out = [f"Sur **{synth['n_actifs']}** actifs, la stratégie a un rendement net positif sur le Test pour {synth['n_positifs']} d'entre eux, et bat "
+           f"l'achat-conservation pour **{synth['n_gagne_bh']}**."]
+    out.append(f"**{k}** actifs sur {n} ont une valeur p sous 5 % ; si la stratégie n'apportait rien, on en attendrait environ {fmt.nombre(synth['attendu_hasard'], 1)}. "
+               f"Avec la correction de Bonferroni (seuil {fmt.nombre(synth['seuil_bonferroni'], 4)}), **{synth['n_bonferroni']}** restent distinguables du hasard"
+               + (f" : {', '.join(synth['actifs_bonferroni'])}." if synth["actifs_bonferroni"] else "."))
+    out.append(f"Valeurs p calculées avec {fmt.entier(synth['n_tirages'])} tirages : plancher 1/({fmt.entier(synth['n_tirages'])} + 1).")
+    out.append("Limites : ces actifs sont fortement corrélés (secteurs d'un même marché) ; ce ne sont pas 20 expériences indépendantes, et Bonferroni est prudent. "
+               "Le test neutralise la tendance de l'actif mais pas l'effet « acheter les creux d'un marché haussier » ; le Test est la même période pour tous.")
+    return out
+
+
+def lecture_emprunt(tab: pd.DataFrame) -> list[str]:
+    if tab.empty:
+        return []
+    a, b = tab.iloc[0], tab.iloc[-1]
+    taux = b["Coût d'emprunt (% par an)"]
+    return [f"En long/short sur le Test, le rendement net passe de **{fmt.pct(a['Rendement net'])}** sans coût d'emprunt à **{fmt.pct(b['Rendement net'])}** "
+            f"avec {fmt.nombre(taux, 1)} % par an ({fmt.entier(a['dont short'])} transactions short sur {fmt.entier(a['Transactions'])}).",
+            "Les taux d'emprunt réels dépendent de l'actif, du courtier et de la période : les valeurs ci-dessus sont des scénarios, jamais mesurés ici."]

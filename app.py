@@ -2,7 +2,7 @@
 import pandas as pd
 import streamlit as st
 
-from meanrev import aide, config, controles, data, fmt, lecture, navigation, onboarding, regimes, statistiques, ui, viz
+from meanrev import aide, config, controles, data, fmt, lecture, navigation, onboarding, regimes, robustesse, statistiques, ui, viz
 from meanrev.config import Params
 from meanrev.engine import backtest
 from meanrev.metrics import (GRILLE_DEFAUT, evaluer_reglage_test, metriques, optimiser_sur_reglage,
@@ -169,7 +169,7 @@ with st.sidebar:
     with st.expander("Signal : entrée, sortie et stop", expanded=True):
         mode = st.segmented_control("Stratégie", ["long_only", "long_short"], key="hyp_mode",
                                     format_func=lambda m: "Long seulement" if m == "long_only" else "Long/short",
-                                    help="Long seulement : on n'achète que lorsque le prix est bas. Long/short : on peut aussi vendre à découvert lorsque le prix est haut (coût d'emprunt non modélisé).")
+                                    help="Long seulement : on n'achète que lorsque le prix est bas. Long/short : on peut aussi vendre à découvert lorsque le prix est haut (coût d'emprunt non modélisé ici : voir la page Robustesse).")
         fenetre = st.slider("Fenêtre glissante (jours)", 5, 120, key="hyp_fenetre",
                             help="Nombre de jours utilisés pour la moyenne et l'écart-type. Plus petit : plus réactif, mais plus bruité.")
         seuil_entree = st.slider("Seuil d'entrée |z|", 0.5, 4.0, step=0.1, key="hyp_entree",
@@ -303,6 +303,21 @@ def _hasard(_bt, cle, n_tirages):
 @st.cache_data(show_spinner=False, max_entries=16)
 def _bootstrap(_bt, cle, bloc):
     return statistiques.bootstrap_blocs(_bt.df["ret_net"], _bt.params, bloc)
+
+
+@st.cache_data(show_spinner=False, max_entries=16)
+def _carte(_prix, cle):
+    return robustesse.carte_sensibilite(_prix, params)
+
+
+@st.cache_data(show_spinner=False, max_entries=16)
+def _emprunt(_prix, cle):
+    return robustesse.scenarios_emprunt(_prix, params)
+
+
+@st.cache_data(show_spinner=False, max_entries=8)
+def _panorama(_series, _libelles, cle, n_tirages):
+    return robustesse.panorama(_series, _libelles, params, n_tirages)
 
 
 # --------------------------------------------------------------------- synthèse hors échantillon (cartes KPI)
@@ -533,6 +548,161 @@ if page == "Significativité":
             ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_walk_forward(sw, tw))
         ui.lecture("**Lecture** — Contrairement à la coupure unique 70/30, le walk-forward répète l'exercice « choisir sur le passé, "
                    "évaluer sur la suite » sur plusieurs périodes : il montre si un résultat hors échantillon est stable ou dû à une seule période.")
+
+if page == "Robustesse":
+    st.caption("Question posée : le résultat tient-il quand on change un peu les réglages, les coûts, le moment d'exécution, la période ou l'actif ? "
+               "Aucun outil ne choisit un paramètre : ils mesurent la **fragilité** du résultat.")
+    cle_rob = (ticker, str(periode), tuple(sorted(params.dict().items())), str(prix.index[-1].date()), len(prix))
+    t_sens, t_cout, t_exec, t_ann, t_univ = st.tabs(["Sensibilité", "Coûts", "Exécution", "Sous-périodes", "Univers élargi"])
+
+    with t_sens:
+        carte = _carte(prix, cle_rob)
+        stab = robustesse.stabilite_carte(carte, params)
+        if carte.empty or not stab.get("n_fiables"):
+            st.info("Aucune cellule de la grille n'a assez de transactions sur le Réglage.")
+        else:
+            k = st.columns(4)
+            ui.kpi(k[0], "Cellules fiables", f"{stab['n_fiables']} / {stab['n_cellules']}", contexte="Au moins 10 transactions", synthese=True)
+            ui.kpi(k[1], "Sharpe positif", pct(stab["part_positive"], 0), contexte=f"Médiane {num(stab['mediane'])}", synthese=True,
+                   aide="Part des cellules fiables dont le Sharpe net sur le Réglage est strictement positif.")
+            ui.kpi(k[2], "Meilleur Sharpe", num(stab["maximum"]), contexte=f"Pire : {num(stab['minimum'])}", synthese=True)
+            b = stab.get("base")
+            ui.kpi(k[3], "Réglage courant", (f"{b['rang']}ᵉ / {stab['n_fiables']}" if b and b["fiable"] else "non classé"),
+                   contexte=f"Fenêtre {params.fenetre}, seuil {num(params.seuil_entree, 1)}", synthese=True,
+                   aide="Rang du réglage courant parmi les cellules fiables, selon le Sharpe sur le Réglage.")
+            ui.graphique(viz.fig_sensibilite(carte, params.fenetre, params.seuil_entree),
+                         alt="Carte de chaleur du Sharpe sur le Réglage selon la fenêtre glissante et le seuil d'entrée")
+            ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_sensibilite(stab, params))
+        ui.lecture("**Lecture** — Chaque case est un backtest complet sur le **Réglage** avec une fenêtre et un seuil d'entrée différents, les autres "
+                   "hypothèses restant celles de la barre latérale. Dans chaque case : le Sharpe, puis le nombre de transactions entre parenthèses. Cadre noir : réglage courant. Case vide : moins de 10 transactions. "
+                   "Une zone de cases voisines de même couleur est un plateau ; une case isolée est suspecte.")
+
+    with t_cout:
+        bt_test = ev["test"]
+        courbe = robustesse.courbe_cout(bt_test)
+        cout_courant = params.frais_bps + params.slippage_bps
+        eq0 = robustesse.cout_equilibre(bt_test, 0.0)
+        eqbh = robustesse.cout_equilibre(bt_test, ref_t["rendement_total"])
+        tour = robustesse.turnover_annuel(bt_test)
+        if courbe.empty:
+            st.info("Période de Test trop courte.")
+        else:
+            def _bps(eq):
+                return {"ok": f"{fmt.nombre(eq.get('bps', 0), 0)} bps", "jamais": "jamais", "au_dela": f"> {fmt.nombre(eq.get('bps', 0), 0)} bps"}.get(eq.get("etat"), "n/d")
+            k = st.columns(4)
+            ui.kpi(k[0], "Coût courant", f"{num(cout_courant, 1)} bps", contexte="Frais + slippage par unité échangée", synthese=True)
+            ui.kpi(k[1], "Rendement nul à", _bps(eq0), contexte="Coût d'équilibre", synthese=True,
+                   aide="Coût total par unité échangée qui annule le rendement net sur le Test. « jamais » = même à coût nul le rendement n'est pas positif.")
+            ui.kpi(k[2], "Équilibre vs réf.", _bps(eqbh), contexte="Coût égalant l'achat-conservation", synthese=True,
+                   aide="Coût qui ramène le rendement net au niveau de l'achat-conservation. « jamais » = inférieur même à coût nul.")
+            ui.kpi(k[3], "Rotation annuelle", f"{num(tour, 1)} unités", contexte="Exposition échangée par an", synthese=True)
+            ui.graphique(viz.fig_cout(courbe, cout_courant, eq0.get("bps") if eq0.get("etat") == "ok" else None, ref_t["rendement_total"]),
+                         alt="Rendement net de la stratégie sur le Test selon le coût de transaction")
+            ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_cout(eq0, eqbh, cout_courant, tour, m_t["rendement_total"]))
+        ui.lecture("**Lecture** — La courbe recalcule le rendement net du Test pour d'autres coûts, avec exactement les mêmes positions : seul le prix "
+                   "payé à chaque échange change. Plus le coût d'équilibre est loin du coût courant, plus le résultat est robuste aux frais.")
+        st.subheader("Long/short : et le coût d'emprunt du short ?")
+        st.caption("Scénarios : la stratégie long/short sur le Test, pour plusieurs taux d'emprunt annuels. Ces taux sont des **valeurs de scénario**, "
+                   "jamais mesurées. Indépendant du mode choisi dans la barre latérale.")
+        emp = _emprunt(prix, cle_rob)
+        if emp.empty:
+            st.info("Période trop courte.")
+        else:
+            ui.tableau(emp, alt="Effet du coût d'emprunt du short sur la stratégie long/short, période Test",
+                       formats={"Rendement net": pct, "Sharpe": num, "Perte maximale": pct, "Transactions": fmt.entier, "dont short": fmt.entier,
+                                "Coût d'emprunt payé (USD)": num, "Coût d'emprunt (% par an)": lambda x: num(x, 1)},
+                       signe=["Rendement net"])
+            ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_emprunt(emp))
+
+    with t_exec:
+        ouv, meta_ouv = data.lire_ouvertures(ticker)
+        if ouv is None:
+            st.info("Les prix d'ouverture de cet actif ne sont pas encore en cache. Ils s'ajoutent au cache des prix sans le modifier "
+                    "(un téléchargement public sur Yahoo Finance).", icon=":material/info:")
+            if st.button("Collecter les prix d'ouverture", icon=":material/download:", key="btn_ouv"):
+                with st.spinner(f"Téléchargement des ouvertures de {ticker}…"):
+                    r_ouv = data.collecter_ouvertures(ticker, str(debut_tel))
+                if r_ouv["statut"] == data.A_JOUR:
+                    st.rerun()
+                st.error(f"Échec : {r_ouv['erreur']}", icon=":material/error:")
+        exec_tab = robustesse.comparer_executions(prix, ouv, params)
+        ui.tableau(exec_tab, alt="Résultats selon le moment d'exécution, Réglage et Test",
+                   formats={"Rendement net": pct, "Sharpe": num, "Perte maximale": pct, "Transactions": fmt.entier,
+                            "Résultat moyen par transaction (USD)": num},
+                   signe=["Rendement net"])
+        if ouv is not None:
+            ui.graphique(viz.fig_executions(exec_tab), alt="Rendement net du Réglage et du Test selon le moment d'exécution")
+        ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_executions(exec_tab))
+        if ouv is not None:
+            nj = robustesse.ecart_nuit_jour(prix, ouv, bt_full)
+            st.caption(f"Repère : l'actif gagne en moyenne {pct(nj['nuit_moyenne'], 3)} la nuit (clôture → ouverture) et {pct(nj['jour_moyen'], 3)} le jour "
+                       f"(ouverture → clôture) ; la nuit précédant les {fmt.entier(nj['n_entrees'])} entrées : {pct(nj['nuit_entrees'], 3)}. "
+                       f"Ouvertures ajustées = Adj Close × (Open / Close du jour), récupérées le {(meta_ouv.get('recuperation_utc') or 'inconnu')[:10]}.")
+        ui.lecture("**Lecture** — Base : le signal calculé à la clôture est exécuté à cette même clôture (optimiste, car on ne peut pas toujours agir au prix qui "
+                   "a produit le signal). Ouverture : exécuté à l'ouverture suivante ; la nuit entre les deux est subie par la position tenue. "
+                   "2 barres : exécuté à la clôture suivante. Mêmes hypothèses et mêmes dates de séparation dans les trois cas.")
+
+    with t_ann:
+        ann = robustesse.par_annee(bt_full, dts["debut_test"])
+        if ann.empty:
+            st.info("Aucune année exploitable.")
+        else:
+            ui.graphique(viz.fig_annees(ann), alt="Rendement net par année civile de la stratégie et de l'achat-conservation")
+            aff = ann.assign(**{"Temps exposé (%)": ann["Temps exposé"] * 100}).drop(columns="Temps exposé")
+            ui.tableau(aff, alt="Performance année par année", pastilles=[], hauteur=min(36 * (len(aff) + 1) + 3, 840),
+                       formats={"Stratégie": pct, "Achat-conservation": pct, "Écart": fmt.points, "Taux de gain": lambda x: pct(x, 0)},
+                       signe=["Stratégie", "Achat-conservation", "Écart"],
+                       colonnes={"Temps exposé (%)": st.column_config.ProgressColumn("Temps exposé", format="%.0f %%", min_value=0, max_value=100)})
+            ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_annees(ann))
+        ui.lecture("**Lecture** — Rendement net de la stratégie sur chaque année civile, avec les réglages de la barre latérale (non réoptimisés). "
+                   "Colonnes ombrées du graphique : 2008, 2020 et 2022. « Période » indique si l'année appartient au Réglage, au Test ou aux deux. "
+                   "Années partielles aux extrémités de la série : voir la colonne Jours.")
+
+    with t_univ:
+        libelles = {**config.UNIVERS, **config.UNIVERS_ETENDU}
+        series = {t: s_t for t in libelles for s_t, _ in [data.lire_cache(t)] if s_t is not None}
+        manquants = [t for t in libelles if t not in series]
+        st.caption(f"{len(series)} actifs sur {len(libelles)} sont en cache. Mêmes hypothèses que la barre latérale, Test propre à chaque actif "
+                   "(70 % / 30 % de son historique), toutes les séries coupées à la dernière date commune.")
+        if manquants:
+            st.info(f"Actifs absents du cache : {', '.join(manquants)}. Le téléchargement d'un actif prend quelques secondes.", icon=":material/info:")
+            if st.button(f"Télécharger les {len(manquants)} actifs manquants", icon=":material/download:", key="btn_univ"):
+                with st.spinner("Téléchargement en cours…"):
+                    for t in manquants:
+                        data.mettre_a_jour(t, str(debut_tel))
+                st.rerun()
+        if len(series) >= 2:
+            fin_commune = min(s_t.index[-1] for s_t in series.values())
+            series = {t: s_t[s_t.index <= fin_commune] for t, s_t in series.items()}
+            n_tir = st.select_slider("Nombre de tirages (valeurs p)", [500, 1000, 2000], value=1000, key="rob_tirages",
+                                     help="Plus il y a de tirages, plus la valeur p est précise ; la graine est fixe (0).")
+            tab_u, syn_u = _panorama(series, libelles, (tuple((t, str(s_t.index[-1].date()), len(s_t)) for t, s_t in series.items()),
+                                                         tuple(sorted(params.dict().items()))), n_tir)
+            if tab_u.empty:
+                st.info("Historique trop court pour séparer Réglage et Test.")
+            else:
+                k = st.columns(4)
+                ui.kpi(k[0], "Actifs testés", fmt.entier(syn_u["n_testes"]), contexte=f"Série coupée au {fin_commune.date()}", synthese=True)
+                ui.kpi(k[1], "Valeur p < 5 %", fmt.entier(syn_u["n_p_05"]), contexte=f"Attendu au hasard : {num(syn_u['attendu_hasard'], 1)}", synthese=True,
+                       aide="Nombre d'actifs dont la valeur p est sous 5 %. Si la stratégie n'apportait rien, environ 5 % des actifs franchiraient ce seuil.")
+                ui.kpi(k[2], "Après Bonferroni", fmt.entier(syn_u["n_bonferroni"]), contexte=f"Seuil {num(syn_u['seuil_bonferroni'], 4)}", synthese=True,
+                       aide="Actifs dont la valeur p est sous 5 % divisé par le nombre d'actifs testés.")
+                ui.kpi(k[3], "Bat l'achat-conservation", fmt.entier(syn_u["n_gagne_bh"]), contexte=f"Sur {fmt.entier(syn_u['n_actifs'])} actifs", synthese=True)
+                ui.graphique(viz.fig_panorama(tab_u, syn_u["seuil_bonferroni"]), alt="Valeur p face au hasard de chaque actif, avec seuils de 5 pour cent et de Bonferroni")
+                verdict = lambda p_: ("n/d" if p_ != p_ else "distinguable (corrigé)" if p_ < syn_u["seuil_bonferroni"]  # noqa: E731
+                                      else "distinguable (non corrigé)" if p_ < 0.05 else "non distinguable")
+                aff = tab_u.assign(**{"Lecture": tab_u["Valeur p"].map(verdict)}).drop(columns=["Perte maximale", "Début du Test"])
+                autres = tab_u[tab_u["Début du Test"] != tab_u["Début du Test"].mode().iloc[0]]
+                if len(autres):
+                    st.caption("Historique plus court, donc Test plus tardif : " + ", ".join(f"{r['Actif']} (Test dès le {r['Début du Test']})" for _, r in autres.iterrows()) + ".")
+                ui.tableau(aff, alt="Résultats de la stratégie sur l'univers élargi, période Test",
+                           formats={"Rendement net": pct, "Achat-conservation": pct, "Sharpe": num, "Perte maximale": pct,
+                                    "Transactions": fmt.entier, "Valeur p": lambda x: num(x, 4)},
+                           signe=["Rendement net"],
+                           colonnes={"Temps exposé (%)": st.column_config.ProgressColumn("Temps exposé", format="%.0f %%", min_value=0, max_value=100)})
+                ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_panorama(syn_u))
+        ui.lecture("**Lecture** — Quand on teste beaucoup d'actifs, certains franchissent le seuil de 5 % par simple chance. La correction de Bonferroni "
+                   "relève l'exigence en proportion du nombre d'actifs. Les secteurs d'un même marché sont corrélés : les résultats ne sont pas indépendants.")
 
 if page == "Comparaison actifs":
     rows = []

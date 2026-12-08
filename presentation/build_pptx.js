@@ -1,5 +1,5 @@
 /* Diaporama explicatif — Projet 9 : trading par retour à la moyenne.
- * Destinataire : l'enseignant (présentation orale, environ 25 minutes pour 15 diapositives, suivies de 6 diapositives d'annexes pour la révision et les questions).
+ * Destinataire : l'enseignant (présentation orale, environ 25 minutes pour 15 diapositives, suivies de 7 diapositives d'annexes pour la révision et les questions).
  *
  * Sources des chiffres : résultats RÉELS exécutés le 2026-12-05 (données jusqu'au 2026-12-04) (paramètres par défaut, long seulement),
  * voir RAPPORT.md. Les figures « prix » et « z-score » viennent de DONNÉES FICTIVES de démonstration
@@ -162,7 +162,7 @@ async function preparerFlux() {
   pastille(s, "Choix méthodologique", 2.65, 6.05, 2.6, C.accent6);
   pastille(s, "Hypothèse saisie", 5.4, 6.05, 2.1, C.accent2);
   pastille(s, "À vérifier", 7.65, 6.05, 1.5, C.accent5);
-  s.addNotes("Quatre chiffres suffisent : cinq actifs, plus de cinq mille barres par actif, quatorze pages en cinq groupes, cent cinquante-sept tests. La légende des statuts est importante : on distingue toujours ce qui a été exécuté, ce qui est un choix de méthode et ce qui est une hypothèse saisie.");
+  s.addNotes("Quatre chiffres suffisent : cinq actifs, plus de cinq mille barres par actif, quinze pages en cinq groupes, cent quatre-vingt-six tests. La légende des statuts est importante : on distingue toujours ce qui a été exécuté, ce qui est un choix de méthode et ce qui est une hypothèse saisie.");
 
   // ============================================================ 3. L'idée
   pres.addSection({ title: "Méthode" });
@@ -351,21 +351,21 @@ async function preparerFlux() {
   // ============================================================ 12. Application
   pres.addSection({ title: "L'outil" });
   s = pres.addSlide({ masterName: "CONTENU", sectionTitle: "L'outil" });
-  s.addText("L'application : quatorze pages, cinq groupes", { placeholder: "title" });
-  const groupes = [[fa.FaChartLine, "Signal", "Prix · Z-score · Positions"], [fa.FaWallet, "Résultat", "Capital · Drawdown · Transactions"], [fa.FaSearch, "Analyse", "Régimes · Réglage vs Test · Comparaison actifs"], [fa.FaDatabase, "Données", "Traçabilité · Hypothèses"], [fa.FaShieldAlt, "Contrôle et aide", "Contrôles · Aide et sources"]];
+  s.addText("L'application : quinze pages, cinq groupes", { placeholder: "title" });
+  const groupes = [[fa.FaChartLine, "Signal", "Prix · Z-score · Positions"], [fa.FaWallet, "Résultat", "Capital · Drawdown · Transactions"], [fa.FaSearch, "Analyse", "Régimes · Réglage vs Test · Significativité · Robustesse · Comparaison actifs"], [fa.FaDatabase, "Données", "Traçabilité · Hypothèses"], [fa.FaShieldAlt, "Contrôle et aide", "Contrôles · Aide et sources"]];
   for (let i = 0; i < groupes.length; i++) {
     const [Ic, t, d] = groupes[i];
     const y = 1.5 + i * 1.04;
     carte(s, 0.6, y, 5.5, 0.92);
     await rond(s, Ic, 0.75, y + 0.14, 0.64, C.accent1, HEX.lt1, "Icône " + t);
     texte(s, t, { x: 1.6, y: y + 0.1, w: 4.4, h: 0.32, fontSize: 16, bold: true, color: C.text2 });
-    texte(s, d, { x: 1.6, y: y + 0.46, w: 4.4, h: 0.4, fontSize: 13, color: C.text1 });
+    texte(s, d, { x: 1.6, y: y + 0.46, w: 4.4, h: 0.4, fontSize: d.length > 52 ? 10.5 : 13, color: C.text1 });
   }
   await sharp(path.join(ASSETS, "app_prix.png")).extract({ left: 520, top: 60, width: 1720, height: 1500 }).toFile(path.join(ASSETS, "crop_prix.png"));
   const h12 = await image(s, path.join(ASSETS, "crop_prix.png"), 6.45, 1.5, 4.9, "Capture de l'application : en-tête de méthode, cartes de synthèse et graphique des prix");
   texte(s, "Capture réelle de l'application (SPY, données en cache : bandeau orange).", { x: 6.45, y: 1.5 + h12 + 0.05, w: 6.3, h: 0.3, fontSize: 12, color: C.accent5 });
   texte(s, "Navigation à deux niveaux (groupes, puis pages), avec liens directs. En-tête de méthode, statut des données et cartes de synthèse du Test toujours visibles.", { x: 6.45, y: 1.5 + h12 + 0.4, w: 6.3, h: 0.7, fontSize: 13, color: C.text1 });
-  s.addNotes("L'interface est une application Streamlit unique : barre latérale pour l'actif, la mise à jour et les quatorze hypothèses, puis une navigation à deux niveaux : cinq groupes et quatorze pages. Chaque page a son lien direct dans l'URL et seule la page ouverte est calculée : une interaction passe d'environ 0,76 s à 0,28 s dans notre mesure. Le bandeau d'état est toujours visible : orange ici car les données viennent du cache et qu'aucune mise à jour n'a été demandée dans la session. La capture est réelle. À la première visite, une introduction guidée en quatre étapes (actif, données, premier résultat, essai d'un réglage) mène l'utilisateur à lire un résultat hors échantillon ; on peut la passer à tout moment.");
+  s.addNotes("L'interface est une application Streamlit unique : barre latérale pour l'actif, la mise à jour et les quatorze hypothèses, puis une navigation à deux niveaux : cinq groupes et quinze pages. Chaque page a son lien direct dans l'URL et seule la page ouverte est calculée : une interaction passe d'environ 0,76 s à 0,28 s dans notre mesure. Le bandeau d'état est toujours visible : orange ici car les données viennent du cache et qu'aucune mise à jour n'a été demandée dans la session. La capture est réelle. À la première visite, une introduction guidée en quatre étapes (actif, données, premier résultat, essai d'un réglage) mène l'utilisateur à lire un résultat hors échantillon ; on peut la passer à tout moment.");
 
   // ============================================================ 13. Régimes et contrôles
   s = pres.addSlide({ masterName: "CONTENU", sectionTitle: "L'outil" });
@@ -379,7 +379,7 @@ async function preparerFlux() {
   texte(s, puces(["Volatilité haute ou basse × tendance ou range", "Seuils réglables ; régime de la veille (sans fuite)", "Gris : moins de 30 jours exposés, trop fragile"], { paraSpaceAfter: 2 }), { x: 0.85, y: y13 + 0.88, w: 5.55, h: 1.0, fontSize: 14, color: C.text1 });
   carte(s, 6.75, y13 + 0.4, 6.0, 1.5);
   texte(s, "Contrôles", { x: 7.0, y: y13 + 0.48, w: 5.5, h: 0.36, fontSize: 18, bold: true, color: C.accent1 });
-  texte(s, puces(["16 contrôles à la demande : rien n'est vérifié avant le clic", "Chacun détecte une erreur injectée (testé)", "Bouton pytest : 119 tests, moins d'une minute"], { paraSpaceAfter: 2 }), { x: 7.0, y: y13 + 0.88, w: 5.55, h: 1.0, fontSize: 14, color: C.text1 });
+  texte(s, puces(["16 contrôles à la demande : rien n'est vérifié avant le clic", "Chacun détecte une erreur injectée (testé)", "Bouton pytest : 186 tests, environ une minute"], { paraSpaceAfter: 2 }), { x: 7.0, y: y13 + 0.88, w: 5.55, h: 1.0, fontSize: 14, color: C.text1 });
   s.addNotes("Deux pages d'auto-vérification. Les régimes montrent dans quel contexte la stratégie fonctionne, avec un garde-fou : un régime peu exposé est grisé. Les contrôles vérifient la cohérence de la configuration courante, par exemple le décalage ou les coûts, seulement quand on clique. Chaque contrôle a été éprouvé en lui injectant volontairement une erreur. Les seuils des régimes restent arbitraires.");
 
   // ============================================================ 14. Limites
@@ -388,7 +388,7 @@ async function preparerFlux() {
   s.addText("Limites et décisions à confirmer", { placeholder: "title" });
   carte(s, 0.6, 1.5, 7.2, 5.3);
   texte(s, "Limites", { x: 0.9, y: 1.68, w: 6.6, h: 0.4, fontSize: 20, bold: true, color: C.accent3 });
-  texte(s, puces(["Données Yahoo non officielles, ajustées rétroactivement", "Exécution au prix de clôture du signal : optimiste", "Pas de coût d'emprunt, de financement du levier ni d'impôts", "Cinq ETF américains seulement", "31 à 40 transactions de Test ; essais multiples non corrigés", "Test visible pendant le réglage : discipline non imposée", "Interface vérifiée par AppTest, pas dans un navigateur de test automatisé"], { paraSpaceAfter: 10 }), { x: 0.9, y: 2.2, w: 6.6, h: 4.4, fontSize: 18, color: C.text1 });
+  texte(s, puces(["Données Yahoo non officielles, ajustées rétroactivement", "Exécution à la clôture du signal : optimiste (comparée à l'ouverture suivante)", "Coût d'emprunt seulement par scénarios ; ni financement du levier ni impôts", "ETF américains seulement (cinq, puis vingt)", "31 à 40 transactions de Test ; essais de paramètres non corrigés", "Test visible pendant le réglage : discipline non imposée", "Interface vérifiée par AppTest, pas dans un navigateur de test automatisé"], { paraSpaceAfter: 10 }), { x: 0.9, y: 2.2, w: 6.6, h: 4.4, fontSize: 18, color: C.text1 });
   carte(s, 8.05, 1.5, 4.7, 5.3, C.background2);
   texte(s, "À confirmer", { x: 8.35, y: 1.68, w: 4.1, h: 0.4, fontSize: 20, bold: true, color: C.accent1 });
   texte(s, puces(["Seuils des régimes (20 j, 100 j, 5 %) : à justifier ?", "Univers de cinq ETF et coupure 70/30 ?", "Masquer les métriques de Test tant que les paramètres ne sont pas figés ?", "Un fichier Power BI est-il attendu ? Aucun n'est fourni."], { paraSpaceAfter: 12 }), { x: 8.35, y: 2.2, w: 4.1, h: 4.4, fontSize: 17, color: C.text1 });
@@ -493,7 +493,7 @@ async function preparerFlux() {
     ["La stratégie est-elle performante ?", "Sur SPY (Test) : +84,1 % net contre +179,9 % pour l'achat-conservation, mais exposée 12 % du temps et avec une perte maximale de −10,5 % contre −24,5 %. Un Sharpe de 0,86 sur 36 trades n'est pas concluant."],
     ["Pourquoi TLT perd-il de l'argent ?", "Il est en tendance baissière sur le Test (−39,6 % en achat-conservation). Acheter chaque baisse accumule des pertes : le retour à la moyenne suppose que l'écart se résorbe."],
     ["Que faudrait-il pour conclure ?", "Plus d'actifs et de périodes, une correction des essais multiples, des coûts et une exécution réalistes, et idéalement des données hors échantillon vraiment nouvelles."],
-    ["Quelles sont les limites principales ?", "Peu de transactions (31 à 40), exécution à la clôture du signal (optimiste), données Yahoo non officielles, pas de coût d'emprunt ni d'impôts, cinq ETF américains seulement."],
+    ["Quelles sont les limites principales ?", "Peu de transactions (31 à 40), exécution à la clôture du signal (optimiste, mesurée à l'ouverture suivante), données Yahoo non officielles, coût d'emprunt seulement par scénarios, pas d'impôts, ETF américains seulement."],
   ]);
   s.addNotes("Quatre questions de résultats et de limites. Retenir les chiffres de SPY et la logique de TLT. Ne jamais dire que la stratégie est rentable ou qu'elle bat le marché : elle fait moins bien que l'achat-conservation en rendement, avec des pertes plus faibles, et le nombre de transactions est trop faible pour conclure. Un test face au hasard (page Significativité) donne p ≈ 0,0002 pour SPY mais 0,25 à 0,28 pour GLD et TLT : voir l'annexe.");
 
@@ -516,6 +516,24 @@ async function preparerFlux() {
   });
   texte(s, "Test hors échantillon · 5 000 tirages, graine 0 · walk-forward de SPY : +92 % (réoptimisé), +149 % (réglages fixes), +709 % (achat-conservation) ; la stratégie ne bat l'achat-conservation que dans 3 fenêtres sur 16. Avec cinq actifs testés, seul SPY passe le seuil corrigé de 0,01.", { x: 0.6, y: 5.6, w: 12.15, h: 0.9, fontSize: 14, color: C.text1 });
   s.addNotes("Tirer au hasard les dates d'entrée, avec les mêmes durées d'exposition, le même nombre de transactions et les mêmes coûts, donne un rendement net médian de 8,3 % pour SPY ; la stratégie fait 84,1 % et aucun des 5 000 tirages ne fait mieux. Le résultat est donc distinguable d'un timing aléatoire sur SPY et, moins nettement, sur QQQ. Il ne l'est pas sur GLD ni TLT. Attention : avec cinq actifs testés, le seuil corrigé est 0,01 et seul SPY le passe. Le test neutralise la tendance de l'actif mais pas l'effet acheter après une baisse dans un marché haussier. Le walk-forward rappelle que la stratégie reste très en retrait de l'achat-conservation : on ne peut pas dire qu'elle est rentable.");
+
+  // ---- A7. Robustesse (résultats réels, dossier/resultats_reels.py, clé « robustesse »)
+  s = pres.addSlide({ masterName: "CONTENU", sectionTitle: "Annexes" });
+  anx_T(s, "Annexe · Le résultat tient-il ?");
+  const anx_rob = [
+    ["Sensibilité (Réglage, SPY)", "28 cases sur 30 fiables · Sharpe de −0,50 à 0,26 · 46 % de cases positives · la meilleure case se détache de ses voisines de 0,31 (un pic, pas un plateau) · réglage par défaut : 3ᵉ sur 28"],
+    ["Coûts (Test)", "Le rendement net de SPY s'annule vers 91 bps par unité échangée (hypothèse : 7) · QQQ 95 · IWM 60 · GLD 32 · sur SPY, QQQ, IWM et GLD, la stratégie reste sous l'achat-conservation même à coût nul"],
+    ["Exécution à l'ouverture suivante (Test)", "SPY 84,1 % → 76,1 % · QQQ 73,2 % → 50,3 % · IWM 40,2 % → 32,6 % · TLT −7,3 % → −9,2 % · GLD 18,1 % → 32,6 % : l'effet n'a pas le même signe partout"],
+    ["Univers élargi : 20 ETF (Test, 5 000 tirages)", "7 valeurs p sous 5 % (environ 1 attendue au hasard) · 2 après correction de Bonferroni (seuil 0,0025) : SPY et XLI · 18 actifs positifs, 1 seul dépasse l'achat-conservation"],
+  ];
+  anx_rob.forEach(([t, txt], i) => {
+    const x = 0.6 + (i % 2) * 6.2, y = 1.42 + Math.floor(i / 2) * 2.28;
+    carte(s, x, y, 5.95, 2.12);
+    texte(s, t, { x: x + 0.2, y: y + 0.1, w: 5.55, h: 0.36, fontSize: 15, bold: true, color: C.accent1 });
+    texte(s, txt, { x: x + 0.2, y: y + 0.52, w: 5.55, h: 1.5, fontSize: 14, color: C.text1 });
+  });
+  texte(s, "SPY année par année : 20 années positives sur 22, 7 meilleures que l'achat-conservation. Long/short (scénario) : 52,2 % sans coût d'emprunt, 40,7 % à 5 % par an. Ces chiffres décrivent une fragilité ; les actifs sont corrélés et rien n'est une preuve pour l'avenir.", { x: 0.6, y: 6.0, w: 12.15, h: 0.8, fontSize: 13, color: C.text1 });
+  s.addNotes("La page Robustesse ne choisit aucun paramètre : elle mesure la fragilité du résultat. Carte de sensibilité, calculée sur le Réglage seulement : aucune zone n'a un avantage net, la meilleure case de SPY est un pic. Coûts : le rendement s'annule vers 91 points de base, loin des 7 supposés, mais ce n'est pas le coût qui explique l'écart avec l'achat-conservation. Exécution à l'ouverture : l'effet va de moins 23 points pour QQQ à plus 15 points pour GLD, donc la clôture n'est pas uniformément optimiste. Univers élargi : sur vingt ETF, sept passent le seuil de 5 % alors que le hasard en donnerait environ un, et deux passent la correction de Bonferroni. Dix-huit actifs sur vingt sont positifs, mais ce sont des actifs corrélés dans un marché haussier : cela ne prouve rien pour l'avenir.");
 
   await pres.writeFile({ fileName: SORTIE });
   await applyTheme(SORTIE, THEME);

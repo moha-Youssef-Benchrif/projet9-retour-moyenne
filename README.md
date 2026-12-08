@@ -17,7 +17,7 @@ Carnet : `Projet9_RetourMoyenne.ipynb` (exécutable de haut en bas). Sources : [
 | Module | Rôle |
 |---|---|
 | `meanrev/config.py` | Univers, paramètres (`Params`), tableau des hypothèses |
-| `meanrev/data.py` | Collecte Yahoo, nettoyage, cache, traçabilité (`data/trace.csv`) |
+| `meanrev/data.py` | Collecte Yahoo, nettoyage, cache, traçabilité (`data/trace.csv`), prix d'ouverture ajustés |
 | `meanrev/engine.py` | Indicateurs, machine à états, décalage, coûts, transactions, drawdown |
 | `meanrev/metrics.py` | Métriques, séparation Réglage/Test, référence, optimisation sur le Réglage |
 | `meanrev/viz.py` | Figures Plotly |
@@ -27,10 +27,11 @@ Carnet : `Projet9_RetourMoyenne.ipynb` (exécutable de haut en bas). Sources : [
 | `meanrev/aide.py` | Texte de la page Aide (guide, glossaire, limites) |
 | `meanrev/ui.py` | Habillage : CSS, cartes KPI, tableaux (formats français, pastilles, barres), notes de lecture |
 | `meanrev/statistiques.py` | Significativité : entrées au hasard (Monte Carlo), bootstrap par blocs, walk-forward, exposition égale |
+| `meanrev/robustesse.py` | Robustesse : carte de sensibilité, coût d'équilibre, exécution à l'ouverture, sous-périodes, univers élargi, coût d'emprunt |
 | `meanrev/lecture.py` | Phrases de lecture calculées à partir des chiffres (sans Streamlit) |
 | `.streamlit/config.toml` | Thème (blanc cassé, noir d'encre, gris), barre d'outils minimale |
 | `app.py` | Interface Streamlit |
-| `tests/` | 157 tests pytest |
+| `tests/` | 186 tests pytest |
 
 ## Rapport de fin d'année (PDF)
 
@@ -38,7 +39,7 @@ Carnet : `Projet9_RetourMoyenne.ipynb` (exécutable de haut en bas). Sources : [
 
 ## Diaporama
 
-`Projet9_Presentation.pptx` (15 diapositives et 6 d'annexes de révision, notes de l'orateur). Pour préparer l'oral : `REVISION.md` (concepts, formules, exemple chiffré, 35 questions du jury avec réponses modèles, auto-test). Régénération : `cd presentation && npm install`, `node capture_app.js` (application lancée sur le port 8501), puis `PPTX_SKILL_DIR=<dossier du skill pptx> NODE_PATH=$(pwd)/node_modules node build_pptx.js` (sans `PPTX_SKILL_DIR`, le diaporama est généré mais ses couleurs de thème restent celles d'Office). Les graphiques de résultats sont natifs ; les figures « prix » et « z-score » viennent de données fictives et sont signalées comme telles.
+`Projet9_Presentation.pptx` (15 diapositives et 7 d'annexes de révision, notes de l'orateur). Pour préparer l'oral : `REVISION.md` (concepts, formules, exemple chiffré, 42 questions du jury avec réponses modèles, auto-test). Régénération : `cd presentation && npm install`, `node capture_app.js` (application lancée sur le port 8501), puis `PPTX_SKILL_DIR=<dossier du skill pptx> NODE_PATH=$(pwd)/node_modules node build_pptx.js` (sans `PPTX_SKILL_DIR`, le diaporama est généré mais ses couleurs de thème restent celles d'Office). Les graphiques de résultats sont natifs ; les figures « prix » et « z-score » viennent de données fictives et sont signalées comme telles.
 
 ## Interface : habillage
 
@@ -46,7 +47,7 @@ Thème « SaaS minimaliste » : fond blanc cassé (`#F9F9F6`), texte noir d'encr
 
 ## Interface : navigation
 
-Barre latérale (actif, mise à jour, hypothèses, période) puis une navigation à deux niveaux : cinq groupes (*Signal*, *Résultat*, *Analyse*, *Données*, *Contrôle et aide*) et quatorze pages : *Prix, Z-score, Positions, Capital, Drawdown, Transactions, Régimes, Réglage vs Test, Significativité, Comparaison actifs, Traçabilité, Hypothèses, Contrôles, Aide et sources*. La page s'inscrit dans l'URL (`?nav_groupe=Analyse&nav_page=Régimes`) : un lien l'ouvre directement et le bouton précédent du navigateur fonctionne. Seule la page ouverte s'exécute : environ 0,76 s par interaction avec les 13 onglets de l'ancienne navigation rendus, environ 0,28 s depuis que seule la page ouverte s'exécute (mesure `AppTest` sur les données réelles). Des boutons « précédent » et « suivant » parcourent les pages dans l'ordre de lecture. Les contrôles et la suite pytest ne s'exécutent qu'au clic. Le glossaire et les limites de la page Aide sont dupliqués dans le dossier de présentation (`dossier/contenu.md`) : à garder synchronisés.
+Barre latérale (actif, mise à jour, hypothèses, période) puis une navigation à deux niveaux : cinq groupes (*Signal*, *Résultat*, *Analyse*, *Données*, *Contrôle et aide*) et quinze pages : *Prix, Z-score, Positions, Capital, Drawdown, Transactions, Régimes, Réglage vs Test, Significativité, Robustesse, Comparaison actifs, Traçabilité, Hypothèses, Contrôles, Aide et sources*. La page s'inscrit dans l'URL (`?nav_groupe=Analyse&nav_page=Régimes`) : un lien l'ouvre directement et le bouton précédent du navigateur fonctionne. Seule la page ouverte s'exécute : environ 0,76 s par interaction avec les 13 onglets de l'ancienne navigation rendus, environ 0,28 s depuis que seule la page ouverte s'exécute (mesure `AppTest` sur les données réelles). Des boutons « précédent » et « suivant » parcourent les pages dans l'ordre de lecture. Les contrôles et la suite pytest ne s'exécutent qu'au clic. Le glossaire et les limites de la page Aide sont dupliqués dans le dossier de présentation (`dossier/contenu.md`) : à garder synchronisés.
 
 Ergonomie (audit de Nielsen, note moyenne 3,3 / 5) : les hypothèses sont regroupées en trois volets avec info-bulles ; un bouton rétablit les valeurs par défaut ; une erreur de téléchargement s'affiche en phrase claire avec un bouton « Réessayer » (le détail technique reste à part) ; les nombres sont au format français (« 5 516 », « 72,5 % »). Les curseurs suivent la langue du navigateur et gardent le point décimal.
 
@@ -79,7 +80,21 @@ Introduction guidée (première session) : un bandeau en quatre étapes (actif, 
 - Entrée par **franchissement** du seuil ; sortie par retour vers la moyenne, stop sur z, stop de perte, durée maximale ou donnée absente. Pas de retournement direct : il faut passer par l'état flat.
 - **Décalage unique** : `exposition_t = état_{t-1}`, dans `appliquer_decalage`. Avec 1 barre, le rendement gagné entre `t` et `t+1` utilise le signal calculé à la clôture de `t`. **Hypothèse optimiste** : cela suppose une exécution au prix de clôture même du signal. L'option « 2 barres » mesure la sensibilité.
 - Coûts : `|Δ exposition| × (frais + slippage)` ; entrée = 1 unité, sortie = 1 unité. Coûts débités sur la barre où la nouvelle exposition est effective (simplification d'une barre).
-- Non modélisés : coût d'emprunt des shorts, financement du levier, intérêts sur le cash, impôts, dividendes séparés (inclus dans `Adj Close`).
+- **Exécution à l'ouverture** (variante, `Params.execution = "ouverture"`, page Robustesse) : le signal de la clôture `t` est exécuté à l'ouverture de `t+1`. Rendement de la barre `k` = `(1 + e_{k-1}·(O_k/C_{k-1} − 1)) × (1 + e_k·(C_k/O_k − 1)) − 1` : la nuit est subie par la position tenue la veille, le jour par la position effective. Les ouvertures ajustées valent `Adj Close × Open/Close` du même jour (le cache des prix n'est pas modifié ; fichiers `data/cache/<actif>_open.csv`). Les stops restent évalués sur les clôtures.
+- **Coût d'emprunt** (`Params.cout_emprunt_pct`, 0 par défaut) : débité chaque barre sur la part short de l'exposition, au taux annuel / 252. Aucun taux réel n'est mesuré : la page Robustesse montre des taux de scénario.
+- Non modélisés : financement du levier, intérêts sur le cash, impôts, dividendes séparés (inclus dans `Adj Close`).
+
+## Robustesse (page *Robustesse*, module `meanrev/robustesse.py`)
+
+Question : le résultat tient-il quand on change un peu les réglages, les coûts, le moment d'exécution, la période ou l'actif ? Cinq onglets, aucun ne choisit un paramètre :
+
+1. **Sensibilité** : Sharpe de 30 combinaisons fenêtre (10 à 60 jours) × seuil d'entrée (1,0 à 3,0), calculé **sur le Réglage seulement** (les données sont coupées à la fin du Réglage avant tout calcul). Cases à moins de 10 transactions exclues du classement. Lecture : plateau ou pic isolé (écart de Sharpe entre la meilleure case et la moyenne de ses voisines, seuil de lecture 0,25, choix arbitraire).
+2. **Coûts** : rendement net du Test selon le coût total par unité échangée (0 à 100 bps), coût d'équilibre (rendement nul, ou égal à l'achat-conservation) par bissection, rotation annuelle ; scénarios de coût d'emprunt du short (0 à 5 % par an, valeurs de scénario).
+3. **Exécution** : clôture du signal (base), ouverture suivante, clôture suivante (2 barres), sur Réglage et Test. Les prix d'ouverture se collectent depuis la page (bouton) et s'ajoutent au cache sans toucher aux prix.
+4. **Sous-périodes** : rendement par année civile face à l'achat-conservation, avec 2008, 2020 et 2022 ombrées.
+5. **Univers élargi** : les mêmes hypothèses sur `config.UNIVERS` (5 ETF) et `config.UNIVERS_ETENDU` (15 ETF : 9 secteurs américains, EFA, EEM, EWJ, EWZ, LQD, SLV), valeurs p face au hasard et correction de Bonferroni. Les données de ces 15 ETF ne sont pas versionnées (`data/cache/` est ignoré, données Yahoo non redistribuables) : le bouton de la page les télécharge.
+
+Résultats réels (collecte du 2026-12-05, ouvertures du 2026-12-08) : `RAPPORT.md`, section 2 ter, et `REVISION.md`, section 2.21 et questions 39 à 42. Limites : un seul historique par actif ; les 20 actifs sont corrélés ; coût linéaire et constant ; les ouvertures viennent de la seule source Yahoo.
 
 ## Étape 2 — Traçabilité des téléchargements
 

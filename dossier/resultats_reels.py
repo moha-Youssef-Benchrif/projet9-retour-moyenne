@@ -24,7 +24,7 @@ sys.path.insert(0, str(RACINE))
 from meanrev import config  # noqa: E402
 from meanrev.config import Params  # noqa: E402
 from meanrev.engine import backtest  # noqa: E402
-from meanrev import statistiques  # noqa: E402
+from meanrev import robustesse, statistiques  # noqa: E402
 from meanrev.metrics import evaluer_reglage_test, reference_achat_conserve  # noqa: E402
 
 SCENARIOS = {
@@ -39,6 +39,15 @@ SCENARIOS = {
 
 def lire(cache: Path, ticker: str, jusqu_a: str | None) -> pd.Series:
     s = pd.read_csv(cache / f"{ticker}.csv", index_col=0, parse_dates=True)[config.SERIE_PRIX]
+    return s[s.index <= pd.Timestamp(jusqu_a)] if jusqu_a else s
+
+
+def lire_ouverture(cache: Path, ticker: str, jusqu_a: str | None):
+    """Ouvertures ajustées du cache (None si absentes)."""
+    f = cache / f"{ticker}_open.csv"
+    if not f.exists():
+        return None
+    s = pd.read_csv(f, index_col=0, parse_dates=True).iloc[:, 0]
     return s[s.index <= pd.Timestamp(jusqu_a)] if jusqu_a else s
 
 
@@ -89,6 +98,38 @@ def main() -> None:
                              "sharpe_bh": sy["bh"]["sharpe"], "positives": sy["fenetres_positives"],
                              "gagnantes_vs_bh": sy["fenetres_gagnantes_vs_bh"]} if sy else None}
 
+    # --- robustesse (phase 2) : carte de sensibilité, coût d'équilibre, exécution à l'ouverture, années de crise, univers élargi -------
+    sortie["robustesse"] = {"actifs": {}, "panorama": None, "emprunt_spy": None}
+    for t in config.UNIVERS:
+        px = lire(cache, t, a.jusqu_a)
+        ev_t = evaluer_reglage_test(px, p)
+        d_t = ev_t["dates"]
+        ref_t = reference_achat_conserve(px, p, d_t["debut_test"], d_t["fin_test"])
+        stab = robustesse.stabilite_carte(robustesse.carte_sensibilite(px, p), p)
+        eq0 = robustesse.cout_equilibre(ev_t["test"], 0.0)
+        eqbh = robustesse.cout_equilibre(ev_t["test"], ref_t["rendement_total"])
+        ouv = lire_ouverture(cache, t, a.jusqu_a)
+        exe = robustesse.comparer_executions(px, ouv, p)
+        ann = robustesse.par_annee(backtest(px, p), d_t["debut_test"])
+        sortie["robustesse"]["actifs"][t] = {
+            "carte": {k: stab.get(k) for k in ("n_cellules", "n_fiables", "part_positive", "mediane", "minimum", "maximum",
+                                               "meilleure", "ecart_pic_voisins", "base")},
+            "cout": {"courant_bps": p.frais_bps + p.slippage_bps, "equilibre_zero": eq0, "equilibre_bh": eqbh,
+                     "rotation_annuelle": robustesse.turnover_annuel(ev_t["test"])},
+            "executions": exe.to_dict(orient="records"),
+            "annees": ann[["Année", "Stratégie", "Achat-conservation", "Temps exposé", "Transactions"]].to_dict(orient="records"),
+            "annees_positives": int((ann["Stratégie"] > 0).sum()), "annees_total": int(len(ann)),
+            "annees_battant_bh": int((ann["Stratégie"] > ann["Achat-conservation"]).sum())}
+    libelles = {**config.UNIVERS, **config.UNIVERS_ETENDU}
+    series = {t: lire(cache, t, a.jusqu_a) for t in libelles if (cache / f"{t}.csv").exists()}
+    fin_commune = min(s.index[-1] for s in series.values())
+    series = {t: s[s.index <= fin_commune] for t, s in series.items()}
+    tab_u, syn_u = robustesse.panorama(series, libelles, p, n_tirages=5000)
+    sortie["robustesse"]["panorama"] = {"fin_commune": str(fin_commune.date()), "synthese": syn_u,
+                                        "actifs": tab_u.drop(columns="Description").to_dict(orient="records")}
+    px_spy = lire(cache, "SPY", a.jusqu_a)
+    sortie["robustesse"]["emprunt_spy"] = robustesse.scenarios_emprunt(px_spy, p).to_dict(orient="records")
+
     prix = lire(cache, "SPY", a.jusqu_a)
     d = evaluer_reglage_test(prix, p)["dates"]
     for nom, modif in SCENARIOS.items():
@@ -122,6 +163,21 @@ def main() -> None:
               f"IC90 rendement [{pc(b['rendement'][0])} ; {pc(b['rendement'][2])}] Sharpe [{nb(b['sharpe'][0])} ; {nb(b['sharpe'][2])}] | "
               f"expo égale {pc(e['rendement'])} (expo {pc(e['fraction'])}) | WF opt={pc(w['opt'])} fixe={pc(w['fixe'])} "
               f"bh={pc(w['bh'])} positives={w['positives']}/{w['n_fenetres']} bat bh={w['gagnantes_vs_bh']}/{w['n_fenetres']}")
+    print("\nRobustesse (phase 2) :")
+    for t, r in sortie["robustesse"]["actifs"].items():
+        c, k = r["carte"], r["cout"]
+        bps = lambda eq: f"{eq['bps']:.0f} bps" if eq.get("etat") == "ok" else eq.get("etat")  # noqa: E731
+        ex = {(e["Exécution"][:12], e["Période"]): e["Rendement net"] for e in r["executions"]}
+        nan = float("nan")
+        print(f"  {t}: carte {c['n_fiables']}/{c['n_cellules']} fiables, {c['part_positive'] * 100:.0f} % positives, Sharpe {nb(c['minimum'])}..{nb(c['maximum'])}, "
+              f"réglage courant rang {c['base']['rang'] if c['base'] else 'n/d'}, écart pic {nb(c['ecart_pic_voisins'])} | coût nul à {bps(k['equilibre_zero'])}, "
+              f"sous B&H à {bps(k['equilibre_bh'])}, rotation {nb(k['rotation_annuelle'])} | Test clôture {pc(ex[('Clôture du j', 'Test')])} "
+              f"ouverture {pc(ex.get(('Ouverture de', 'Test'), nan))} 2 barres {pc(ex[('Clôture de l', 'Test')])} | "
+              f"années positives {r['annees_positives']}/{r['annees_total']}, bat B&H {r['annees_battant_bh']}/{r['annees_total']}")
+    pan = sortie["robustesse"]["panorama"]["synthese"]
+    print(f"  Univers élargi ({pan['n_actifs']} actifs, coupe {sortie['robustesse']['panorama']['fin_commune']}, 5 000 tirages) : "
+          f"p<5 % : {pan['n_p_05']} (attendu {pan['attendu_hasard']:.1f}) ; Bonferroni ({pan['seuil_bonferroni']:.4f}) : {pan['n_bonferroni']} {pan['actifs_bonferroni']} ; "
+          f"net>0 : {pan['n_positifs']} ; bat B&H : {pan['n_gagne_bh']}")
     print("\nSensibilité SPY, Test :")
     for nom, m in sortie["sensibilite_spy_test"].items():
         print(f"  {nom:20s} trades={m['nb_transactions']:3d} net={pc(m['rendement_total'])} sharpe={nb(m['sharpe'])} maxDD={pc(m['max_drawdown'])}")

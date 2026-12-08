@@ -71,7 +71,7 @@ Pour chaque concept : *en une phrase*, *l'intuition*, *dans le projet*, et *le p
 - **Entrée (achat).** *Franchissement* : z_t ≤ −2 **et** z_(t−1) > −2. On entre au moment où le seuil est traversé, pas tant que z reste bas. Cela évite de rouvrir une position juste après un stop.
 - **Sorties (la première qui arrive).** Retour à la moyenne : z ≥ −0,5 · stop sur z : |z| ≥ 4 · stop de perte : −10 % depuis l'entrée · durée maximale : 20 jours · donnée indisponible.
 - **Pas de retournement direct.** Une barre de sortie n'est jamais aussi une barre d'entrée.
-- **Mode long/short.** Option : symétrique côté vente (z ≥ +2). Non utilisée par défaut : le coût d'emprunt n'est pas modélisé.
+- **Mode long/short.** Option : symétrique côté vente (z ≥ +2). Non utilisée par défaut : le coût d'emprunt vaut 0 dans le résultat de base (scénarios en 2.21).
 - **Piège.** Tous ces seuils (2, 0,5, 4, 10 %, 20 jours) sont des **hypothèses saisies**, non optimisées et non tirées d'une source.
 
 ### 2.9 Causalité, biais d'anticipation (« look-ahead bias ») et décalage
@@ -129,7 +129,7 @@ Pour chaque concept : *en une phrase*, *l'intuition*, *dans le projet*, et *le p
 - **Nettoyage.** Doublons, valeurs invalides et sauts extrêmes (> 40 %) sont comptés ; sur la collecte du 2026-12-05 : 0, 0 et 0.
 
 ### 2.19 Tests et contrôles
-- **157 tests pytest** : collecte et cache avec réseau simulé (8), moteur et validation (18), régimes (7), contrôles (11), interface (7), ergonomie (15), introduction guidée (17), navigation (27), lectures de tableaux et cartes KPI (9), significativité (38).
+- **186 tests pytest** : collecte et cache avec réseau simulé (8), moteur et validation (18), régimes (7), contrôles (11), interface (7), ergonomie (15), introduction guidée (17), navigation (27), lectures de tableaux et cartes KPI (9), significativité (38), robustesse (29).
 - **16 contrôles à la demande** dans l'application (données, non-anticipation, alignement, coûts, capital, Réglage/Test) : 16 OK sur chacun des cinq actifs. Chaque contrôle a été éprouvé en lui injectant une erreur.
 - **Piège.** Des tests qui passent prouvent que le code fait ce qu'on a *écrit*, pas que la stratégie est bonne.
 
@@ -141,6 +141,17 @@ Pour chaque concept : *en une phrase*, *l'intuition*, *dans le projet*, et *le p
 - **Exposition égale.** Un achat-conservation réduit à la même part de temps investi (12 % pour SPY) sépare le choix des dates de la quantité de marché détenue.
 - **Walk-forward.** On règle sur 5 ans, on évalue sur l'année suivante, on avance d'un an (16 fenêtres sur SPY). Il montre si un résultat hors échantillon est stable.
 - **Piège.** Une petite valeur p ne dit ni « rentable » ni « le restera ». Avec cinq actifs testés, un seuil corrigé (Bonferroni) est 0,05 / 5 = 0,01 ; et le test ne distingue pas le retour à la moyenne de l'effet « acheter après une baisse dans un marché haussier ».
+
+### 2.21 Robustesse et réalisme : sensibilité, coûts, exécution, sous-périodes, univers élargi
+
+- **Idée.** Un résultat n'est crédible que s'il survit à de petits changements. La page *Robustesse* (module `meanrev/robustesse.py`) mesure la **fragilité** du résultat ; elle ne choisit aucun paramètre.
+- **Carte de sensibilité.** Le Sharpe de 30 combinaisons fenêtre × seuil d'entrée, calculé sur le **Réglage seulement**. Un plateau (cases voisines de même couleur) rassure ; une case isolée est suspecte. Sur SPY, la meilleure case (fenêtre 40, seuil 2,0, Sharpe 0,26) se détache de ses voisines de 0,31 : un pic. Le réglage par défaut est 3ᵉ sur 28.
+- **Coût d'équilibre.** Le coût par unité échangée pour lequel le rendement net s'annule ou rejoint l'achat-conservation. SPY : environ 91 bps pour un rendement nul (l'hypothèse est 7 bps) ; « jamais » face à l'achat-conservation (même sans coût, la stratégie reste dessous).
+- **Exécution à l'ouverture.** Au lieu d'agir à la clôture qui a produit le signal, on agit à l'ouverture suivante : la position tenue subit l'écart de nuit. Test de SPY : 84,1 % à la clôture, 76,1 % à l'ouverture, 73,6 % à la clôture suivante. L'écart n'a pas le même signe pour tous les actifs (GLD gagne 14,5 points).
+- **Sous-périodes.** Année civile par année civile. SPY : 20 années positives sur 22, mais seulement 7 années meilleures que l'achat-conservation. 2008 : +1,3 % contre −36,8 % (exposée 26 % du temps) : faible exposition, pas preuve de protection.
+- **Univers élargi.** 20 ETF au lieu de 5. 7 ont une valeur p sous 5 % (le hasard en donnerait environ 1) ; après la correction de Bonferroni (0,05 / 20 = 0,0025), 2 restent : SPY et XLI.
+- **Coût d'emprunt.** Paramètre `cout_emprunt_pct`, 0 par défaut ; la page montre des taux de **scénario** (0 à 5 % par an) sur le long/short, jamais des taux mesurés.
+- **Piège.** Dix-huit actifs sur vingt sont positifs sur 2020-2026, mais ce sont des actifs corrélés dans un marché haussier : ce ne sont pas vingt preuves indépendantes.
 
 ---
 
@@ -218,11 +229,23 @@ Premier trade de SPY sur le Test (`bt.trades` du moteur, cache du 2026-12-05).
 
 **Sensibilité, SPY, Test (net, un seul paramètre modifié) :** base 84,1 % · frais et glissement ×4 : 58,3 % · décalage de 2 barres : 73,6 % · seuil d'entrée 2,5 : 37,7 % (15 transactions) · fenêtre 40 jours : 35,6 % (17 transactions) · long/short : 52,2 % (70 transactions).
 
+**Robustesse (Test sauf mention contraire)**
+
+| Actif | Carte (Réglage) : Sharpe min à max, rang du réglage courant | Coût qui annule le rendement | Net : clôture / ouverture suivante / 2 barres |
+|---|---|---|---|
+| SPY | −0,50 à 0,26, 3ᵉ sur 28 | 91 bps | 84,1 % / 76,1 % / 73,6 % |
+| QQQ | −0,23 à 0,30, 1ᵉʳ sur 26 | 95 bps | 73,2 % / 50,3 % / 63,8 % |
+| IWM | −0,80 à 0,12, 8ᵉ sur 25 | 60 bps | 40,2 % / 32,6 % / 33,2 % |
+| GLD | −0,74 à 0,14, 9ᵉ sur 25 | 32 bps | 18,1 % / 32,6 % / 35,1 % |
+| TLT | −1,02 à 0,20, 11ᵉ sur 23 | jamais | −7,3 % / −9,2 % / −2,4 % |
+
+Univers élargi (20 actifs, 5 000 tirages) : 7 valeurs p sous 5 % (1 attendue par hasard), 2 après Bonferroni (SPY, XLI), 18 actifs positifs, 1 seul bat l'achat-conservation. SPY long/short : 52,2 % sans coût d'emprunt, 40,7 % à 5 % par an (scénario).
+
 **À retenir en cinq phrases**
 1. Moins de rendement que l'achat-conservation, mais des pertes maximales plus faibles sur les cinq actifs (la stratégie est exposée 12 à 23 % du temps).
 2. TLT : le retour à la moyenne échoue en tendance baissière.
-3. Le résultat dépend fortement des hypothèses : 40 jours ou un seuil de 2,5 divisent le rendement de SPY par plus de 2.
-4. 31 à 40 transactions : trop peu pour conclure sans précaution ; le test face au hasard aide mais ne corrige pas les essais multiples.
+3. Le résultat dépend fortement des hypothèses : 40 jours ou un seuil de 2,5 divisent le rendement de SPY par plus de 2 ; la carte de sensibilité montre un pic plutôt qu'un plateau.
+4. 31 à 40 transactions : trop peu pour conclure sans précaution ; le test face au hasard aide, mais sur 20 actifs seuls 2 passent la correction de Bonferroni.
 5. Données et résultats sont datés : une collecte plus récente peut les modifier (§6, question 31).
 
 ---
@@ -249,7 +272,7 @@ Pour ne pas rouvrir immédiatement une position juste après un stop alors que z
 À limiter la perte quand le retour attendu n'arrive pas : écart qui s'aggrave (|z| ≥ 4), perte de 10 % depuis l'entrée, ou durée maximale de 20 jours. Ils sont eux aussi des hypothèses, non optimisées.
 
 **6. Pourquoi « long seulement » par défaut ?**
-Vendre à découvert implique un coût d'emprunt que le projet ne modélise pas. Le mode long/short existe mais donne 52,2 % net sur SPY (70 transactions) contre 84,1 % en long seulement.
+Vendre à découvert implique un coût d'emprunt que le résultat de base ne modélise pas (0 par défaut) ; la page Robustesse en montre l'effet pour des taux de scénario de 0 à 5 % par an. Le mode long/short donne 52,2 % net sur SPY (70 transactions) sans coût d'emprunt, contre 84,1 % en long seulement ; à 5 % par an il tombe à 40,7 %.
 
 **7. Le retour à la moyenne est-il compatible avec des marchés efficients ?**
 Pas facilement : si les prix intégraient toute l'information, un écart passé ne prédirait rien. Le projet ne teste pas l'efficience des marchés ; il teste une règle précise sur un historique précis. Le résultat (instructif, pas concluant) ne tranche pas la question.
@@ -317,13 +340,13 @@ Forte. Sur SPY (Test) : fenêtre de 40 jours, 35,6 % ; seuil d'entrée 2,5, 37,7
 ### E. Limites et pistes
 
 **26. Quelle est la principale limite du projet ?**
-Le faible nombre de transactions (31 à 40 par actif sur le Test), associé à des tests de significativité qui ne corrigent pas les essais multiples. Viennent ensuite l'exécution optimiste à la clôture du signal, les données Yahoo non officielles, l'absence de coût d'emprunt et d'impôts, et l'univers de cinq ETF américains.
+Le faible nombre de transactions (31 à 40 par actif sur le Test), associé à des tests de significativité dont seule la page Robustesse corrige les essais multiples entre actifs. Viennent ensuite l'exécution à la clôture du signal (mesurée à l'ouverture suivante : l'effet va de −23 à +15 points selon l'actif), les données Yahoo non officielles, l'absence de coût d'emprunt dans le résultat de base et d'impôts, et un univers d'ETF américains (cinq, puis vingt dans la page Robustesse).
 
 **27. Que faudrait-il pour conclure ?**
-Plus d'actifs et de périodes, une correction des essais multiples, des coûts et une exécution plus réalistes, et idéalement des données réellement nouvelles après le Test.
+Des données réellement nouvelles après le Test, d'abord. Nous avons déjà élargi à 20 actifs avec une correction de Bonferroni, mesuré l'exécution à l'ouverture et les coûts (questions 39 à 42) ; il resterait un historique plus long, d'autres marchés, des coûts mesurés (écart achat-vendre) et des essais de paramètres corrigés.
 
 **28. L'exécution à la clôture du signal est-elle réaliste ?**
-Non, elle est optimiste : le prix de clôture n'est connu qu'à la clôture. Le décalage de 2 barres (exécution à la clôture suivante) coûte environ 10 points sur SPY (84,1 % → 73,6 %). C'est une limite assumée et documentée.
+Elle est discutable : le prix de clôture n'est connu qu'à la clôture, on ne peut pas toujours agir à ce prix. Le décalage de 2 barres (exécution à la clôture suivante) coûte environ 10 points sur SPY (84,1 % → 73,6 %). L'exécution à l'ouverture suivante donne 76,1 % (question 40). C'est une limite assumée et documentée.
 
 **29. Les régimes de marché apportent-ils une conclusion ?**
 Descriptive seulement. Sur SPY (période complète), la contribution se concentre dans le régime « volatilité haute / tendance » (+127,8 % cumulés, 187 jours exposés). Les seuils sont arbitraires et la période inclut le Réglage.
@@ -346,7 +369,7 @@ Rendre visibles et modifiables les hypothèses, les signaux, les coûts et les l
 Répondez honnêtement et précisément, y compris sur l'aide d'un assistant d'IA si elle a été utilisée, et soyez capable d'expliquer chaque partie : c'est exactement le but de cette fiche. Un jury accepte l'aide d'un outil ; il n'accepte pas qu'on ne sache pas expliquer ce qu'on présente.
 
 **35. Qu'est-ce qui n'a pas été fait ?**
-Significativité limitée au test face au hasard, sans correction des essais multiples ; pas de coût d'emprunt, de levier financé ni d'impôts ; pas de vérification de l'interface dans un navigateur de test automatisé ; pas de fichier Power BI ; textes intégraux des références non lus ; clauses d'utilisation de Yahoo non vérifiées.
+Significativité limitée au test face au hasard (correction de Bonferroni seulement entre actifs, sur la page Robustesse) ; pas de coût d'emprunt dans le résultat de base (scénarios seulement), de levier financé ni d'impôts ; pas de vérification de l'interface dans un navigateur de test automatisé ; pas de fichier Power BI ; textes intégraux des références non lus ; clauses d'utilisation de Yahoo non vérifiées.
 
 ### G. Significativité
 
@@ -359,6 +382,20 @@ QQQ : p ≈ 0,015 ; IWM : p ≈ 0,09 ; GLD : p ≈ 0,28 ; TLT : p ≈ 0,25. Cinq
 **38. Le walk-forward confirme-t-il que la stratégie est bonne ?**
 Il montre que la stratégie reste positive (13 fenêtres sur 16 pour SPY) mais loin derrière l'achat-conservation (+92 % réoptimisée et +149 % à réglages fixes, contre +709 % sur 2010-2026), et qu'elle ne bat l'achat-conservation que dans 3 fenêtres sur 16. Réoptimiser à chaque fenêtre fait moins bien que garder les réglages fixes : choisir sur le passé récent n'apporte rien ici. Ne pas conclure « la stratégie est rentable ».
 
+### H. Robustesse et réalisme
+
+**39. Votre résultat tient-il si on change un peu les réglages ?**
+Pas vraiment. Sur le Réglage de SPY, le Sharpe de 28 combinaisons fenêtre × seuil va de −0,50 à 0,26 ; 46 % sont positives et la meilleure case (fenêtre 40, seuil 2,0) se détache de ses voisines de 0,31 : c'est un pic plutôt qu'un plateau. Notre réglage par défaut, choisi avant, se classe 3ᵉ. À dire : la carte mesure la fragilité, elle ne sert pas à choisir un réglage (cela contaminerait le Test).
+
+**40. L'exécution à la clôture du signal n'est-elle pas irréaliste ?**
+C'est une hypothèse optimiste, et nous l'avons mesurée : exécuter à l'ouverture suivante donne 76,1 % au lieu de 84,1 % sur SPY, 50,3 % au lieu de 73,2 % sur QQQ, mais 32,6 % au lieu de 18,1 % sur GLD. L'effet n'a donc pas le même signe partout, et il est mesuré sur un seul historique par actif. Les stops restent évalués sur les clôtures.
+
+**41. À partir de quels frais la stratégie cesse-t-elle de gagner de l'argent ?**
+Sur le Test de SPY, le rendement net s'annule vers 91 points de base par unité échangée, soit 13 fois l'hypothèse (7 bps) ; 95 bps pour QQQ, 32 bps pour GLD. Mais face à l'achat-conservation, aucun coût n'explique l'écart : même gratuite, la stratégie reste dessous sur les quatre actifs qui ont fortement monté. Le modèle de coût est linéaire et constant : pas d'écart achat-vendre variable ni d'impact de marché.
+
+**42. Avez-vous essayé d'autres actifs ? Qu'est-ce que cela change ?**
+Oui, 20 ETF (secteurs américains, pays, obligations d'entreprises, argent). 7 ont une valeur p sous 5 %, alors que le hasard seul en donnerait environ 1 ; après correction de Bonferroni (seuil 0,0025), 2 restent : SPY et XLI. 18 actifs sur 20 sont positifs sur 2020-2026, mais un seul bat l'achat-conservation. À dire : ces actifs sont corrélés, ce ne sont pas 20 expériences indépendantes, et un marché haussier peut expliquer le signe positif (nous ne l'avons pas isolé).
+
 ---
 
 ## 7. Ce qu'il ne faut pas dire (et quoi dire à la place)
@@ -368,7 +405,7 @@ Il montre que la stratégie reste positive (13 fenêtres sur 16 pour SPY) mais l
 | « La stratégie est rentable » | « Elle rapporte 84,1 % net sur le Test de SPY, moins que l'achat-conservation, sur 36 transactions » | Rentable suppose une conclusion que les données ne permettent pas |
 | « Elle bat le marché » | « Elle fait moins bien en rendement, avec des pertes maximales plus faibles » | Faux sur le rendement pour 4 actifs sur 5 |
 | « Le Test est totalement propre » | « Les paramètres ont été fixés avant ; l'interface affiche pourtant le Test » | Discipline, pas barrière technique |
-| « Il n'y a aucune fuite d'information » | « Le décalage est appliqué une fois, vérifié par tests et contrôles ; l'exécution à la clôture reste optimiste » | On prouve des vérifications, pas l'absence de toute erreur |
+| « Il n'y a aucune fuite d'information » | « Le décalage est appliqué une fois, vérifié par tests et contrôles ; l'exécution à la clôture reste une hypothèse, mesurée à l'ouverture suivante (page Robustesse) » | On prouve des vérifications, pas l'absence de toute erreur |
 | « Les données sont exactes » | « Données Yahoo non officielles, ajustées rétroactivement, nettoyées et tracées » | Source gratuite sans garantie |
 | « Ça marchera dans le futur » | « Le passé ne garantit pas le futur ; projet éducatif, pas un conseil en investissement » | Mention obligatoire |
 | « J'ai lu Bollinger / Poterba & Summers / Sharpe… » | « Références citées dans `Sources.md` ; textes intégraux non lus » | Les références ont été recoupées, pas lues en entier |
@@ -409,6 +446,6 @@ Il montre que la stratégie reste positive (13 fenêtres sur 16 pour SPY) mais l
 
 **Dans l'application** (`python -m streamlit run app.py`, actif SPY) : ouvrir *Signal › Z-score* et repérer le trade d'octobre 2020 ; changer la fenêtre de 20 à 40 jours et voir le nombre de transactions passer de 36 à 17 (Test) ; porter les frais à 20 pb ; sélectionner TLT pour voir l'échec ; ouvrir *Contrôle et aide › Contrôles* et exécuter les 16 contrôles. Le scénario d'oral complet (environ 7 minutes) est dans `DEMO.md`.
 
-**Pour le diaporama** : les diapositives 16 à 20 (annexes) reprennent les idées clés, les formules, le trade pas à pas et huit questions probables. Les notes de l'orateur contiennent un texte à dire pour chaque diapositive.
+**Pour le diaporama** : les diapositives 16 à 22 (annexes) reprennent les idées clés, les formules, le trade pas à pas, huit questions probables, le test face au hasard et la robustesse. Les notes de l'orateur contiennent un texte à dire pour chaque diapositive.
 
 **Dernier conseil** : vous n'avez pas à savoir tout réciter. Il suffit de savoir expliquer simplement les cinq choses qui comptent : *l'idée, le z-score, le décalage, la séparation Réglage/Test, et pourquoi le résultat n'est pas concluant*. Le reste se retrouve dans ce document.

@@ -22,6 +22,25 @@ UNIVERS = {
     "GLD": "Or physique",
     "TLT": "Obligations du Trésor US 20 ans et plus",
 }
+# Univers ÉLARGI (phase 2) : 15 ETF supplémentaires, également cotés en USD, utilisés seulement par l'onglet « Univers élargi » de la
+# page Robustesse (secteurs américains, pays/zones, obligations d'entreprises, argent). Ils ne remplacent pas l'univers principal ci-dessus.
+UNIVERS_ETENDU = {
+    "XLK": "Secteur américain : technologie",
+    "XLF": "Secteur américain : finance",
+    "XLE": "Secteur américain : énergie",
+    "XLV": "Secteur américain : santé",
+    "XLY": "Secteur américain : consommation discrétionnaire",
+    "XLP": "Secteur américain : consommation de base",
+    "XLI": "Secteur américain : industrie",
+    "XLU": "Secteur américain : services aux collectivités",
+    "XLB": "Secteur américain : matériaux",
+    "EFA": "Actions des pays développés hors Amérique du Nord",
+    "EEM": "Actions des pays émergents",
+    "EWJ": "Actions japonaises",
+    "EWZ": "Actions brésiliennes",
+    "LQD": "Obligations d'entreprises américaines (qualité investissement)",
+    "SLV": "Argent physique",
+}
 DEBUT_DEFAUT = "2005-01-01"
 FREQUENCE = "1d"            # barres quotidiennes
 DEVISE_ATTENDUE = "USD"
@@ -46,6 +65,8 @@ class Params:
     part_reglage: float = 0.70     # part chronologique de la période Réglage
     taux_sans_risque: float = 0.02 # annuel, utilisé uniquement pour le ratio de Sharpe
     decalage: int = 1              # 1 = signal à la clôture t -> position effective t+1
+    execution: str = "cloture"     # "cloture" : exécution au prix de clôture ; "ouverture" : à l'ouverture de la barre suivante
+    cout_emprunt_pct: float = 0.0  # coût annuel d'emprunt des positions short, en % (0 = non modélisé)
 
     def valider(self) -> None:
         assert self.fenetre >= 2, "La fenêtre glissante doit être d'au moins 2 jours."
@@ -56,6 +77,9 @@ class Params:
         assert 0.1 <= self.part_reglage <= 0.9, "La part de Réglage doit être comprise entre 10 % et 90 %."
         assert self.decalage in (1, 2), "Le décalage d'exécution doit être de 1 ou 2 barres."
         assert self.frais_bps >= 0 and self.slippage_bps >= 0, "Les frais et le slippage ne peuvent pas être négatifs."
+        assert self.execution in ("cloture", "ouverture"), "L'exécution doit être « cloture » ou « ouverture »."
+        assert self.execution == "cloture" or self.decalage == 1, "L'exécution à l'ouverture suppose un décalage de 1 barre."
+        assert self.cout_emprunt_pct >= 0, "Le coût d'emprunt ne peut pas être négatif."
 
     def dict(self) -> dict:
         return asdict(self)
@@ -91,6 +115,11 @@ def tableau_parametres(p: Params = Params()) -> list[dict]:
          "Justification": "Convention standard ; rendement annualisé composé, volatilité × √252."},
         {"Paramètre": "Durée max. de détention", "Valeur": f"{p.duree_max} jours", "Statut": H,
          "Justification": "Sortie forcée si le retour à la moyenne n'a pas lieu."},
+        {"Paramètre": "Prix d'exécution", "Valeur": "clôture du jour du signal" if p.execution == "cloture" else "ouverture de la barre suivante",
+         "Statut": H, "Justification": "Clôture : hypothèse optimiste (on ne peut pas toujours agir au prix de clôture qui a produit le signal). "
+                                      "Ouverture : variante plus réaliste, testée dans la page Robustesse."},
+        {"Paramètre": "Coût d'emprunt du short", "Valeur": f"{p.cout_emprunt_pct:.2f} % par an" if p.cout_emprunt_pct else "non modélisé", "Statut": H,
+         "Justification": "Sans effet en « long seulement ». Aucun taux d'emprunt n'est mesuré dans les données : la page Robustesse montre l'effet de plusieurs valeurs."},
         {"Paramètre": "Décalage d'exécution", "Valeur": f"{p.decalage} barre", "Statut": "valeur fournie",
          "Justification": "Imposé par le cahier des charges : signal en t, effet en t+1."},
     ]

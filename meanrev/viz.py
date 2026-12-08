@@ -187,3 +187,92 @@ def fig_wf_capital(synth, capital) -> go.Figure:
         fig.add_trace(go.Scatter(x=bh.index, y=(bh / capital).to_numpy(), name="Achat-conservation",
                                  line=dict(color=CLAIR, dash="dot", width=1.4)))
     return fig
+
+
+# ---------------------------------------------------------------------------------------------------- phase 2 : robustesse
+def fig_sensibilite(carte, fenetre_base=None, seuil_base=None) -> go.Figure:
+    """Carte de chaleur du Sharpe (Réglage) selon la fenêtre et le seuil d'entrée ; cases grisées si trop peu de transactions."""
+    fens = sorted(carte["fenetre"].unique())
+    ses = sorted(carte["seuil_entree"].unique())
+    z = np.full((len(fens), len(ses)), np.nan)
+    txt = [["" for _ in ses] for _ in fens]
+    for _, r in carte.iterrows():
+        i, j = fens.index(r["fenetre"]), ses.index(r["seuil_entree"])
+        if r["fiable"]:
+            z[i, j] = r["sharpe"]
+        sh = "n/d" if np.isnan(r["sharpe"]) else f"{r['sharpe']:.2f}".replace(".", ",").replace("-", "−")
+        txt[i][j] = f"<b>{sh}</b> ({int(r['transactions'])})"
+    fig = _base("Sharpe sur le Réglage selon la fenêtre et le seuil d'entrée", "Fenêtre glissante (jours)", 420)
+    fig.update_layout(xaxis_title="Seuil d'entrée |z|", hovermode="closest", showlegend=False)
+    bornes = float(np.nanmax(np.abs(z))) if np.isfinite(z).any() else 1.0
+    fig.add_trace(go.Heatmap(z=z, x=[f"{s:g}".replace(".", ",") for s in ses], y=[str(f) for f in fens], text=txt, texttemplate="%{text}", textfont=dict(size=12, color=ENCRE),
+                             colorscale=[[0, ROUGE], [0.5, "#F4F4F0"], [1, VERT]], zmin=-bornes, zmax=bornes, zmid=0, xgap=3, ygap=3,
+                             colorbar=dict(title=dict(text="Sharpe"), thickness=12), hoverongaps=False,
+                             hovertemplate="Fenêtre %{y} j, seuil %{x}<br>Sharpe %{z:.2f}<extra></extra>"))
+    fig.update_xaxes(type="category")
+    fig.update_yaxes(type="category", autorange="reversed")
+    if fenetre_base in fens and seuil_base in ses:
+        j, i = ses.index(seuil_base), fens.index(fenetre_base)
+        fig.add_shape(type="rect", x0=j - 0.5, x1=j + 0.5, y0=i - 0.5, y1=i + 0.5, line=dict(color=ENCRE, width=3), xref="x", yref="y")
+    return fig
+
+
+def fig_cout(courbe, cout_courant, eq_zero=None, ref_bh=None) -> go.Figure:
+    """Rendement net selon le coût total par unité échangée ; repères : coût courant, rendement nul, achat-conservation."""
+    fig = _base("Rendement net selon les coûts de transaction", "Rendement net (%)", 380)
+    fig.update_layout(xaxis_title="Coût total par unité échangée : frais + slippage (points de base)", hovermode="x unified")
+    fig.add_trace(go.Scatter(x=courbe["cout_bps"], y=courbe["rendement"] * 100, mode="lines+markers", name="Stratégie (Test)",
+                             line=dict(color=ENCRE, width=2), marker=dict(size=6),
+                             hovertemplate="%{x:.0f} bps : %{y:.1f} %<extra></extra>"))
+    fig.add_hline(y=0, line_color=GRIS, line_width=1)
+    if ref_bh is not None and ref_bh == ref_bh:
+        fig.add_hline(y=ref_bh * 100, line_dash="dot", line_color=ARDOISE, annotation_text="Achat-conservation", annotation_font_color=GRIS)
+    fig.add_vline(x=cout_courant, line_dash="dash", line_color=GRIS, annotation_text="Hypothèse courante", annotation_position="top",
+                  annotation_font_color=GRIS)
+    if eq_zero is not None:
+        fig.add_vline(x=eq_zero, line_color=ROUGE, line_dash="dot", annotation_text="Rendement nul", annotation_position="bottom right",
+                      annotation_font_color=ROUGE)
+    return fig
+
+
+def fig_executions(tab) -> go.Figure:
+    """Rendement net par convention d'exécution, Réglage et Test."""
+    fig = _base("Rendement net selon le moment d'exécution", "Rendement net (%)", 360)
+    fig.update_layout(xaxis_title="Convention d'exécution", barmode="group", hovermode="x unified")
+    for periode, c in (("Réglage", ARDOISE), ("Test", ENCRE)):
+        t = tab[tab["Période"] == periode]
+        fig.add_trace(go.Bar(x=t["Exécution"], y=t["Rendement net"] * 100, name=periode, marker_color=c,
+                             hovertemplate="%{y:.1f} %<extra>" + periode + "</extra>"))
+    return fig
+
+
+def fig_annees(tab) -> go.Figure:
+    """Rendement par année civile : stratégie et achat-conservation. Les années de crise du plan (2008, 2020, 2022) sont ombrées."""
+    fig = _base("Rendement net par année civile", "Rendement (%)", 380)
+    fig.update_layout(xaxis_title="Année", barmode="group", hovermode="x unified")
+    x = [str(a) for a in tab["Année"]]
+    fig.update_xaxes(type="category")   # sans cela, « 2008 » serait lu comme un nombre et les barres s'écraseraient
+    fig.add_trace(go.Bar(x=x, y=tab["Stratégie"] * 100, name="Stratégie (nette)", marker_color=ENCRE))
+    fig.add_trace(go.Bar(x=x, y=tab["Achat-conservation"] * 100, name="Achat-conservation", marker_color=CLAIR))
+    for an in (2008, 2020, 2022):
+        if str(an) in x:
+            i = x.index(str(an))
+            fig.add_vrect(x0=i - 0.5, x1=i + 0.5, fillcolor="rgba(100,116,139,0.10)", line_width=0, layer="below")
+    return fig
+
+
+def fig_panorama(tab, seuil_bonferroni) -> go.Figure:
+    """Valeur p « face au hasard » de chaque actif (échelle logarithmique), avec le seuil de 5 % et celui de Bonferroni."""
+    t = tab.dropna(subset=["Valeur p"]).sort_values("Valeur p")
+    fig = _base("Valeur p face au hasard, actif par actif (Test)", "Valeur p (échelle logarithmique)", 380)
+    fig.update_layout(xaxis_title="Actif (du plus au moins distinguable du hasard)", hovermode="closest", showlegend=False)
+    couleurs = [VERT if v < seuil_bonferroni else (ARDOISE if v < 0.05 else CLAIR) for v in t["Valeur p"]]
+    fig.add_trace(go.Scatter(x=t["Actif"], y=t["Valeur p"], mode="markers", marker=dict(size=11, color=couleurs, line=dict(color=ENCRE, width=1)),
+                             hovertemplate="%{x} : p = %{y:.4f}<extra></extra>"))
+    # Sur un axe logarithmique, les annotations de add_hline sont mal placées : on les pose à la main (coordonnée y = log10).
+    for y, nom, c, dash, pos in ((0.05, "5 %", GRIS, "dash", "top"), (seuil_bonferroni, "Seuil corrigé (Bonferroni)", VERT, "dot", "bottom")):
+        fig.add_hline(y=y, line_dash=dash, line_color=c)
+        fig.add_annotation(x=1, xref="paper", xanchor="right", y=float(np.log10(y)), yref="y", yanchor=pos, text=nom, showarrow=False,
+                           font=dict(color=c, size=12))
+    fig.update_yaxes(type="log", tickvals=[0.001, 0.01, 0.1, 1], ticktext=["0,001", "0,01", "0,1", "1"], range=[-3.3, 0.1])
+    return fig

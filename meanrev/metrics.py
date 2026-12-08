@@ -37,7 +37,7 @@ def metriques(bt: Backtest) -> dict:
         m["sharpe"] = float((net.mean() - rf_j) / sd * math.sqrt(config.PERIODES_ANNEE))
     m["max_drawdown"] = float(drawdown(df["capital"]).min())
     m["exposition_temps"] = float((df["exposition"] != 0).mean())
-    m["couts_totaux_usd"] = float((df["cout"] * df["capital"].shift(1).fillna(p.capital)).sum())
+    m["couts_totaux_usd"] = float(((df["cout"] + df["cout_emprunt"]) * df["capital"].shift(1).fillna(p.capital)).sum())
     if len(tr):
         m["taux_gain"] = float((tr["resultat_net"] > 0).mean())
         m["resultat_moyen_par_trade"] = float(tr["resultat_net"].mean())
