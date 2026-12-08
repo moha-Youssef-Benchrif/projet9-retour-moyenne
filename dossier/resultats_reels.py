@@ -24,7 +24,7 @@ sys.path.insert(0, str(RACINE))
 from meanrev import config  # noqa: E402
 from meanrev.config import Params  # noqa: E402
 from meanrev.engine import backtest  # noqa: E402
-from meanrev import robustesse, statistiques  # noqa: E402
+from meanrev import diagnostic, robustesse, statistiques  # noqa: E402
 from meanrev.metrics import evaluer_reglage_test, reference_achat_conserve  # noqa: E402
 
 SCENARIOS = {
@@ -130,6 +130,28 @@ def main() -> None:
     px_spy = lire(cache, "SPY", a.jusqu_a)
     sortie["robustesse"]["emprunt_spy"] = robustesse.scenarios_emprunt(px_spy, p).to_dict(orient="records")
 
+    # --- diagnostic (phase 3) : Hurst / ADF / demi-vie, signal isolé, taille de position, paires ------------------------------------
+    series_u = {t: lire(cache, t, a.jusqu_a) for t in config.UNIVERS}
+    tab_d = diagnostic.tableau_diagnostic(series_u, p, n_perm=200)
+    ev_sig = {}
+    for t in ("SPY", "TLT"):
+        dd = evaluer_reglage_test(series_u[t], p)["dates"]
+        ev_sig[t] = diagnostic.etude_evenements(series_u[t], p, dd["debut_test"], dd["fin_test"]).to_dict(orient="records")
+    tailles = {}
+    for t in ("SPY", "TLT"):
+        tab_t, _ = diagnostic.comparer_tailles(series_u[t], p)
+        tailles[t] = tab_t.to_dict(orient="records")
+    pr = diagnostic.paire(series_u["QQQ"], series_u["SPY"], p)
+    tab_p, extra_p = diagnostic.portage_paire(pr, p, n_tirages=5000)
+    sortie["diagnostic"] = {
+        "tableau": tab_d.to_dict(orient="records"), "evenements_test": ev_sig, "tailles": tailles,
+        "paire_qqq_spy": {"beta": pr["beta"], "beta_test": pr["beta_test"], "eg_reglage": pr["eg_reglage"], "adf_test": pr["adf_test"],
+                           "demi_vie_reglage": pr["demi_vie_reglage"], "demi_vie_test": pr["demi_vie_test"],
+                           "correlation_rendements": pr["correlation_rendements"], "portage": tab_p.to_dict(orient="records"),
+                           "hasard": extra_p["hasard"]},
+        "balayage_paires": diagnostic.balayage_paires(series_u, p).to_dict(orient="records"),
+    }
+
     prix = lire(cache, "SPY", a.jusqu_a)
     d = evaluer_reglage_test(prix, p)["dates"]
     for nom, modif in SCENARIOS.items():
@@ -178,6 +200,27 @@ def main() -> None:
     print(f"  Univers élargi ({pan['n_actifs']} actifs, coupe {sortie['robustesse']['panorama']['fin_commune']}, 5 000 tirages) : "
           f"p<5 % : {pan['n_p_05']} (attendu {pan['attendu_hasard']:.1f}) ; Bonferroni ({pan['seuil_bonferroni']:.4f}) : {pan['n_bonferroni']} {pan['actifs_bonferroni']} ; "
           f"net>0 : {pan['n_positifs']} ; bat B&H : {pan['n_gagne_bh']}")
+    dg = sortie["diagnostic"]
+    print("\nDiagnostic (phase 3) :")
+    for r in dg["tableau"]:
+        if r["Période"] == "Toute la période":
+            continue
+        print(f"  {r['Actif']:4s} {r['Période']:8s} H={nb(r['Hurst'])} [{nb(r['Hurst bas'])} ; {nb(r['Hurst haut'])}] ADF={nb(r['ADF'])} (seuil {nb(r['ADF seuil 5 %'])}) "
+              f"demi-vie={r['Demi-vie (jours)']:.0f} j excès10j={pc(r['Excès à 10 j après signal'])} t={nb(r['t signal'])} "
+              f"stratégie={pc(r['Rendement net stratégie'])} B&H={pc(r['Achat-conservation'])}")
+    for t, lignes in dg["tailles"].items():
+        for r in lignes:
+            if r["Période"] == "Test":
+                print(f"  taille {t} {r['Taille']:10s} net={pc(r['Rendement net'])} vol={pc(r['Volatilité'])} sharpe={nb(r['Sharpe'])} maxDD={pc(r['Perte maximale'])} taille moy={nb(r['Taille moyenne en position'])}")
+    pq = dg["paire_qqq_spy"]
+    cle_emp = "Coût d'emprunt (% par an)"
+    scen = " ; ".join(f"emprunt {r[cle_emp]:.0f} % : {pc(r['Rendement net'])}" for r in pq["portage"])
+    print(f"  Paire QQQ/SPY : β={nb(pq['beta'])} (Test {nb(pq['beta_test'])}) EG={nb(pq['eg_reglage']['stat'])} (seuil {nb(pq['eg_reglage']['cv'])}) "
+          f"ADF Test={nb(pq['adf_test']['stat'])} (seuil {nb(pq['adf_test']['cv'])}) demi-vie {pq['demi_vie_reglage']['jours']:.0f}/{pq['demi_vie_test']['jours']:.0f} j | "
+          f"{scen} | p hasard={pq['hasard']['p_rendement']:.4f}")
+    bp = dg["balayage_paires"]
+    print(f"  Paires : {len(bp)} testées, cointégrées (Réglage) : {sum(1 for r in bp if r['Cointégrée (Réglage)'])}, "
+          f"tenant hors échantillon : {sum(1 for r in bp if r['Tient hors échantillon'])}")
     print("\nSensibilité SPY, Test :")
     for nom, m in sortie["sensibilite_spy_test"].items():
         print(f"  {nom:20s} trades={m['nb_transactions']:3d} net={pc(m['rendement_total'])} sharpe={nb(m['sharpe'])} maxDD={pc(m['max_drawdown'])}")

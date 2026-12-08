@@ -28,10 +28,11 @@ Carnet : `Projet9_RetourMoyenne.ipynb` (exécutable de haut en bas). Sources : [
 | `meanrev/ui.py` | Habillage : CSS, cartes KPI, tableaux (formats français, pastilles, barres), notes de lecture |
 | `meanrev/statistiques.py` | Significativité : entrées au hasard (Monte Carlo), bootstrap par blocs, walk-forward, exposition égale |
 | `meanrev/robustesse.py` | Robustesse : carte de sensibilité, coût d'équilibre, exécution à l'ouverture, sous-périodes, univers élargi, coût d'emprunt |
+| `meanrev/diagnostic.py` | Diagnostic : exposant de Hurst, test ADF, demi-vie, rendement après signal, taille de position par cible de volatilité, paires et cointégration |
 | `meanrev/lecture.py` | Phrases de lecture calculées à partir des chiffres (sans Streamlit) |
 | `.streamlit/config.toml` | Thème (blanc cassé, noir d'encre, gris), barre d'outils minimale |
 | `app.py` | Interface Streamlit |
-| `tests/` | 186 tests pytest |
+| `tests/` | 215 tests pytest |
 
 ## Rapport de fin d'année (PDF)
 
@@ -39,7 +40,7 @@ Carnet : `Projet9_RetourMoyenne.ipynb` (exécutable de haut en bas). Sources : [
 
 ## Diaporama
 
-`Projet9_Presentation.pptx` (15 diapositives et 7 d'annexes de révision, notes de l'orateur). Pour préparer l'oral : `REVISION.md` (concepts, formules, exemple chiffré, 42 questions du jury avec réponses modèles, auto-test). Régénération : `cd presentation && npm install`, `node capture_app.js` (application lancée sur le port 8501), puis `PPTX_SKILL_DIR=<dossier du skill pptx> NODE_PATH=$(pwd)/node_modules node build_pptx.js` (sans `PPTX_SKILL_DIR`, le diaporama est généré mais ses couleurs de thème restent celles d'Office). Les graphiques de résultats sont natifs ; les figures « prix » et « z-score » viennent de données fictives et sont signalées comme telles.
+`Projet9_Presentation.pptx` (15 diapositives et 8 d'annexes de révision, notes de l'orateur). Pour préparer l'oral : `REVISION.md` (concepts, formules, exemple chiffré, 46 questions du jury avec réponses modèles, auto-test). Régénération : `cd presentation && npm install`, `node capture_app.js` (application lancée sur le port 8501), puis `PPTX_SKILL_DIR=<dossier du skill pptx> NODE_PATH=$(pwd)/node_modules node build_pptx.js` (sans `PPTX_SKILL_DIR`, le diaporama est généré mais ses couleurs de thème restent celles d'Office). Les graphiques de résultats sont natifs ; les figures « prix » et « z-score » viennent de données fictives et sont signalées comme telles.
 
 ## Interface : habillage
 
@@ -47,7 +48,7 @@ Thème « SaaS minimaliste » : fond blanc cassé (`#F9F9F6`), texte noir d'encr
 
 ## Interface : navigation
 
-Barre latérale (actif, mise à jour, hypothèses, période) puis une navigation à deux niveaux : cinq groupes (*Signal*, *Résultat*, *Analyse*, *Données*, *Contrôle et aide*) et quinze pages : *Prix, Z-score, Positions, Capital, Drawdown, Transactions, Régimes, Réglage vs Test, Significativité, Robustesse, Comparaison actifs, Traçabilité, Hypothèses, Contrôles, Aide et sources*. La page s'inscrit dans l'URL (`?nav_groupe=Analyse&nav_page=Régimes`) : un lien l'ouvre directement et le bouton précédent du navigateur fonctionne. Seule la page ouverte s'exécute : environ 0,76 s par interaction avec les 13 onglets de l'ancienne navigation rendus, environ 0,28 s depuis que seule la page ouverte s'exécute (mesure `AppTest` sur les données réelles). Des boutons « précédent » et « suivant » parcourent les pages dans l'ordre de lecture. Les contrôles et la suite pytest ne s'exécutent qu'au clic. Le glossaire et les limites de la page Aide sont dupliqués dans le dossier de présentation (`dossier/contenu.md`) : à garder synchronisés.
+Barre latérale (actif, mise à jour, hypothèses, période) puis une navigation à deux niveaux : cinq groupes (*Signal*, *Résultat*, *Analyse*, *Données*, *Contrôle et aide*) et seize pages : *Prix, Z-score, Positions, Capital, Drawdown, Transactions, Régimes, Réglage vs Test, Significativité, Robustesse, Diagnostic, Comparaison actifs, Traçabilité, Hypothèses, Contrôles, Aide et sources*. La page s'inscrit dans l'URL (`?nav_groupe=Analyse&nav_page=Régimes`) : un lien l'ouvre directement et le bouton précédent du navigateur fonctionne. Seule la page ouverte s'exécute : environ 0,76 s par interaction avec les 13 onglets de l'ancienne navigation rendus, environ 0,28 s depuis que seule la page ouverte s'exécute (mesure `AppTest` sur les données réelles). Des boutons « précédent » et « suivant » parcourent les pages dans l'ordre de lecture. Les contrôles et la suite pytest ne s'exécutent qu'au clic. Le glossaire et les limites de la page Aide sont dupliqués dans le dossier de présentation (`dossier/contenu.md`) : à garder synchronisés.
 
 Ergonomie (audit de Nielsen, note moyenne 3,3 / 5) : les hypothèses sont regroupées en trois volets avec info-bulles ; un bouton rétablit les valeurs par défaut ; une erreur de téléchargement s'affiche en phrase claire avec un bouton « Réessayer » (le détail technique reste à part) ; les nombres sont au format français (« 5 516 », « 72,5 % »). Les curseurs suivent la langue du navigateur et gardent le point décimal.
 
@@ -95,6 +96,16 @@ Question : le résultat tient-il quand on change un peu les réglages, les coût
 5. **Univers élargi** : les mêmes hypothèses sur `config.UNIVERS` (5 ETF) et `config.UNIVERS_ETENDU` (15 ETF : 9 secteurs américains, EFA, EEM, EWJ, EWZ, LQD, SLV), valeurs p face au hasard et correction de Bonferroni. Les données de ces 15 ETF ne sont pas versionnées (`data/cache/` est ignoré, données Yahoo non redistribuables) : le bouton de la page les télécharge.
 
 Résultats réels (collecte du 2026-12-05, ouvertures du 2026-12-08) : `RAPPORT.md`, section 2 ter, et `REVISION.md`, section 2.21 et questions 39 à 42. Limites : un seul historique par actif ; les 20 actifs sont corrélés ; coût linéaire et constant ; les ouvertures viennent de la seule source Yahoo.
+
+## Diagnostic (page *Diagnostic*, module `meanrev/diagnostic.py`)
+
+Question : la série de prix revient-elle vraiment vers sa moyenne, et la stratégie en tire-t-elle parti ? Trois onglets, aucun ne choisit un paramètre :
+
+1. **Retour à la moyenne** : exposant de Hurst (dispersion des variations de log-prix à 20 horizons de 2 à 100 jours, avec l'intervalle à 95 % obtenu en mélangeant 200 fois les rendements), test de Dickey-Fuller augmenté (retards choisis par le critère d'Akaike ; valeurs critiques de MacKinnon 2010 recopiées dans le code, `statsmodels` n'étant pas une dépendance, et vérifiées par simulation), demi-vie d'Ornstein-Uhlenbeck, par actif et par période (Réglage, Test, toute la période). Étude d'événements : rendement moyen *h* jours après un franchissement du seuil, moins celui d'un jour quelconque, événements espacés d'au moins *h* jours, statistique *t*.
+2. **Taille de position** : même signal, taille fixe ou cible de volatilité (5, 10, 15, 20 % annualisés) : taille = min(levier, cible ÷ volatilité sur 20 jours à l'entrée), **figée jusqu'à la sortie** (pas de rééquilibrage quotidien). Paramètre `cible_vol_pct` : 0 par défaut (taille fixe, comportement historique inchangé, vérifié par test), absent de la barre latérale.
+3. **Paires** : écart log A − β·log B, β estimé par régression sur le Réglage seulement ; Engle-Granger sur le Réglage, ADF de l'écart sur le Test avec le même β ; balayage des 10 paires de l'univers ; stratégie de retour à la moyenne en long/short sur l'écart (pseudo-prix A / B^β dans le même moteur causal), coûts × (1 + |β|), scénarios de coût d'emprunt de la jambe vendue. Extension : elle complète la stratégie sur un actif, elle ne la remplace pas.
+
+Résultats réels (collecte du 2026-12-05) : `RAPPORT.md`, section 2 quater, et `REVISION.md`, section 2.22 et questions 43 à 46. Limites : trois estimations bruitées sur des séries courtes (≈ 1 650 jours sur le Test), qui décrivent le passé ; la taille n'est pas une hypothèse de la barre latérale ; les taux d'emprunt sont des scénarios ; ni appel de marge ni dividende de la jambe vendue.
 
 ## Étape 2 — Traçabilité des téléchargements
 

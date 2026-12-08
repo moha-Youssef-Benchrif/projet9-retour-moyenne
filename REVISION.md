@@ -64,7 +64,7 @@ Pour chaque concept : *en une phrase*, *l'intuition*, *dans le projet*, et *le p
 ### 2.7 Retour à la moyenne contre tendance
 - **Retour à la moyenne.** Les écarts se résorbent : acheter la baisse est gagnant.
 - **Tendance (momentum).** Les mouvements se prolongent : acheter la baisse accumule les pertes.
-- **Dans le projet.** TLT sur le Test est le cas d'échec : −39,6 % en achat-conservation, −7,3 % net pour la stratégie. Les régimes (§2.17) tentent de repérer ces contextes.
+- **Dans le projet.** TLT sur le Test est le cas d'échec : −39,6 % en achat-conservation, −7,3 % net pour la stratégie. Les régimes (§2.17) tentent de repérer ces contextes. Mais les diagnostics de la page *Diagnostic* (§2.22) ne montrent pas de mémoire différente entre TLT et SPY : l'explication « tendance » reste plausible, non démontrée.
 - **Piège.** Ne jamais présenter le retour à la moyenne comme une « loi » : c'est une hypothèse qui marche *parfois*, selon l'actif et l'époque.
 
 ### 2.8 Signal, entrée, sortie, stops (machine à états)
@@ -153,6 +153,17 @@ Pour chaque concept : *en une phrase*, *l'intuition*, *dans le projet*, et *le p
 - **Coût d'emprunt.** Paramètre `cout_emprunt_pct`, 0 par défaut ; la page montre des taux de **scénario** (0 à 5 % par an) sur le long/short, jamais des taux mesurés.
 - **Piège.** Dix-huit actifs sur vingt sont positifs sur 2020-2026, mais ce sont des actifs corrélés dans un marché haussier : ce ne sont pas vingt preuves indépendantes.
 
+### 2.22 Diagnostic : Hurst, stationnarité, demi-vie, taille de position, paires
+
+- **Idée.** Avant de juger la stratégie, mesurer si les prix « reviennent » réellement. La page *Diagnostic* (module `meanrev/diagnostic.py`) le décrit avec trois outils bruités ; aucun ne choisit un paramètre.
+- **Exposant de Hurst.** Mesure la mémoire d'une série : 0,5 = marche aléatoire ; en dessous, les mouvements se compensent ; au-dessus, ils se prolongent. Estimé sur 20 horizons de 2 à 100 jours, avec l'intervalle à 95 % obtenu en mélangeant les rendements (même distribution, mémoire détruite). Résultat : tous les actifs, Réglage et Test, sont dans l'intervalle (SPY 0,42 sur le Test, TLT 0,48).
+- **Test ADF (Dickey-Fuller augmenté).** Hypothèse nulle : racine unitaire (pas de retour vers une moyenne). On rejette si la statistique est plus négative que le seuil (≈ −2,86 à 5 %). Résultat : 0 série sur 10 rejetée. Non rejeté ne prouve pas la marche aléatoire : le test manque de puissance. Les seuils sont ceux de MacKinnon (2010), recopiés dans le code ; vérifiés par simulation (≈ 5 % de rejets sous marche aléatoire).
+- **Demi-vie (Ornstein-Uhlenbeck).** Jours nécessaires pour que l'écart à la moyenne diminue de moitié : ln 2 / (−ln φ). Médiane de 599 jours sur les séries où elle est définie : sans commune mesure avec une fenêtre de 20 jours.
+- **Rendement après signal.** Rendement moyen *h* jours après un franchissement du seuil, moins celui d'un jour quelconque ; événements espacés d'au moins *h* jours, statistique *t*. SPY à 10 jours : +0,54 point (t = 1,1), indistinguable de zéro.
+- **Taille de position.** Cible de volatilité : taille = min(levier, cible ÷ volatilité sur 20 jours), fixée à l'entrée. SPY, Test : taille fixe 84,1 %, Sharpe 0,86, perte maximale −10,5 % ; cible 15 % : 66,3 %, 0,88, −7,5 %. Les dates d'entrée sont identiques : la taille déplace le risque, elle ne crée pas d'avantage de signal.
+- **Paires et cointégration.** Écart log A − β·log B ; Engle-Granger sur le Réglage, ADF sur le Test avec le même β. QQQ / SPY : EG −1,56 (seuil −3,34), cointégration non établie ; 0 paire sur 10 cointégrée ; stratégie sur l'écart : −11,8 % sans coût d'emprunt.
+- **Piège.** Ne pas dire « le retour à la moyenne est démontré sur SPY » : les trois diagnostics ne le mesurent pas. Ce que la stratégie exploite (écarts de 20 jours) n'est pas ce que ces tests mesurent le mieux (stationnarité sur des années).
+
 ---
 
 ## 3. Les formules (avec leur place dans le code)
@@ -239,11 +250,23 @@ Premier trade de SPY sur le Test (`bt.trades` du moteur, cache du 2026-12-05).
 | GLD | −0,74 à 0,14, 9ᵉ sur 25 | 32 bps | 18,1 % / 32,6 % / 35,1 % |
 | TLT | −1,02 à 0,20, 11ᵉ sur 23 | jamais | −7,3 % / −9,2 % / −2,4 % |
 
+**Diagnostic (Test)**
+
+| Actif | Hurst (intervalle marche aléatoire) | ADF (seuil ≈ −2,86) | Demi-vie | Excès à 10 jours après signal (t) |
+|---|---|---|---|---|
+| SPY | 0,42 (0,41 à 0,57) | −1,00 | 499 jours | +0,54 point (1,1) |
+| QQQ | 0,45 (0,41 à 0,57) | −1,32 | 449 jours | −0,72 point (−1,0) |
+| IWM | 0,45 (0,41 à 0,56) | −2,38 | 156 jours | +0,74 point (1,0) |
+| GLD | 0,48 (0,40 à 0,57) | −0,42 | 1 925 jours | +0,07 point (0,2) |
+| TLT | 0,48 (0,41 à 0,57) | −1,68 | 317 jours | +0,44 point (1,1) |
+
+Aucune racine unitaire rejetée (0 sur 10 séries), aucun Hurst hors intervalle. Taille de position SPY (Test) : fixe 84,1 % / Sharpe 0,86 / perte max. −10,5 % ; cible 15 % : 66,3 % / 0,88 / −7,5 %. Paire QQQ / SPY : EG −1,56 (seuil −3,34), 0 paire sur 10 cointégrée, stratégie sur l'écart −11,8 % (Test).
+
 Univers élargi (20 actifs, 5 000 tirages) : 7 valeurs p sous 5 % (1 attendue par hasard), 2 après Bonferroni (SPY, XLI), 18 actifs positifs, 1 seul bat l'achat-conservation. SPY long/short : 52,2 % sans coût d'emprunt, 40,7 % à 5 % par an (scénario).
 
 **À retenir en cinq phrases**
 1. Moins de rendement que l'achat-conservation, mais des pertes maximales plus faibles sur les cinq actifs (la stratégie est exposée 12 à 23 % du temps).
-2. TLT : le retour à la moyenne échoue en tendance baissière.
+2. TLT : la stratégie perd (−7,3 %) pendant que son prix baisse de 39,6 % ; les diagnostics (Hurst, ADF, demi-vie) ne le distinguent pas de SPY : l'explication « tendance » n'est pas confirmée.
 3. Le résultat dépend fortement des hypothèses : 40 jours ou un seuil de 2,5 divisent le rendement de SPY par plus de 2 ; la carte de sensibilité montre un pic plutôt qu'un plateau.
 4. 31 à 40 transactions : trop peu pour conclure sans précaution ; le test face au hasard aide, mais sur 20 actifs seuls 2 passent la correction de Bonferroni.
 5. Données et résultats sont datés : une collecte plus récente peut les modifier (§6, question 31).
@@ -257,7 +280,7 @@ Univers élargi (20 actifs, 5 000 tirages) : 7 valeurs p sous 5 % (1 attendue pa
 ### A. Concept et stratégie
 
 **1. Qu'est-ce que le retour à la moyenne ?**
-L'idée qu'un prix qui s'écarte fortement de son niveau récent tend à y revenir. C'est une hypothèse, pas une loi : elle échoue en tendance durable, comme TLT sur le Test.
+L'idée qu'un prix qui s'écarte fortement de son niveau récent tend à y revenir. C'est une hypothèse, pas une loi : elle peut échouer en tendance durable (TLT sur le Test perd, sans que les diagnostics de mémoire l'expliquent clairement).
 
 **2. Pourquoi un z-score et pas simplement « prix sous la moyenne » ?**
 Le z-score mesure l'écart en unités de variabilité récente : un écart de 5 $ n'a pas la même signification quand la volatilité est de 1 $ ou de 10 $. Cela rend le seuil −2 comparable dans le temps et entre actifs.
@@ -326,7 +349,7 @@ C'est la référence la plus simple : si une stratégie active ne fait pas mieux
 Partiellement établi : 36 transactions ; l'intervalle bootstrap à 90 % du Sharpe de SPY va de 0,46 à 1,28 et le test face au hasard donne p ≈ 0,0002 (page Significativité), mais sur un seul actif et une seule période. *Ordre de grandeur pédagogique, non calculé dans le projet :* sous l'hypothèse (forte) de rendements indépendants, l'erreur-type d'un Sharpe annualisé est environ √[(1 + SR²/2) / T] avec T en années, soit √[(1 + 0,37) / 6,57] ≈ 0,46. Un intervalle à 95 % serait donc large (environ 0 à 1,8). Ne présentez ce calcul que comme illustration, pas comme résultat du projet.
 
 **22. Pourquoi TLT perd-il de l'argent ?**
-Il est en tendance baissière sur le Test (−39,6 % en achat-conservation). Acheter chaque baisse accumule des pertes : le mécanisme suppose que l'écart se résorbe, ce qui n'arrive pas en tendance durable. Résultat de la stratégie : −7,3 % net, perte maximale −24,7 %.
+Son prix baisse de 39,6 % sur le Test ; la stratégie fait −7,3 % net, perte maximale −24,7 %. L'explication habituelle est que, en tendance durable, acheter chaque baisse accumule des pertes. À dire avec prudence : la page *Diagnostic* ne la confirme pas. Hurst (0,48 contre 0,42 pour SPY, tous deux dans l'intervalle d'une marche aléatoire), test ADF (non rejeté pour les deux) et demi-vie (317 et 499 jours) donnent le même verdict pour TLT et SPY, et le rendement moyen après un signal n'est pas plus faible pour TLT (+0,44 point à 10 jours) que pour SPY (+0,54). Le mécanisme exact n'est pas isolé (question 43).
 
 **23. Un taux de gain de 89 % n'est-il pas excellent ?**
 Pas en soi : il compte les transactions gagnantes, pas leur taille. Quelques pertes plus grandes que les gains peuvent annuler un taux de gain élevé. Il faut le lire avec le rendement net et la perte maximale, et sur 36 transactions il reste fragile.
@@ -396,6 +419,20 @@ Sur le Test de SPY, le rendement net s'annule vers 91 points de base par unité 
 **42. Avez-vous essayé d'autres actifs ? Qu'est-ce que cela change ?**
 Oui, 20 ETF (secteurs américains, pays, obligations d'entreprises, argent). 7 ont une valeur p sous 5 %, alors que le hasard seul en donnerait environ 1 ; après correction de Bonferroni (seuil 0,0025), 2 restent : SPY et XLI. 18 actifs sur 20 sont positifs sur 2020-2026, mais un seul bat l'achat-conservation. À dire : ces actifs sont corrélés, ce ne sont pas 20 expériences indépendantes, et un marché haussier peut expliquer le signe positif (nous ne l'avons pas isolé).
 
+### I. Diagnostic et profondeur du modèle
+
+**43. Comment savez-vous qu'un actif revient vraiment vers sa moyenne ?**
+Nous avons essayé de le mesurer, sans succès net. Trois outils (page *Diagnostic*) : l'exposant de Hurst sort de l'intervalle d'une marche aléatoire pour 0 série sur 10 ; le test ADF ne rejette la racine unitaire pour aucune des 10 séries ; la demi-vie médiane est de 599 jours, très loin d'une fenêtre de 20 jours. Le rendement moyen après un signal est de bon signe pour SPY (+0,54 point à 10 jours) mais indistinguable de zéro (t = 1,1). À dire : ces tests ne mesurent pas ce que la stratégie exploite (des écarts de 20 jours) aussi bien que la stationnarité sur des années, et un test non rejeté ne prouve pas la marche aléatoire ; mais nous ne pouvons pas affirmer que le retour à la moyenne est établi.
+
+**44. Pourquoi cet actif plutôt qu'un autre : qu'est-ce qui distingue SPY de TLT ?**
+Ce que mesurent les diagnostics : rien de net. Hurst, ADF et demi-vie donnent le même verdict pour les deux, et le rendement après signal n'est pas plus faible pour TLT. Ce qui les sépare sur le Test, c'est la tendance du prix (+180,1 % contre −39,6 %). À éviter : dire que TLT « n'a pas de retour à la moyenne » (la mesure ne le montre pas) ou que SPY en a un (idem).
+
+**45. À quoi sert la cible de volatilité, et qu'a-t-elle changé ?**
+À répartir le risque dans le temps : la taille de la position est réduite quand le marché est agité (cible ÷ volatilité sur 20 jours à l'entrée, plafonnée à 1, figée jusqu'à la sortie). Sur SPY, Test : taille fixe 84,1 %, Sharpe 0,86, perte maximale −10,5 % ; cible 15 % : 66,3 %, 0,88, −7,5 %. Le rendement baisse avec la taille, le Sharpe bouge peu, et le sens de l'écart de Sharpe n'est le même sur le Réglage et le Test que pour 2 cibles sur 4. Les dates d'entrée sont identiques : la taille ne crée pas d'avantage de signal.
+
+**46. Avez-vous essayé le trading de paires (deux actifs) ?**
+Oui, comme extension : écart log A − β·log B, β estimé sur le Réglage. Pour QQQ / SPY : statistique d'Engle-Granger −1,56 pour un seuil de −3,34, donc cointégration non établie ; β passe de 1,39 (Réglage) à 1,16 (Test). Sur les 10 paires de l'univers, 0 est cointégrée sur le Réglage (≈ 0,5 attendue par hasard). La stratégie sur l'écart fait −11,8 % sur le Test avant coût d'emprunt (63 transactions, p ≈ 0,17 face au hasard). À dire : deux ETF très corrélés (0,92) ne sont pas pour autant cointégrés ; l'extension ne remplace pas la stratégie sur un actif.
+
 ---
 
 ## 7. Ce qu'il ne faut pas dire (et quoi dire à la place)
@@ -446,6 +483,6 @@ Oui, 20 ETF (secteurs américains, pays, obligations d'entreprises, argent). 7 o
 
 **Dans l'application** (`python -m streamlit run app.py`, actif SPY) : ouvrir *Signal › Z-score* et repérer le trade d'octobre 2020 ; changer la fenêtre de 20 à 40 jours et voir le nombre de transactions passer de 36 à 17 (Test) ; porter les frais à 20 pb ; sélectionner TLT pour voir l'échec ; ouvrir *Contrôle et aide › Contrôles* et exécuter les 16 contrôles. Le scénario d'oral complet (environ 7 minutes) est dans `DEMO.md`.
 
-**Pour le diaporama** : les diapositives 16 à 22 (annexes) reprennent les idées clés, les formules, le trade pas à pas, huit questions probables, le test face au hasard et la robustesse. Les notes de l'orateur contiennent un texte à dire pour chaque diapositive.
+**Pour le diaporama** : les diapositives 16 à 23 (annexes) reprennent les idées clés, les formules, le trade pas à pas, huit questions probables, le test face au hasard et la robustesse. Les notes de l'orateur contiennent un texte à dire pour chaque diapositive.
 
 **Dernier conseil** : vous n'avez pas à savoir tout réciter. Il suffit de savoir expliquer simplement les cinq choses qui comptent : *l'idée, le z-score, le décalage, la séparation Réglage/Test, et pourquoi le résultat n'est pas concluant*. Le reste se retrouve dans ce document.

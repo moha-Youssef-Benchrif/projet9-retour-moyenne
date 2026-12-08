@@ -230,21 +230,21 @@ L'optimisation, lorsqu'elle est utilisée, porte sur une grille de 18 combinaiso
 
 ## 4.1 L'application
 
-L'application Streamlit comporte une barre latérale (actif, mise à jour, quatorze hypothèses regroupées en trois volets, période analysée), un bandeau d'état toujours visible et une navigation à deux niveaux de quinze pages ({{ref:app}}, {{ref:pages}}). Le bandeau indique le statut des données, la série, la devise, la dernière barre, l'horodatage de récupération et la dernière cotation.
+L'application Streamlit comporte une barre latérale (actif, mise à jour, quatorze hypothèses regroupées en trois volets, période analysée), un bandeau d'état toujours visible et une navigation à deux niveaux de seize pages ({{ref:app}}, {{ref:pages}}). Le bandeau indique le statut des données, la série, la devise, la dernière barre, l'horodatage de récupération et la dernière cotation.
 
 La navigation compte deux niveaux : cinq groupes, puis les pages de chaque groupe. La page courante est inscrite dans l'URL (`?nav_groupe=Analyse&nav_page=Régimes`) : un lien l'ouvre directement et le bouton précédent du navigateur fonctionne ; des boutons « précédent » et « suivant » parcourent les pages dans l'ordre de lecture. Seule la page ouverte exécute son contenu. Sur les données réelles de SPY, une interaction passe d'environ 0,76 s avec les treize onglets de l'ancienne navigation rendus à environ 0,28 s (mesure `AppTest`, six interactions, deux séries concordantes) ; le comportement a aussi été vérifié dans un navigateur réel (11 contrôles sur 11).
 
 {{fig:app|app_prix.png|Capture réelle de l'application (SPY, données en cache)}}
 
-{{tab:pages|Les quinze pages de l'application, par groupe}}
+{{tab:pages|Les seize pages de l'application, par groupe}}
 
 | Groupe | Pages | Rôle |
 | --- | --- | --- |
 | Signal | Prix, Z-score, Positions | Le signal : écart du prix à sa moyenne, seuils, exposition réellement tenue |
 | Résultat | Capital, Drawdown, Transactions | Le résultat net : valeur du portefeuille, pertes depuis le sommet, détail par transaction |
-| Analyse | Régimes, Réglage vs Test, Significativité, Robustesse, Comparaison actifs | Performance par régime, comparaison hors échantillon et optimisation, test face au hasard, bootstrap, walk-forward, sensibilité, coûts, exécution à l'ouverture, sous-périodes, univers élargi, métriques par actif |
+| Analyse | Régimes, Réglage vs Test, Significativité, Robustesse, Diagnostic, Comparaison actifs | Performance par régime, comparaison hors échantillon et optimisation, test face au hasard, bootstrap, walk-forward, sensibilité, coûts, exécution à l'ouverture, sous-périodes, univers élargi, mémoire des prix (Hurst, ADF, demi-vie), taille de position, paires, métriques par actif |
 | Données | Traçabilité, Hypothèses | Journal des téléchargements ; hypothèses avec leur statut |
-| Contrôle et aide | Contrôles, Aide et sources | Contrôles de cohérence et tests à la demande ; guide, glossaire de 33 termes, limites, sources |
+| Contrôle et aide | Contrôles, Aide et sources | Contrôles de cohérence et tests à la demande ; guide, glossaire de 38 termes, limites, sources |
 
 ## 4.2 Régimes de marché
 
@@ -277,13 +277,14 @@ Une revue heuristique des dix principes d'utilisabilité de Nielsen, menée par 
 
 ## 5.1 Tests automatiques
 
-La suite compte 186 tests, tous passés le 2026-12-08 ({{ref:tests}}). Ils utilisent des données synthétiques ou un réseau simulé et ne contactent pas Yahoo Finance. L'interface est testée avec `AppTest`, c'est-à-dire sans navigateur automatisé.
+La suite compte 215 tests, tous passés le 2026-12-08 ({{ref:tests}}). Ils utilisent des données synthétiques ou un réseau simulé et ne contactent pas Yahoo Finance. L'interface est testée avec `AppTest`, c'est-à-dire sans navigateur automatisé.
 
 {{tab:tests|Répartition des tests automatiques}}
 
 | Fichier | Tests | Ce qui est vérifié |
 | --- | --- | --- |
 | `test_statistiques.py` | 38 | Placement des tirages au hasard, reproductibilité, bornes de la valeur p, bootstrap par blocs, walk-forward sans regard sur le futur, exposition égale, rendu de la page |
+| `test_diagnostic.py` | 29 | Valeurs critiques de MacKinnon et taux de rejet de l'ADF par simulation, Hurst qui distingue retour à la moyenne et tendance, demi-vie, étude d'événements sans regard après la période, taille fixée à l'entrée et sans regard sur l'avenir, cible nulle identique à l'historique, β estimé sur le Réglage seulement, coûts de la paire à l'échelle, page Diagnostic |
 | `test_robustesse.py` | 29 | Exécution à l'ouverture (équivalences exactes avec la clôture et avec 2 barres, causalité), coût d'emprunt, prix d'ouverture en cache, carte de sensibilité qui ne voit jamais le Test, coût d'équilibre, années qui se composent, correction de Bonferroni, page Robustesse |
 | `test_navigation.py` | 27 | Groupes et pages, liens directs, URL invalides, précédent/suivant, page masquée non exécutée |
 | `test_engine.py` | 18 | Décalage unique, signal en *t* sans effet en *t*, frais qui n'améliorent jamais le net, alignement, cas sans transaction, drawdown sur le capital net, séparation Réglage/Test |
@@ -364,11 +365,33 @@ Aucune zone de la grille ne montre d'avantage net sur le Réglage : le meilleur 
 
 Sur un univers élargi à vingt ETF (cinq actifs initiaux, neuf secteurs américains, EFA, EEM, EWJ, EWZ, LQD et SLV), sept ont une valeur p sous 5 % alors que le hasard seul en donnerait environ un ; avec la correction de Bonferroni (seuil 0,0025), deux restent distinguables du hasard : SPY et XLI. Dix-huit actifs sur vingt ont un rendement net positif sur 2020-2026, mais un seul dépasse l'achat-conservation, et ces actifs sont corrélés : ce ne sont pas vingt expériences indépendantes. Enfin, pour SPY en long/short, le rendement net passe de 52,2 % sans coût d'emprunt à 40,7 % avec un taux de scénario de 5 % par an ; ces taux n'ont pas été mesurés.
 
+## 5.9 Diagnostic de retour à la moyenne
+
+La page *Diagnostic* décrit la mémoire des séries de prix sans choisir de paramètre ({{ref:diagnostic}}). Trois mesures : l'exposant de Hurst (dispersion des variations de log-prix sur 20 horizons de 2 à 100 jours, avec l'intervalle à 95 % obtenu en mélangeant 200 fois les rendements), le test de Dickey-Fuller augmenté (avec constante, retards par le critère d'Akaike, seuils de MacKinnon 2010 recopiés dans le code et vérifiés par simulation : 3,3 % de rejets sous marche aléatoire sur 300 séries de 1 600 jours, niveau nominal 5 %) et la demi-vie d'un processus d'Ornstein-Uhlenbeck.
+
+{{tab:diagnostic|Diagnostic de mémoire sur le Test (période 2020-05-06 → 2026-12-04)}}
+
+| Actif | Hurst (intervalle d'une marche aléatoire) | ADF (seuil 5 % ≈ −2,86) | Demi-vie | Excès à 10 jours après signal (t) | Stratégie nette / variation du prix |
+| --- | --- | --- | --- | --- | --- |
+| SPY | 0,42 (0,41 à 0,57) | −1,00 | 499 jours | +0,54 point (1,1) | 84,1 % / 180,1 % |
+| QQQ | 0,45 (0,41 à 0,57) | −1,32 | 449 jours | −0,72 point (−1,0) | 73,2 % / 210,1 % |
+| IWM | 0,45 (0,41 à 0,56) | −2,38 | 156 jours | +0,74 point (1,0) | 40,2 % / 137,3 % |
+| GLD | 0,48 (0,40 à 0,57) | −0,42 | 1 925 jours | +0,07 point (0,2) | 18,1 % / 118,3 % |
+| TLT | 0,48 (0,41 à 0,57) | −1,68 | 317 jours | +0,44 point (1,1) | −7,3 % / −39,6 % |
+
+Sur les dix séries (cinq actifs, Réglage et Test), le test de racine unitaire n'est rejeté pour aucune, l'exposant de Hurst ne sort de l'intervalle d'une marche aléatoire pour aucune, et la demi-vie médiane (599 jours) est sans rapport avec la fenêtre de 20 jours. SPY et TLT reçoivent le même verdict : ce qui les sépare sur le Test est la tendance du prix, non une mémoire différente mesurable ici. Le rendement moyen après un franchissement du seuil est de bon signe pour SPY (+0,54 point à 10 jours) mais indistinguable de zéro ; TLT est le seul actif avec un |t| supérieur à 2 (+0,59 point à 5 jours, t = 2,6), parmi 14 comparaisons par actif.
+
+La taille de position par cible de volatilité (taille fixée à l'entrée, plafonnée au levier) ne change pas les dates d'entrée. Pour SPY sur le Test : taille fixe 84,1 %, Sharpe 0,86, perte maximale −10,5 % ; cible 15 % : 66,3 %, 0,88, −7,5 % ; cible 10 % : 47,2 %, 0,80, −6,2 %. Le sens de l'écart de Sharpe avec la taille fixe est le même sur le Réglage et sur le Test pour 2 cibles sur 4 : la taille déplace le risque, elle ne crée pas d'avantage.
+
+Extension à deux actifs : pour QQQ / SPY, β = 1,39 sur le Réglage (1,16 réestimé sur le Test), statistique d'Engle-Granger −1,56 pour un seuil de −3,34 : la cointégration n'est pas établie. Sur les dix paires de l'univers, aucune n'est cointégrée sur le Réglage (environ 0,5 attendue par hasard à 5 %). La stratégie sur l'écart, en long/short avec des coûts multipliés par (1 + |β|), fait −11,8 % sur le Test sans coût d'emprunt (63 transactions, p ≈ 0,17 face à des entrées au hasard), et −23,7 % avec un coût d'emprunt de scénario de 5 % par an.
+
+Limites : trois estimations bruitées sur environ 1 650 jours de Test, qui décrivent le passé sans prédire l'avenir ; un test non rejeté ne prouve pas la marche aléatoire ; valeurs critiques non comparées à une bibliothèque tierce ; paire approchée par un pseudo-prix, sans appel de marge ni dividende de la jambe vendue ; taux d'emprunt de scénario.
+
 # Chapitre 6 — Discussion et limites
 
 ## 6.1 Interprétation
 
-Les résultats sont cohérents avec l'idée de départ sur quatre actifs, mais trop fragiles pour la valider. La stratégie évite une partie des baisses (pertes maximales plus faibles sur les cinq actifs), ce qui est attendu d'une règle souvent hors du marché. Sur TLT, actif en tendance baissière sur le Test, le retour à la moyenne échoue : acheter la baisse accumule des pertes. Ce cas illustre le mécanisme d'échec principal de la stratégie, la tendance durable.
+Les résultats sont cohérents avec l'idée de départ sur quatre actifs, mais trop fragiles pour la valider. La stratégie évite une partie des baisses (pertes maximales plus faibles sur les cinq actifs), ce qui est attendu d'une règle souvent hors du marché. Sur TLT, dont le prix baisse de 39,6 % sur le Test, la stratégie perd 7,3 %. On invoque souvent la tendance durable (acheter la baisse accumule des pertes), mais le diagnostic de la section 5.9 ne la confirme pas : TLT reçoit le même verdict que SPY aux trois mesures de mémoire.
 
 ## 6.2 Ce que les résultats ne montrent pas
 
@@ -396,7 +419,7 @@ La validité *interne* est protégée par le décalage unique, les tests de non-
 
 # Conclusion générale et perspectives
 
-Les quatre objectifs sont atteints sur le plan de l'outil : le projet fournit une chaîne reproductible et testée (186 tests), qui rend les hypothèses visibles et empêche les erreurs classiques du backtest. Sur le plan scientifique, il ne permet pas de conclure à l'efficacité de la stratégie : sur le Test, elle rapporte moins que l'achat-conservation sur quatre actifs sur cinq, avec des pertes maximales plus faibles, et sur trop peu de transactions pour conclure.
+Les quatre objectifs sont atteints sur le plan de l'outil : le projet fournit une chaîne reproductible et testée (215 tests), qui rend les hypothèses visibles et empêche les erreurs classiques du backtest. Sur le plan scientifique, il ne permet pas de conclure à l'efficacité de la stratégie : sur le Test, elle rapporte moins que l'achat-conservation sur quatre actifs sur cinq, avec des pertes maximales plus faibles, et sur trop peu de transactions pour conclure.
 
 Le projet a aussi montré la valeur des contrôles : un test a révélé un défaut de robustesse des contrôles eux-mêmes, et une capture réelle a révélé des horodatages tronqués, tous deux corrigés.
 
@@ -477,9 +500,9 @@ python -m streamlit run app.py       # interface ; cliquer sur « Mettre à jour
 | Livrable | Emplacement | Remarque |
 | --- | --- | --- |
 | Application et modules | `app.py`, `meanrev/` | Modules de calcul et d'affichage, régimes, contrôles, aide, introduction guidée |
-| Tests | `tests/` | 186 tests automatiques |
+| Tests | `tests/` | 215 tests automatiques |
 | Carnet exécuté | `Projet9_RetourMoyenne.ipynb` | Exécuté de bout en bout sans erreur |
-| Diaporama | `Projet9_Presentation.pptx` | 15 diapositives et 7 d'annexes (révision), avec notes de l'orateur |
+| Diaporama | `Projet9_Presentation.pptx` | 15 diapositives et 8 d'annexes (révision), avec notes de l'orateur |
 | Rapport court | `RAPPORT.md` | Résultats observés et limites |
 | Sources | `Sources.md` | Statuts et dates de vérification |
 | Présent rapport | `rapport/` | Régénérable avec `python rapport/build_rapport.py` |

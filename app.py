@@ -2,7 +2,7 @@
 import pandas as pd
 import streamlit as st
 
-from meanrev import aide, config, controles, data, fmt, lecture, navigation, onboarding, regimes, robustesse, statistiques, ui, viz
+from meanrev import aide, config, controles, data, diagnostic, fmt, lecture, navigation, onboarding, regimes, robustesse, statistiques, ui, viz
 from meanrev.config import Params
 from meanrev.engine import backtest
 from meanrev.metrics import (GRILLE_DEFAUT, evaluer_reglage_test, metriques, optimiser_sur_reglage,
@@ -318,6 +318,30 @@ def _emprunt(_prix, cle):
 @st.cache_data(show_spinner=False, max_entries=8)
 def _panorama(_series, _libelles, cle, n_tirages):
     return robustesse.panorama(_series, _libelles, params, n_tirages)
+
+
+@st.cache_data(show_spinner=False, max_entries=8)
+def _diag(_series, cle, n_perm):
+    return diagnostic.tableau_diagnostic(_series, params, n_perm)
+
+
+@st.cache_data(show_spinner=False, max_entries=16)
+def _tailles(_prix, cle):
+    return diagnostic.comparer_tailles(_prix, params)
+
+
+@st.cache_data(show_spinner=False, max_entries=8)
+def _paires(_series, cle):
+    return diagnostic.balayage_paires(_series, params)
+
+
+@st.cache_data(show_spinner=False, max_entries=16)
+def _paire(_a, _b, cle):
+    pr = diagnostic.paire(_a, _b, params)
+    if pr is None:
+        return None, pd.DataFrame(), {}
+    tab, extra = diagnostic.portage_paire(pr, params, n_tirages=500)
+    return pr, tab, extra["hasard"]
 
 
 # --------------------------------------------------------------------- synthèse hors échantillon (cartes KPI)
@@ -703,6 +727,138 @@ if page == "Robustesse":
                 ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_panorama(syn_u))
         ui.lecture("**Lecture** — Quand on teste beaucoup d'actifs, certains franchissent le seuil de 5 % par simple chance. La correction de Bonferroni "
                    "relève l'exigence en proportion du nombre d'actifs. Les secteurs d'un même marché sont corrélés : les résultats ne sont pas indépendants.")
+
+if page == "Diagnostic":
+    st.caption("Question posée : la série de prix revient-elle vraiment vers sa moyenne, et la stratégie en tire-t-elle parti ? "
+               "Les mesures ci-dessous **décrivent** le passé ; elles ne choisissent aucun paramètre.")
+    series_u = {t: s for t in config.UNIVERS if (s := data.lire_cache(t)[0]) is not None}
+    cle_diag = (tuple(sorted(params.dict().items())), tuple((t, str(s.index[-1].date()), len(s)) for t, s in series_u.items()))
+    t_ret, t_taille, t_paire = st.tabs(["Retour à la moyenne", "Taille de position", "Paires"])
+
+    with t_ret:
+        if not series_u:
+            st.info("Aucun actif en cache : cliquez sur « Mettre à jour les données ».")
+        else:
+            with st.spinner("Calcul des diagnostics (200 mélanges de rendements par série)…"):
+                diag = _diag(series_u, cle_diag, 200)
+            if diag.empty:
+                st.info("Historique trop court pour les diagnostics.")
+            else:
+                hors = diag[diag["Période"].isin(["Réglage", "Test"])]
+                n_h = len(hors)
+                n_adf = int((hors["Stationnaire (ADF 5 %)"] == True).sum())  # noqa: E712
+                n_hurst = int(((hors["Hurst"] < hors["Hurst bas"]) | (hors["Hurst"] > hors["Hurst haut"])).sum())
+                dv_med = hors["Demi-vie (jours)"].median()
+                n_sig = int((hors["t signal"].abs() >= 2).sum())
+                k = st.columns(4)
+                ui.kpi(k[0], "ADF : retour établi", f"{n_adf} / {n_h}", contexte="Racine unitaire rejetée à 5 %", synthese=True,
+                       aide="Nombre de séries (actif × période Réglage ou Test) pour lesquelles le test de Dickey-Fuller augmenté rejette la marche aléatoire.")
+                ui.kpi(k[1], "Hurst hors bruit", f"{n_hurst} / {n_h}", contexte="Hors de l'intervalle d'une marche aléatoire", synthese=True,
+                       aide="Exposant de Hurst en dehors de l'intervalle à 95 % obtenu en mélangeant les rendements de la même série.")
+                ui.kpi(k[2], "Demi-vie médiane", (f"{num(dv_med, 0)} jours" if dv_med == dv_med else "n/d"), contexte=f"Détention maximale : {params.duree_max} jours", synthese=True,
+                       aide="Médiane des demi-vies d'Ornstein-Uhlenbeck définies (série ramenée vers sa moyenne).")
+                ui.kpi(k[3], "Signal distinct de zéro", f"{n_sig} / {n_h}", contexte="|t| ≥ 2 à 10 jours", synthese=True,
+                       aide="Séries pour lesquelles le rendement moyen 10 jours après un franchissement du seuil diffère d'un jour quelconque (|t| ≥ 2, épisodes espacés).")
+                ui.graphique(viz.fig_hurst(diag[diag["Période"].isin(["Réglage", "Test"])]),
+                             alt="Exposant de Hurst de chaque actif sur le Réglage et sur le Test, avec l'intervalle d'une marche aléatoire")
+                aff = diag.copy()
+                aff["Stationnaire (ADF 5 %)"] = aff["Stationnaire (ADF 5 %)"].map({True: "oui", False: "non"}).fillna("n/d")
+                aff["Demi-vie (jours)"] = aff["Demi-vie (jours)"].map(lambda x: "aucune" if x != x else num(x, 0))   # texte : une cellule vide s'afficherait « None »
+                aff = aff.drop(columns=["φ", "Début", "Fin", "n signaux", "Hurst bas", "Hurst haut"])
+                ui.tableau(aff, alt="Hurst, test ADF, demi-vie, rendement après signal et résultat de la stratégie, par actif et par période",
+                           formats={"Jours": fmt.entier, "Hurst": num, "ADF": num, "ADF seuil 5 %": num,
+                                    "Excès à 10 j après signal": lambda x: pct(x, 2), "t signal": lambda x: num(x, 1),
+                                    "Rendement net stratégie": pct, "Achat-conservation": pct},
+                           signe=["Rendement net stratégie", "Achat-conservation"], hauteur=420)
+                st.caption("« aucune » dans la demi-vie : la série n'est pas ramenée vers sa moyenne dans cet échantillon (φ ≥ 1). "
+                           "Le rendement net de la stratégie n'est pas calculé sur « Toute la période » (elle n'a pas de découpage Réglage / Test).")
+                ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_diagnostic(diag, params))
+        ui.lecture("**Lecture** — **Hurst** : 0,5 = marche aléatoire, sous 0,5 les mouvements tendent à se compenser. **ADF** : si la statistique est plus négative que "
+                   "le seuil, la série est ramenée vers une moyenne ; sinon le test ne tranche pas. **Demi-vie** : jours nécessaires pour que l'écart à la "
+                   "moyenne se réduise de moitié. Une demi-vie de plusieurs centaines de jours est sans rapport avec une fenêtre de 20 jours.")
+        st.subheader("Que fait le prix après un signal ?")
+        st.caption("Rendement moyen h jours après un franchissement du seuil d'entrée, moins le rendement moyen de tous les jours. Aucune règle de sortie, aucun coût : le signal seul.")
+        if series_u:
+            c1, c2 = st.columns(2)
+            actif_ev = c1.selectbox("Actif", list(series_u), index=list(series_u).index(ticker) if ticker in series_u else 0, key="diag_actif")
+            per_ev = c2.radio("Période", ["Réglage", "Test"], index=1, horizontal=True, key="diag_periode")
+            s_ev = series_u[actif_ev]
+            d_ev = diagnostic.dates_separation(s_ev.index, params.part_reglage)
+            a_ev, b_ev = ((d_ev["debut_reglage"], d_ev["fin_reglage"]) if per_ev == "Réglage" else (d_ev["debut_test"], d_ev["fin_test"]))
+            ev = diagnostic.etude_evenements(s_ev, params, a_ev, b_ev)
+            ui.graphique(viz.fig_evenements(ev, f"{actif_ev} ({per_ev})"), alt=f"Excès de rendement de {actif_ev} après un franchissement du seuil, selon l'horizon")
+            ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_evenements(ev, actif_ev, per_ev))
+
+    with t_taille:
+        st.caption(f"Même signal, même actif ({ticker}), seule la **taille** de chaque transaction change : 100 % du capital (taille fixe) ou cible de volatilité "
+                   f"(taille = cible ÷ volatilité sur {config.VOL_FENETRE} jours à l'entrée, plafonnée à {num(params.levier, 1)}x, puis conservée jusqu'à la sortie).")
+        tail, courbes = _tailles(prix, cle_diag)
+        if tail.empty:
+            st.info("Période trop courte.")
+        else:
+            fixe = tail[(tail["Cible (%)"] == 0) & (tail["Période"] == "Test")].iloc[0]
+            k = st.columns(4)
+            ui.kpi(k[0], "Taille fixe (Test)", pct(fixe["Rendement net"]), contexte=f"Sharpe {num(fixe['Sharpe'])} · perte max. {pct(fixe['Perte maximale'])}", synthese=True)
+            c15 = tail[(tail["Cible (%)"] == 15) & (tail["Période"] == "Test")]
+            c10 = tail[(tail["Cible (%)"] == 10) & (tail["Période"] == "Test")]
+            for col, c, nom in ((k[1], c15, "Cible 15 %"), (k[2], c10, "Cible 10 %")):
+                if len(c):
+                    c = c.iloc[0]
+                    ui.kpi(col, f"{nom} (Test)", pct(c["Rendement net"]), contexte=f"Sharpe {num(c['Sharpe'])} · perte max. {pct(c['Perte maximale'])}", synthese=True)
+            ui.kpi(k[3], "Volatilité (Test)", pct(fixe["Volatilité"]), contexte=f"Taille fixe ; cible 10 % : {pct(c10['Volatilité'].iloc[0]) if len(c10) else 'n/d'}", synthese=True,
+                   aide="Volatilité annualisée des rendements nets quotidiens de la stratégie (pas de l'actif).")
+            ui.graphique(viz.fig_tailles(courbes, params.capital), alt=f"Capital net de {ticker} sur le Test selon la taille de position")
+            ui.tableau(tail.drop(columns=["Cible (%)"]), alt="Résultats selon la taille de position, Réglage et Test",
+                       formats={"Rendement net": pct, "Volatilité": pct, "Sharpe": num, "Perte maximale": pct, "Transactions": fmt.entier,
+                                "Taille moyenne en position": num, "Taille minimale": num}, signe=["Rendement net"])
+            ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_tailles(tail, ticker))
+        ui.lecture("**Lecture** — La cible de volatilité réduit la taille quand le marché est agité : le risque est mieux réparti dans le temps, mais le signal reste le même. "
+                   "Le rendement baisse avec la taille ; seule la comparaison du Sharpe et de la perte maximale dit si le risque a été mieux rémunéré. "
+                   "La cible n'est pas une hypothèse de la barre latérale : elle n'intervient pas dans les autres pages.")
+
+    with t_paire:
+        st.caption("Extension à **deux** actifs : on suit l'écart s = log A − β·log B (β estimé par régression sur le **Réglage** seulement). "
+                   "La stratégie de retour à la moyenne s'applique à cet écart, en long/short. Elle complète la stratégie sur un actif, elle ne la remplace pas.")
+        if len(series_u) < 2:
+            st.info("Il faut au moins deux actifs en cache.")
+        else:
+            noms_u = list(series_u)
+            c1, c2 = st.columns(2)
+            a_nom = c1.selectbox("Actif A (jambe achetée quand l'écart est bas)", noms_u, index=noms_u.index("QQQ") if "QQQ" in noms_u else 0, key="paire_a")
+            b_nom = c2.selectbox("Actif B (jambe vendue)", noms_u, index=noms_u.index("SPY") if "SPY" in noms_u else 1, key="paire_b")
+            if a_nom == b_nom:
+                st.info("Choisissez deux actifs différents.")
+            else:
+                pr, tab_p, hasard_p = _paire(series_u[a_nom], series_u[b_nom], (a_nom, b_nom, cle_diag))
+                bal = _paires(series_u, cle_diag)
+                if pr is None:
+                    st.info("Historique commun trop court pour cette paire.")
+                else:
+                    eg, oos = pr["eg_reglage"], pr["adf_test"]
+                    k = st.columns(4)
+                    ui.kpi(k[0], "Pente (Réglage)", num(pr["beta"], 2), contexte=f"β ; réestimé sur le Test : {num(pr['beta_test'], 2)}", synthese=True,
+                           aide="Pente de la régression de log A sur log B, estimée sur le Réglage ; sert ensuite sur le Test sans être réestimée.")
+                    ui.kpi(k[1], "Engle-Granger (Réglage)", num(eg["stat"], 2), contexte=f"Seuil 5 % : {num(eg['cv'], 2)} · {'cointégrée' if eg['rejet'] else 'non établie'}", synthese=True)
+                    ui.kpi(k[2], "ADF de l'écart (Test)", num(oos["stat"], 2), contexte=f"Seuil 5 % : {num(oos['cv'], 2)} · {'stationnaire' if oos['rejet'] else 'non établi'}", synthese=True)
+                    ui.kpi(k[3], "Demi-vie (Test)", (f"{num(pr['demi_vie_test']['jours'], 0)} jours" if pr["demi_vie_test"]["definie"] else "non définie"),
+                           contexte=f"Réglage : {num(pr['demi_vie_reglage']['jours'], 0) + ' jours' if pr['demi_vie_reglage']['definie'] else 'non définie'}", synthese=True)
+                    ui.graphique(viz.fig_ecart_paire(pr["spread"], pr["dates"]["debut_test"], f"{a_nom} / {b_nom}"),
+                                 alt=f"Écart de prix entre {a_nom} et {b_nom} centré sur sa moyenne du Réglage")
+                    st.markdown("**Résultat de la stratégie sur l'écart (Test, long/short)**")
+                    ui.tableau(tab_p, alt="Résultat de la stratégie sur l'écart de la paire, Test, selon le coût d'emprunt de la jambe vendue",
+                               formats={"Rendement net": pct, "Sharpe": num, "Perte maximale": pct, "Transactions": fmt.entier,
+                                        "Temps exposé (%)": lambda x: num(x, 0), "Coût d'emprunt (% par an)": lambda x: num(x, 1)}, signe=["Rendement net"])
+                    if not bal.empty:
+                        st.markdown("**Toutes les paires de l'univers**")
+                        aff = bal.copy()
+                        for c in ("Cointégrée (Réglage)", "Tient hors échantillon"):
+                            aff[c] = aff[c].map({True: "oui", False: "non"}).fillna("n/d")
+                        ui.tableau(aff, alt="Cointégration de toutes les paires de l'univers sur le Réglage, puis stationnarité de l'écart sur le Test",
+                                   formats={"β (Réglage)": num, "β (Test)": num, "EG Réglage": num, "EG seuil 5 %": num, "ADF Test": num, "ADF seuil 5 %": num,
+                                            "Demi-vie Réglage (j)": lambda x: num(x, 0), "Demi-vie Test (j)": lambda x: num(x, 0)})
+                    ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_paires(f"{a_nom} / {b_nom}", pr, bal, tab_p, hasard_p))
+        ui.lecture("**Lecture** — Deux actifs très corrélés peuvent s'éloigner durablement : la **cointégration** demande que leur écart revienne, elle est testée sur le "
+                   "Réglage puis vérifiée sur le Test avec le même β. Plusieurs paires sont testées : à 5 %, on en attend environ une sur vingt « cointégrée » par hasard.")
 
 if page == "Comparaison actifs":
     rows = []

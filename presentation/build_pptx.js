@@ -150,7 +150,7 @@ async function preparerFlux() {
   s = pres.addSlide({ masterName: "CONTENU", sectionTitle: "Introduction" });
   s.addText("Ce que nous avons construit", { placeholder: "title" });
   texte(s, "Un prix qui s'écarte fortement de sa moyenne revient-il vers elle, après coûts et hors échantillon ?", { x: 0.6, y: 1.5, w: 12.1, h: 0.9, fontSize: 24, italic: true, color: C.text2, fontFace: "Cambria" });
-  const stats = [["5", "ETF liquides cotés en USD : SPY, QQQ, IWM, GLD, TLT"], ["5 516", "barres quotidiennes par actif, de 2005 à 2026"], ["13", "pages en 5 groupes dans l'application Streamlit"], ["110", "tests automatiques, tous passés"]];
+  const stats = [["5", "ETF liquides cotés en USD : SPY, QQQ, IWM, GLD, TLT"], ["5 516", "barres quotidiennes par actif, de 2005 à 2026"], ["16", "pages en 5 groupes dans l'application Streamlit"], ["215", "tests automatiques, tous passés"]];
   stats.forEach(([n, l], i) => {
     const x = 0.6 + i * 3.1;
     carte(s, x, 2.7, 2.9, 2.5);
@@ -162,7 +162,7 @@ async function preparerFlux() {
   pastille(s, "Choix méthodologique", 2.65, 6.05, 2.6, C.accent6);
   pastille(s, "Hypothèse saisie", 5.4, 6.05, 2.1, C.accent2);
   pastille(s, "À vérifier", 7.65, 6.05, 1.5, C.accent5);
-  s.addNotes("Quatre chiffres suffisent : cinq actifs, plus de cinq mille barres par actif, quinze pages en cinq groupes, cent quatre-vingt-six tests. La légende des statuts est importante : on distingue toujours ce qui a été exécuté, ce qui est un choix de méthode et ce qui est une hypothèse saisie.");
+  s.addNotes("Quatre chiffres suffisent : cinq actifs, plus de cinq mille barres par actif, seize pages en cinq groupes, deux cent quinze tests. La légende des statuts est importante : on distingue toujours ce qui a été exécuté, ce qui est un choix de méthode et ce qui est une hypothèse saisie.");
 
   // ============================================================ 3. L'idée
   pres.addSection({ title: "Méthode" });
@@ -344,15 +344,15 @@ async function preparerFlux() {
   texte(s, "Fenêtre de 40 jours ou seuil à 2,5 : le rendement net est divisé par plus de 2. Risque de surajustement si l'on choisissait ces valeurs a posteriori.", { x: 8.65, y: 2.2, w: 3.9, h: 1.6, fontSize: 15, color: C.text1 });
   carte(s, 8.4, 4.1, 4.35, 2.0);
   texte(s, "L'échec de TLT", { x: 8.65, y: 4.25, w: 3.9, h: 0.4, fontSize: 18, bold: true, color: C.accent3 });
-  texte(s, "−7,3 % net et −24,7 % de perte maximale : en tendance baissière, acheter la baisse accumule des pertes.", { x: 8.65, y: 4.75, w: 3.9, h: 1.3, fontSize: 15, color: C.text1 });
+  texte(s, "−7,3 % net et −24,7 % de perte maximale, alors que son prix baisse de 39,6 %. Les diagnostics ne montrent pas de mémoire différente de celle de SPY.", { x: 8.65, y: 4.75, w: 3.9, h: 1.3, fontSize: 15, color: C.text1 });
   texte(s, "Scénarios calculés sur le Test à titre descriptif ; aucun paramètre n'a été modifié ensuite. À ne pas utiliser pour choisir de nouveaux paramètres.", { x: 0.6, y: 6.3, w: 12.1, h: 0.5, fontSize: 13, color: C.accent5 });
-  s.addNotes("La sensibilité : changer un seul paramètre fait varier fortement le résultat. Attention, ces scénarios ont été calculés sur le Test, simplement pour décrire la fragilité ; on ne s'en sert pas pour choisir des paramètres. Le cas de TLT montre le mécanisme de l'échec : dans une tendance, le retour à la moyenne ne se produit pas.");
+  s.addNotes("La sensibilité : changer un seul paramètre fait varier fortement le résultat. Attention, ces scénarios ont été calculés sur le Test, simplement pour décrire la fragilité ; on ne s'en sert pas pour choisir des paramètres. Le cas de TLT : le prix baisse de 39,6 % et la stratégie perd 7,3 %. L'explication « en tendance, le retour à la moyenne ne se produit pas » est plausible mais les diagnostics de l'annexe A8 ne la confirment pas : Hurst, ADF et demi-vie de TLT sont comparables à ceux de SPY.");
 
   // ============================================================ 12. Application
   pres.addSection({ title: "L'outil" });
   s = pres.addSlide({ masterName: "CONTENU", sectionTitle: "L'outil" });
-  s.addText("L'application : quinze pages, cinq groupes", { placeholder: "title" });
-  const groupes = [[fa.FaChartLine, "Signal", "Prix · Z-score · Positions"], [fa.FaWallet, "Résultat", "Capital · Drawdown · Transactions"], [fa.FaSearch, "Analyse", "Régimes · Réglage vs Test · Significativité · Robustesse · Comparaison actifs"], [fa.FaDatabase, "Données", "Traçabilité · Hypothèses"], [fa.FaShieldAlt, "Contrôle et aide", "Contrôles · Aide et sources"]];
+  s.addText("L'application : seize pages, cinq groupes", { placeholder: "title" });
+  const groupes = [[fa.FaChartLine, "Signal", "Prix · Z-score · Positions"], [fa.FaWallet, "Résultat", "Capital · Drawdown · Transactions"], [fa.FaSearch, "Analyse", "Régimes · Réglage vs Test · Significativité · Robustesse · Diagnostic · Comparaison actifs"], [fa.FaDatabase, "Données", "Traçabilité · Hypothèses"], [fa.FaShieldAlt, "Contrôle et aide", "Contrôles · Aide et sources"]];
   for (let i = 0; i < groupes.length; i++) {
     const [Ic, t, d] = groupes[i];
     const y = 1.5 + i * 1.04;
@@ -365,7 +365,7 @@ async function preparerFlux() {
   const h12 = await image(s, path.join(ASSETS, "crop_prix.png"), 6.45, 1.5, 4.9, "Capture de l'application : en-tête de méthode, cartes de synthèse et graphique des prix");
   texte(s, "Capture réelle de l'application (SPY, données en cache : bandeau orange).", { x: 6.45, y: 1.5 + h12 + 0.05, w: 6.3, h: 0.3, fontSize: 12, color: C.accent5 });
   texte(s, "Navigation à deux niveaux (groupes, puis pages), avec liens directs. En-tête de méthode, statut des données et cartes de synthèse du Test toujours visibles.", { x: 6.45, y: 1.5 + h12 + 0.4, w: 6.3, h: 0.7, fontSize: 13, color: C.text1 });
-  s.addNotes("L'interface est une application Streamlit unique : barre latérale pour l'actif, la mise à jour et les quatorze hypothèses, puis une navigation à deux niveaux : cinq groupes et quinze pages. Chaque page a son lien direct dans l'URL et seule la page ouverte est calculée : une interaction passe d'environ 0,76 s à 0,28 s dans notre mesure. Le bandeau d'état est toujours visible : orange ici car les données viennent du cache et qu'aucune mise à jour n'a été demandée dans la session. La capture est réelle. À la première visite, une introduction guidée en quatre étapes (actif, données, premier résultat, essai d'un réglage) mène l'utilisateur à lire un résultat hors échantillon ; on peut la passer à tout moment.");
+  s.addNotes("L'interface est une application Streamlit unique : barre latérale pour l'actif, la mise à jour et les quatorze hypothèses, puis une navigation à deux niveaux : cinq groupes et seize pages. Chaque page a son lien direct dans l'URL et seule la page ouverte est calculée : une interaction passe d'environ 0,76 s à 0,28 s dans notre mesure. Le bandeau d'état est toujours visible : orange ici car les données viennent du cache et qu'aucune mise à jour n'a été demandée dans la session. La capture est réelle. À la première visite, une introduction guidée en quatre étapes (actif, données, premier résultat, essai d'un réglage) mène l'utilisateur à lire un résultat hors échantillon ; on peut la passer à tout moment.");
 
   // ============================================================ 13. Régimes et contrôles
   s = pres.addSlide({ masterName: "CONTENU", sectionTitle: "L'outil" });
@@ -379,7 +379,7 @@ async function preparerFlux() {
   texte(s, puces(["Volatilité haute ou basse × tendance ou range", "Seuils réglables ; régime de la veille (sans fuite)", "Gris : moins de 30 jours exposés, trop fragile"], { paraSpaceAfter: 2 }), { x: 0.85, y: y13 + 0.88, w: 5.55, h: 1.0, fontSize: 14, color: C.text1 });
   carte(s, 6.75, y13 + 0.4, 6.0, 1.5);
   texte(s, "Contrôles", { x: 7.0, y: y13 + 0.48, w: 5.5, h: 0.36, fontSize: 18, bold: true, color: C.accent1 });
-  texte(s, puces(["16 contrôles à la demande : rien n'est vérifié avant le clic", "Chacun détecte une erreur injectée (testé)", "Bouton pytest : 186 tests, environ une minute"], { paraSpaceAfter: 2 }), { x: 7.0, y: y13 + 0.88, w: 5.55, h: 1.0, fontSize: 14, color: C.text1 });
+  texte(s, puces(["16 contrôles à la demande : rien n'est vérifié avant le clic", "Chacun détecte une erreur injectée (testé)", "Bouton pytest : 215 tests, environ une minute"], { paraSpaceAfter: 2 }), { x: 7.0, y: y13 + 0.88, w: 5.55, h: 1.0, fontSize: 14, color: C.text1 });
   s.addNotes("Deux pages d'auto-vérification. Les régimes montrent dans quel contexte la stratégie fonctionne, avec un garde-fou : un régime peu exposé est grisé. Les contrôles vérifient la cohérence de la configuration courante, par exemple le décalage ou les coûts, seulement quand on clique. Chaque contrôle a été éprouvé en lui injectant volontairement une erreur. Les seuils des régimes restent arbitraires.");
 
   // ============================================================ 14. Limites
@@ -415,7 +415,7 @@ async function preparerFlux() {
   s = pres.addSlide({ masterName: "CONTENU", sectionTitle: "Annexes" });
   anx_T(s, "Annexe · Les idées clés en six cartes");
   const anx_idees = [
-    ["Retour à la moyenne", "Pari : quand le prix s'écarte fortement de sa moyenne récente, l'écart tend à se résorber. Faux en tendance durable (cas de TLT)."],
+    ["Retour à la moyenne", "Pari : quand le prix s'écarte fortement de sa moyenne récente, l'écart tend à se résorber. Peut échouer en tendance durable ; non établi pour TLT (page Diagnostic)."],
     ["Z-score", "Distance du prix à sa moyenne des 20 derniers jours, mesurée en écarts-types. z = −2 : prix nettement sous son niveau habituel."],
     ["Règles du signal", "Achat quand z franchit −2 vers le bas. Sortie quand z remonte à −0,5. Stops : |z| ≥ 4, perte de 10 % ou 20 jours de détention."],
     ["Causalité", "Signal calculé à la clôture de t, position effective en t+1. Sinon : biais d'anticipation et résultat trop beau pour être vrai."],
@@ -491,11 +491,11 @@ async function preparerFlux() {
   anx_T(s, "Annexe · Questions probables (2/2)");
   anx_qa(s, [
     ["La stratégie est-elle performante ?", "Sur SPY (Test) : +84,1 % net contre +179,9 % pour l'achat-conservation, mais exposée 12 % du temps et avec une perte maximale de −10,5 % contre −24,5 %. Un Sharpe de 0,86 sur 36 trades n'est pas concluant."],
-    ["Pourquoi TLT perd-il de l'argent ?", "Il est en tendance baissière sur le Test (−39,6 % en achat-conservation). Acheter chaque baisse accumule des pertes : le retour à la moyenne suppose que l'écart se résorbe."],
+    ["Pourquoi TLT perd-il de l'argent ?", "Son prix baisse de 39,6 % sur le Test. L'explication courante (acheter chaque baisse en tendance accumule des pertes) est plausible mais non confirmée : les diagnostics (Hurst, ADF, demi-vie) sont comparables à ceux de SPY."],
     ["Que faudrait-il pour conclure ?", "Plus d'actifs et de périodes, une correction des essais multiples, des coûts et une exécution réalistes, et idéalement des données hors échantillon vraiment nouvelles."],
     ["Quelles sont les limites principales ?", "Peu de transactions (31 à 40), exécution à la clôture du signal (optimiste, mesurée à l'ouverture suivante), données Yahoo non officielles, coût d'emprunt seulement par scénarios, pas d'impôts, ETF américains seulement."],
   ]);
-  s.addNotes("Quatre questions de résultats et de limites. Retenir les chiffres de SPY et la logique de TLT. Ne jamais dire que la stratégie est rentable ou qu'elle bat le marché : elle fait moins bien que l'achat-conservation en rendement, avec des pertes plus faibles, et le nombre de transactions est trop faible pour conclure. Un test face au hasard (page Significativité) donne p ≈ 0,0002 pour SPY mais 0,25 à 0,28 pour GLD et TLT : voir l'annexe.");
+  s.addNotes("Quatre questions de résultats et de limites. Retenir les chiffres de SPY et la prudence sur TLT : la perte est observée, son mécanisme n'est pas isolé. Ne jamais dire que la stratégie est rentable ou qu'elle bat le marché : elle fait moins bien que l'achat-conservation en rendement, avec des pertes plus faibles, et le nombre de transactions est trop faible pour conclure. Un test face au hasard (page Significativité) donne p ≈ 0,0002 pour SPY mais 0,25 à 0,28 pour GLD et TLT : voir l'annexe.");
 
   // ---- A6. Significativité (résultats réels, dossier/resultats_reels.py)
   s = pres.addSlide({ masterName: "CONTENU", sectionTitle: "Annexes" });
@@ -534,6 +534,24 @@ async function preparerFlux() {
   });
   texte(s, "SPY année par année : 20 années positives sur 22, 7 meilleures que l'achat-conservation. Long/short (scénario) : 52,2 % sans coût d'emprunt, 40,7 % à 5 % par an. Ces chiffres décrivent une fragilité ; les actifs sont corrélés et rien n'est une preuve pour l'avenir.", { x: 0.6, y: 6.0, w: 12.15, h: 0.8, fontSize: 13, color: C.text1 });
   s.addNotes("La page Robustesse ne choisit aucun paramètre : elle mesure la fragilité du résultat. Carte de sensibilité, calculée sur le Réglage seulement : aucune zone n'a un avantage net, la meilleure case de SPY est un pic. Coûts : le rendement s'annule vers 91 points de base, loin des 7 supposés, mais ce n'est pas le coût qui explique l'écart avec l'achat-conservation. Exécution à l'ouverture : l'effet va de moins 23 points pour QQQ à plus 15 points pour GLD, donc la clôture n'est pas uniformément optimiste. Univers élargi : sur vingt ETF, sept passent le seuil de 5 % alors que le hasard en donnerait environ un, et deux passent la correction de Bonferroni. Dix-huit actifs sur vingt sont positifs, mais ce sont des actifs corrélés dans un marché haussier : cela ne prouve rien pour l'avenir.");
+
+  // ---- A8. Diagnostic (résultats réels, dossier/resultats_reels.py, clé « diagnostic »)
+  s = pres.addSlide({ masterName: "CONTENU", sectionTitle: "Annexes" });
+  anx_T(s, "Annexe · Le prix revient-il vraiment ?");
+  const anx_diag = [
+    ["Mesures de mémoire (Test)", "Hurst de 0,42 (SPY) à 0,48 (GLD, TLT), tous dans l'intervalle d'une marche aléatoire · test ADF non rejeté pour les 10 séries (seuil ≈ −2,86) · demi-vie médiane de 599 jours, contre 20 jours de fenêtre"],
+    ["Rendement après un signal (Test)", "SPY : +0,53 point à 5 jours (t = 1,3), +0,54 à 10 jours (1,1), +1,19 à 20 jours (1,5) : de bon signe, indistinguable de zéro · TLT : +0,59 à 5 jours (t = 2,6), seul |t| ≥ 2 parmi 14 comparaisons"],
+    ["Taille de position (SPY, Test)", "Taille fixe : 84,1 %, Sharpe 0,86, perte max. −10,5 % · cible 15 % : 66,3 %, 0,88, −7,5 % · cible 10 % : 47,2 %, 0,80, −6,2 % · mêmes entrées : la taille déplace le risque, sans créer d'avantage"],
+    ["Paires : QQQ / SPY", "Engle-Granger −1,56 pour un seuil de −3,34 : cointégration non établie · 0 paire sur 10 cointégrée · β de 1,39 (Réglage) à 1,16 (Test) · stratégie sur l'écart : −11,8 % sans coût d'emprunt"],
+  ];
+  anx_diag.forEach(([t, txt], i) => {
+    const x = 0.6 + (i % 2) * 6.2, y = 1.42 + Math.floor(i / 2) * 2.28;
+    carte(s, x, y, 5.95, 2.12);
+    texte(s, t, { x: x + 0.2, y: y + 0.1, w: 5.55, h: 0.36, fontSize: 15, bold: true, color: C.accent1 });
+    texte(s, txt, { x: x + 0.2, y: y + 0.52, w: 5.55, h: 1.5, fontSize: 14, color: C.text1 });
+  });
+  texte(s, "SPY et TLT reçoivent le même verdict des trois diagnostics : ce qui les sépare sur le Test est la tendance du prix (+180,1 % contre −39,6 %). Estimations bruitées sur environ 1 650 jours, descriptives, non prédictives.", { x: 0.6, y: 6.0, w: 12.15, h: 0.8, fontSize: 13, color: C.text1 });
+  s.addNotes("La page Diagnostic décrit le passé ; elle ne choisit aucun paramètre. Trois mesures de mémoire de la série de prix : exposant de Hurst, test de racine unitaire de Dickey-Fuller augmenté, demi-vie. Aucune ne sort du bruit : pas de racine unitaire rejetée, pas de Hurst hors de l'intervalle d'une marche aléatoire, une demi-vie de centaines de jours face à une fenêtre de 20 jours. Un test non rejeté ne prouve pas la marche aléatoire, et ces outils mesurent mal des écarts de 20 jours. Le rendement après signal est de bon signe pour SPY mais indistinguable de zéro. La taille par cible de volatilité réduit le risque et le rendement sans changer les dates d'entrée. La paire QQQ / SPY n'est pas cointégrée sur le Réglage. Ne pas dire que le retour à la moyenne est démontré ni qu'il est absent : ces mesures ne tranchent pas.");
 
   await pres.writeFile({ fileName: SORTIE });
   await applyTheme(SORTIE, THEME);

@@ -8,10 +8,10 @@ CINQ_GROUPES = ["Signal", "Résultat", "Analyse", "Données", "Contrôle et aide
 
 
 # ----------------------------------------------------------------------------- logique pure
-def test_quinze_pages_uniques_dans_cinq_groupes():
+def test_seize_pages_uniques_dans_cinq_groupes():
     assert navigation.noms_groupes() == CINQ_GROUPES
     pages = navigation.toutes_les_pages()
-    assert len(pages) == 15 and len(set(pages)) == 15
+    assert len(pages) == 16 and len(set(pages)) == 16
     assert all(navigation.pages_du_groupe(g) for g in CINQ_GROUPES)         # aucun groupe vide
 
 
@@ -137,7 +137,7 @@ def test_derniere_page_sans_bouton_suivant(cache_synthetique):
     assert "nav_prec" in cles(at.button)
 
 
-def test_les_quinze_pages_s_affichent_sans_erreur(cache_synthetique):
+def test_les_seize_pages_s_affichent_sans_erreur(cache_synthetique):
     for page in navigation.toutes_les_pages():
         at = appli(page, termine=True).run()
         assert not at.exception, page

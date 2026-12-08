@@ -20,6 +20,10 @@ Conventions (toutes documentées, aucune implicite) :
   La partie « nuit » (clôture → ouverture) est gagnée par la position encore tenue la veille ; la partie « jour » (ouverture → clôture)
   par la position effective de la barre. Les coûts de turnover sont inchangés. Les stops restent évalués sur les clôtures.
 * Coût d'emprunt (`Params.cout_emprunt_pct`) : débité chaque barre sur la part SHORT de l'exposition, au taux annuel / 252.
+* Taille de position (`Params.cible_vol_pct`) : 0 = taille fixe (= levier). > 0 = taille FIXÉE À L'ENTRÉE de chaque transaction :
+      taille = min(levier, cible / volatilité_réalisée_20j)    (volatilité annualisée, calculée sur les rendements jusqu'à la clôture du signal)
+  puis conservée jusqu'à la sortie (pas de rééquilibrage quotidien : il créerait du turnover et des coûts non voulus). Les stops restent
+  évalués sur le mouvement du PRIX de l'actif, non sur la perte de la position.
 """
 from __future__ import annotations
 
@@ -94,6 +98,30 @@ def generer_etats(z: np.ndarray, prix: np.ndarray, p: Params, premier_trade: int
     return etat, raison
 
 
+def tailles_positions(etat: np.ndarray, prix: pd.Series, p: Params) -> tuple[np.ndarray, int]:
+    """Taille (en multiple du capital) de chaque barre : levier fixe, ou cible de volatilité fixée à l'entrée de la transaction.
+
+    Renvoie (tailles, nombre d'entrées sans volatilité calculable). Une entrée dont la volatilité n'est pas disponible
+    (début de série) prend le levier plein et est comptée, jamais masquée.
+    """
+    n = len(etat)
+    tailles = np.full(n, float(p.levier))
+    if p.cible_vol_pct <= 0:
+        return tailles, 0
+    vol = prix.pct_change().rolling(config.VOL_FENETRE, min_periods=config.VOL_FENETRE).std(ddof=1).to_numpy() * np.sqrt(config.PERIODES_ANNEE)
+    cible = p.cible_vol_pct / 100.0
+    sans_vol, courant = 0, p.levier
+    for i in range(n):
+        if etat[i] != 0 and (i == 0 or etat[i - 1] != etat[i]):        # entrée : la taille se fige ici
+            v = vol[i]
+            if np.isnan(v) or v <= 0:
+                courant, sans_vol = p.levier, sans_vol + 1
+            else:
+                courant = min(p.levier, cible / v)
+        tailles[i] = courant
+    return tailles, sans_vol
+
+
 def appliquer_decalage(etat: pd.Series, decalage: int) -> pd.Series:
     """UNIQUE point où le décalage est appliqué : l'état de t n'agit qu'à t+decalage."""
     return etat.shift(decalage).fillna(0)
@@ -140,7 +168,10 @@ def backtest(prix: pd.Series, p: Params, debut=None, fin=None, ouverture: pd.Ser
     i0 = int(prix.index.searchsorted(pd.Timestamp(debut))) if debut is not None else 0
     etat_arr, raison = generer_etats(ind["z"].to_numpy(), prix.to_numpy(), p, premier_trade=i0)
     etat = pd.Series(etat_arr, index=prix.index)
-    expo = appliquer_decalage(etat, p.decalage) * p.levier
+    tailles, sans_vol = tailles_positions(etat_arr, prix, p)
+    if sans_vol:
+        avert.append(f"{sans_vol} entrée(s) sans volatilité calculable ({config.VOL_FENETRE} jours) : taille égale au levier plein.")
+    expo = appliquer_decalage(pd.Series(etat_arr * tailles, index=prix.index), p.decalage)
 
     ret_actif = prix.pct_change().fillna(0.0)
     open_s = None

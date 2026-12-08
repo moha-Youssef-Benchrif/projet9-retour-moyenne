@@ -276,3 +276,58 @@ def fig_panorama(tab, seuil_bonferroni) -> go.Figure:
                            font=dict(color=c, size=12))
     fig.update_yaxes(type="log", tickvals=[0.001, 0.01, 0.1, 1], ticktext=["0,001", "0,01", "0,1", "1"], range=[-3.3, 0.1])
     return fig
+
+
+# ---------------------------------------------------------------------------------------------------- phase 3 : diagnostic
+def fig_hurst(tab) -> go.Figure:
+    """Exposant de Hurst par actif et par période, avec l'intervalle à 95 % obtenu sur des rendements mélangés (marche aléatoire)."""
+    fig = _base("Exposant de Hurst, actif par actif", "Exposant de Hurst", 380)
+    fig.update_layout(xaxis_title="Actif", hovermode="closest")
+    fig.update_xaxes(type="category")
+    for periode, couleur, decalage in (("Réglage", ARDOISE, -0.12), ("Test", ENCRE, 0.12)):
+        t = tab[tab["Période"] == periode]
+        if t.empty:
+            continue
+        x = [list(tab["Actif"].unique()).index(a) + decalage for a in t["Actif"]]
+        fig.add_trace(go.Scatter(
+            x=x, y=t["Hurst"], mode="markers", name=periode, marker=dict(size=10, color=couleur),
+            error_y=dict(type="data", symmetric=False, array=(t["Hurst haut"] - t["Hurst"]).to_numpy(), arrayminus=(t["Hurst"] - t["Hurst bas"]).to_numpy(),
+                         color=couleur, thickness=1.4, width=5),
+            customdata=np.column_stack([t["Actif"], t["Hurst bas"], t["Hurst haut"]]),
+            hovertemplate="%{customdata[0]} : H = %{y:.3f}<br>marche aléatoire : %{customdata[1]:.3f} à %{customdata[2]:.3f}<extra></extra>"))
+    actifs = list(tab["Actif"].unique())
+    fig.update_xaxes(type="linear", tickvals=list(range(len(actifs))), ticktext=actifs)
+    fig.add_hline(y=0.5, line_dash="dash", line_color=GRIS, annotation_text="0,5 : marche aléatoire", annotation_position="top left", annotation_font_color=GRIS)
+    return fig
+
+
+def fig_evenements(ev, titre_actif: str) -> go.Figure:
+    """Excès de rendement (par rapport à tous les jours) selon le nombre de jours écoulés après un franchissement du seuil, des deux côtés."""
+    fig = _base(f"{titre_actif} — rendement après un franchissement du seuil, par rapport à un jour quelconque", "Excès de rendement (%)", 380)
+    fig.update_layout(xaxis_title="Jours écoulés après le franchissement", hovermode="x unified")
+    for col, nom, c in (("Excès après z ≤ −seuil", "Après z ≤ −seuil (le prix a chuté)", VERT), ("Excès après z ≥ +seuil", "Après z ≥ +seuil (le prix a flambé)", ROUGE)):
+        if col in ev.columns:
+            fig.add_trace(go.Scatter(x=ev["Horizon (jours)"], y=ev[col] * 100, mode="lines+markers", name=nom, line=dict(color=c, width=2),
+                                     marker=dict(size=7), hovertemplate="%{x} j : %{y:.2f} %<extra></extra>"))
+    fig.add_hline(y=0, line_color=GRIS, line_width=1)
+    return fig
+
+
+def fig_tailles(courbes: dict, capital: float) -> go.Figure:
+    """Courbes de capital nettes du Test : taille fixe et cibles de volatilité (même signal, seule la taille change)."""
+    fig = _base("Capital net sur le Test selon la taille de position", "Capital (USD)", 400)
+    nuances = [ENCRE, ARDOISE, CLAIR, VERT, ROUGE]
+    for i, (nom, s) in enumerate(courbes.items()):
+        fig.add_trace(go.Scatter(x=s.index, y=s, name=nom, line=dict(color=nuances[i % len(nuances)], width=2.2 if nom == "fixe" else 1.6)))
+    fig.add_hline(y=capital, line_color=GRIS, line_width=1)
+    return fig
+
+
+def fig_ecart_paire(spread, debut_test, nom: str) -> go.Figure:
+    """Écart log A − β·log B (β estimé sur le Réglage), centré sur sa moyenne du Réglage."""
+    fig = _base(f"Écart {nom} (log A − β·log B)", "Écart centré (points de log)", 380)
+    centre = spread[spread.index < pd.Timestamp(debut_test)].mean()
+    fig.add_trace(go.Scatter(x=spread.index, y=spread - centre, name="Écart", line=dict(color=ENCRE, width=1.4)))
+    fig.add_hline(y=0, line_color=GRIS, line_width=1)
+    _sep(fig, debut_test)
+    return fig

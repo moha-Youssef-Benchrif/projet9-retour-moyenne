@@ -46,6 +46,7 @@ FREQUENCE = "1d"            # barres quotidiennes
 DEVISE_ATTENDUE = "USD"
 SERIE_PRIX = "Adj Close"    # prix ajusté (dividendes + splits), téléchargé avec auto_adjust=False
 PERIODES_ANNEE = 252        # convention d'annualisation
+VOL_FENETRE = 20            # jours de bourse pour la volatilité réalisée utilisée par la taille de position (cible de volatilité)
 
 
 @dataclass(frozen=True)
@@ -67,6 +68,7 @@ class Params:
     decalage: int = 1              # 1 = signal à la clôture t -> position effective t+1
     execution: str = "cloture"     # "cloture" : exécution au prix de clôture ; "ouverture" : à l'ouverture de la barre suivante
     cout_emprunt_pct: float = 0.0  # coût annuel d'emprunt des positions short, en % (0 = non modélisé)
+    cible_vol_pct: float = 0.0     # cible de volatilité annualisée, en % (0 = taille fixe = levier ; > 0 = taille fixée à l'entrée par cible / volatilité)
 
     def valider(self) -> None:
         assert self.fenetre >= 2, "La fenêtre glissante doit être d'au moins 2 jours."
@@ -80,6 +82,7 @@ class Params:
         assert self.execution in ("cloture", "ouverture"), "L'exécution doit être « cloture » ou « ouverture »."
         assert self.execution == "cloture" or self.decalage == 1, "L'exécution à l'ouverture suppose un décalage de 1 barre."
         assert self.cout_emprunt_pct >= 0, "Le coût d'emprunt ne peut pas être négatif."
+        assert self.cible_vol_pct >= 0, "La cible de volatilité ne peut pas être négative."
 
     def dict(self) -> dict:
         return asdict(self)
@@ -120,6 +123,9 @@ def tableau_parametres(p: Params = Params()) -> list[dict]:
                                       "Ouverture : variante plus réaliste, testée dans la page Robustesse."},
         {"Paramètre": "Coût d'emprunt du short", "Valeur": f"{p.cout_emprunt_pct:.2f} % par an" if p.cout_emprunt_pct else "non modélisé", "Statut": H,
          "Justification": "Sans effet en « long seulement ». Aucun taux d'emprunt n'est mesuré dans les données : la page Robustesse montre l'effet de plusieurs valeurs."},
+        {"Paramètre": "Taille de position", "Valeur": f"cible de volatilité {p.cible_vol_pct:g} %, plafonnée à {p.levier}x" if p.cible_vol_pct else f"fixe, {p.levier}x",
+         "Statut": H, "Justification": "Fixe par défaut. La page Diagnostic montre la variante « cible de volatilité » : taille fixée à l'entrée, "
+                                      "égale à la cible divisée par la volatilité réalisée sur 20 jours (connue à l'entrée), plafonnée au levier."},
         {"Paramètre": "Décalage d'exécution", "Valeur": f"{p.decalage} barre", "Statut": "valeur fournie",
          "Justification": "Imposé par le cahier des charges : signal en t, effet en t+1."},
     ]

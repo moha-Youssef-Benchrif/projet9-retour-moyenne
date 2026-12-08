@@ -359,3 +359,141 @@ def lecture_emprunt(tab: pd.DataFrame) -> list[str]:
     return [f"En long/short sur le Test, le rendement net passe de **{fmt.pct(a['Rendement net'])}** sans coût d'emprunt à **{fmt.pct(b['Rendement net'])}** "
             f"avec {fmt.nombre(taux, 1)} % par an ({fmt.entier(a['dont short'])} transactions short sur {fmt.entier(a['Transactions'])}).",
             "Les taux d'emprunt réels dépendent de l'actif, du courtier et de la période : les valeurs ci-dessus sont des scénarios, jamais mesurés ici."]
+
+
+# ---------------------------------------------------------------------------------------------------- phase 3 : diagnostic
+def _ligne(tab: pd.DataFrame, actif: str, periode: str):
+    r = tab[(tab["Actif"] == actif) & (tab["Période"] == periode)]
+    return r.iloc[0] if len(r) else None
+
+
+def _resume_actif(r, p) -> str:
+    dv = f"{fmt.nombre(r['Demi-vie (jours)'], 0)} jours" if _ok(float(r["Demi-vie (jours)"])) else "non définie (aucun retour vers la moyenne)"
+    adf = "rejetée" if r["Stationnaire (ADF 5 %)"] else "non rejetée"
+    return (f"H = {fmt.nombre(r['Hurst'], 2)}, racine unitaire {adf} (ADF {fmt.nombre(r['ADF'], 2)} pour un seuil de {fmt.nombre(r['ADF seuil 5 %'], 2)}), "
+            f"demi-vie {dv}")
+
+
+def lecture_diagnostic(tab: pd.DataFrame, p, actifs=("SPY", "TLT")) -> list[str]:
+    """Trois mesures de mémoire de la série de prix, lues avec leur bruit ; compare deux actifs sans prétendre expliquer leur résultat."""
+    if tab.empty:
+        return []
+    hors = tab[tab["Période"].isin(["Réglage", "Test"])]
+    n = len(hors)
+    rejets = hors[hors["Stationnaire (ADF 5 %)"] == True]  # noqa: E712
+    sous_bande = hors[hors["Hurst"] < hors["Hurst bas"]]
+    sur_bande = hors[hors["Hurst"] > hors["Hurst haut"]]
+    definies = hors[hors["Demi-vie (jours)"].notna()]
+    out = [f"Sur **{n}** séries (actif × période), le test de racine unitaire n'est rejeté à 5 % que pour **{len(rejets)}**"
+           + (" (" + ", ".join(f"{r.Actif} {r.Période}" for r in rejets.itertuples()) + ")." if len(rejets) else ".")
+           + " Ne pas rejeter ne prouve pas une marche aléatoire : le test manque de puissance sur de courtes périodes."]
+    out.append(f"L'exposant de Hurst sort de l'intervalle d'une marche aléatoire (rendements mélangés) pour **{len(sous_bande) + len(sur_bande)}** séries sur {n} "
+               f"({len(sous_bande)} sous l'intervalle : retour à la moyenne ; {len(sur_bande)} au-dessus : tendance).")
+    if len(definies):
+        med = float(definies["Demi-vie (jours)"].median())
+        out.append(f"La demi-vie estimée est définie pour {len(definies)} séries sur {n} ; sa médiane est de **{fmt.nombre(med, 0)} jours**, à comparer à la "
+                   f"fenêtre de {p.fenetre} jours et à la durée maximale de détention de {p.duree_max} jours de la stratégie.")
+    else:
+        out.append("Aucune demi-vie n'est définie : aucune série n'est ramenée vers une moyenne dans cet échantillon.")
+    a, b = actifs
+    ra, rb = _ligne(tab, a, "Test"), _ligne(tab, b, "Test")
+    if ra is not None and rb is not None:
+        out.append(f"**{a}** sur le Test : {_resume_actif(ra, p)}. Stratégie {fmt.pct(ra['Rendement net stratégie'])}, achat-conservation {fmt.pct(ra['Achat-conservation'])}.")
+        out.append(f"**{b}** sur le Test : {_resume_actif(rb, p)}. Stratégie {fmt.pct(rb['Rendement net stratégie'])}, achat-conservation {fmt.pct(rb['Achat-conservation'])}.")
+        meme = (bool(ra["Stationnaire (ADF 5 %)"]) == bool(rb["Stationnaire (ADF 5 %)"]))
+        h_dehors = lambda r: (r["Hurst"] < r["Hurst bas"]) or (r["Hurst"] > r["Hurst haut"])  # noqa: E731
+        if meme and h_dehors(ra) == h_dehors(rb):
+            out.append(f"Les trois diagnostics donnent le **même verdict** pour {a} et {b} : ils ne mesurent aucune différence de mémoire entre eux. "
+                       f"Ce qui sépare les deux actifs sur cette période, c'est leur **tendance** (achat-conservation {fmt.pct(ra['Achat-conservation'])} "
+                       f"contre {fmt.pct(rb['Achat-conservation'])}), qu'une stratégie « long seulement » ne neutralise pas : ce n'est pas une différence de retour à la moyenne mesurable ici.")
+        else:
+            out.append(f"Les diagnostics diffèrent entre {a} et {b} sur le Test ; cela ne suffit pas à expliquer l'écart de résultat, qui dépend aussi de la tendance "
+                       f"de chaque actif (achat-conservation {fmt.pct(ra['Achat-conservation'])} contre {fmt.pct(rb['Achat-conservation'])}).")
+    out.append("Limites : trois estimations bruitées, calculées sur des prix déjà connus ; des séries courtes (≈ 1 650 jours sur le Test) ; "
+               "aucune ne choisit un paramètre et aucune ne prédit l'avenir. Une série peut revenir à sa moyenne sur 20 jours sans être « stationnaire » sur 15 ans.")
+    return out
+
+
+def lecture_evenements(ev: pd.DataFrame, actif: str, periode: str) -> list[str]:
+    """Excès de rendement après un franchissement du seuil, lu avec sa statistique t (événements espacés)."""
+    if ev.empty:
+        return []
+    out = []
+    col_bas = "Excès après z ≤ −seuil"
+    for h in (5, 10, 20):
+        r = ev[ev["Horizon (jours)"] == h]
+        if r.empty or not _ok(float(r[col_bas].iloc[0])):
+            continue
+        r = r.iloc[0]
+        t = float(r["t (bas)"])
+        verdict = "écart distinguable de zéro" if _ok(t) and abs(t) >= 2 else "écart **indistinguable de zéro**"
+        out.append(f"{h} jours après un franchissement par le bas (n = {int(r['n (bas)'])} épisodes espacés) : excès de **{fmt.points(r[col_bas], 2)}** "
+                   f"par rapport à un jour quelconque (t = {fmt.nombre(t, 1)} : {verdict}).")
+    haut = ev[ev["Horizon (jours)"] == 10]
+    if len(haut) and _ok(float(haut["Excès après z ≥ +seuil"].iloc[0])):
+        r = haut.iloc[0]
+        out.append(f"Du côté haut (z ≥ +seuil), l'excès à 10 jours est de {fmt.points(r['Excès après z ≥ +seuil'], 2)} (n = {int(r['n (haut)'])}) : "
+                   "un retour à la moyenne donnerait un excès négatif.")
+    out.append(f"Période {periode}, {actif}. Limites : 7 horizons × 2 côtés = 14 comparaisons par actif, donc un |t| supérieur à 2 apparaît parfois par hasard ; "
+               "peu d'épisodes réellement distincts ; excès mesuré avant tout coût.")
+    return out
+
+
+def lecture_tailles(tab: pd.DataFrame, actif: str) -> list[str]:
+    """Taille fixe contre cible de volatilité : le signal est identique, seule la taille de chaque transaction change."""
+    if tab.empty:
+        return []
+    def val(c, per, col):
+        r = tab[(tab["Cible (%)"] == c) & (tab["Période"] == per)]
+        return float(r[col].iloc[0]) if len(r) else math.nan
+    cibles = sorted(c for c in tab["Cible (%)"].unique() if c > 0)
+    if not cibles:
+        return []
+    out = [f"Sur le Test de {actif}, la taille fixe donne un rendement de **{fmt.pct(val(0, 'Test', 'Rendement net'))}**, un Sharpe de {fmt.nombre(val(0, 'Test', 'Sharpe'))} "
+           f"et une perte maximale de {fmt.pct(val(0, 'Test', 'Perte maximale'))}."]
+    coh, tot = 0, 0
+    for c in cibles:
+        s_t, s_r = val(c, "Test", "Sharpe") - val(0, "Test", "Sharpe"), val(c, "Réglage", "Sharpe") - val(0, "Réglage", "Sharpe")
+        if _ok(s_t) and _ok(s_r):
+            tot += 1
+            coh += int((s_t > 0) == (s_r > 0))
+    for c in (cibles[len(cibles) // 2], cibles[-1]) if len(cibles) > 1 else cibles:
+        out.append(f"Avec une cible de **{fmt.nombre(c, 0)} %** : rendement {fmt.pct(val(c, 'Test', 'Rendement net'))}, Sharpe {fmt.nombre(val(c, 'Test', 'Sharpe'))}, "
+                   f"perte maximale {fmt.pct(val(c, 'Test', 'Perte maximale'))}, taille moyenne {fmt.nombre(val(c, 'Test', 'Taille moyenne en position'))}x du capital.")
+    out.append(f"Le sens de l'écart de Sharpe avec la taille fixe est le même sur le Réglage et sur le Test pour **{coh} cible(s) sur {tot}** : "
+               + ("la taille ne change pas le jugement de façon régulière." if coh < tot else "le sens est constant, mais l'ampleur reste faible."))
+    out.append("Ce que cela montre : la cible de volatilité déplace le risque (moins exposé quand le marché est agité) ; elle ne crée pas d'avantage de signal, "
+               "puisque les dates d'entrée sont identiques. Une cible plus basse réduit à la fois le rendement et la perte maximale (tableau ci-dessus). Limites : taille fixée à l'entrée, volatilité sur 20 jours, "
+               "aucun coût de financement du levier, une seule série par actif.")
+    return out
+
+
+def lecture_paires(nom: str, pr: dict, bal: pd.DataFrame, tab: pd.DataFrame, hasard: dict | None) -> list[str]:
+    """Cointégration d'une paire d'actifs, vérifiée hors échantillon, puis résultat de la stratégie sur son écart."""
+    if not pr:
+        return []
+    eg, oos = pr["eg_reglage"], pr["adf_test"]
+    out = [f"**Réglage** — β estimé à {fmt.nombre(pr['beta'], 2)} ; statistique d'Engle-Granger {fmt.nombre(eg['stat'], 2)} pour un seuil de {fmt.nombre(eg['cv'], 2)} : "
+           + ("l'écart paraît **stationnaire** (cointégration non rejetée à 5 %)." if eg["rejet"] else "**cointégration non établie** à 5 %.")]
+    out.append(f"**Test** (β inchangé) — statistique ADF {fmt.nombre(oos['stat'], 2)} pour un seuil de {fmt.nombre(oos['cv'], 2)} : "
+               + ("l'écart reste stationnaire." if oos["rejet"] else "l'écart **n'est pas établi stationnaire** hors échantillon.")
+               + f" β réestimé sur le Test : {fmt.nombre(pr['beta_test'], 2)} (contre {fmt.nombre(pr['beta'], 2)})."
+               + f" Corrélation des rendements journaliers : {fmt.nombre(pr['correlation_rendements'], 2)}.")
+    dv_r, dv_t = pr["demi_vie_reglage"]["jours"], pr["demi_vie_test"]["jours"]
+    out.append("Demi-vie de l'écart : " + (f"{fmt.nombre(dv_r, 0)} jours sur le Réglage" if _ok(dv_r) else "non définie sur le Réglage")
+               + ", " + (f"{fmt.nombre(dv_t, 0)} jours sur le Test." if _ok(dv_t) else "non définie sur le Test."))
+    if not bal.empty:
+        coint = bal[bal["Cointégrée (Réglage)"] == True]  # noqa: E712
+        tient = coint[coint["Tient hors échantillon"] == True]  # noqa: E712
+        out.append(f"Sur les **{len(bal)}** paires de l'univers, {len(coint)} sont cointégrées sur le Réglage (≈ {fmt.nombre(0.05 * len(bal), 1)} attendue(s) par simple hasard à 5 %) ; "
+                   f"{len(tient)} le restent hors échantillon.")
+    if not tab.empty:
+        a, b = tab.iloc[0], tab.iloc[-1]
+        taux = b["Coût d'emprunt (% par an)"]
+        out.append(f"Stratégie long/short sur l'écart (Test, coûts × (1 + |β|)) : **{fmt.pct(a['Rendement net'])}** sans coût d'emprunt, "
+                   f"{fmt.pct(b['Rendement net'])} avec {fmt.nombre(taux, 1)} % par an ; {fmt.entier(a['Transactions'])} transactions.")
+    if hasard and _ok(hasard.get("p_rendement")):
+        out.append(f"Face à des entrées au hasard de mêmes durées : valeur p = **{fmt.nombre(hasard['p_rendement'], 3)}** ({fmt.entier(hasard['n_tirages'])} tirages).")
+    out.append("Limites : une paire de deux ETF du même marché est très corrélée mais pas forcément cointégrée ; β est estimé sur le passé et dérive ; "
+               "les taux d'emprunt sont des scénarios ; pas d'appel de marge ni de dividende de la jambe vendue. L'extension complète la stratégie sur un actif, elle ne la remplace pas.")
+    return out

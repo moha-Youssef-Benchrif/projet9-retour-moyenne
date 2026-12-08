@@ -46,6 +46,11 @@ GLOSSAIRE = [
     ("Coût d'équilibre", "Coût de transaction (points de base par unité échangée) pour lequel le rendement net de la stratégie s'annule ou rejoint une référence. C'est une marge de sécurité observée sur le passé, pas une prévision.", ""),
     ("Exécution à l'ouverture", "Variante où le signal de la clôture t est exécuté au prix d'ouverture de t+1 au lieu du prix de clôture de t : la nuit est gagnée par la position encore tenue la veille, le jour par la position de la barre.", ""),
     ("Correction de Bonferroni", "Quand on teste m actifs, on exige une valeur p inférieure à 5 % / m pour compenser les essais multiples. Prudente : elle suppose des tests indépendants, ce que des actifs corrélés ne sont pas.", ""),
+    ("Exposant de Hurst", "Mesure de la mémoire d'une série : 0,5 = marche aléatoire, en dessous les mouvements se compensent (retour à la moyenne), au-dessus ils se prolongent (tendance). Estimation bruitée : on la compare à un intervalle obtenu en mélangeant les rendements.", r"	ext{sd}(x_{t+k}-x_t)\propto k^{H}"),
+    ("Test de Dickey-Fuller augmenté (ADF)", "Teste l'hypothèse « la série a une racine unitaire » (elle ne revient pas vers une moyenne). Rejeter l'hypothèse = la statistique est plus négative que la valeur critique. Ne pas la rejeter ne prouve pas la marche aléatoire : le test a peu de puissance.", r"\Delta x_t = c + \gamma x_{t-1} + \sum_i arphi_i \Delta x_{t-i} + arepsilon_t"),
+    ("Demi-vie", "Nombre de jours que met un écart à la moyenne pour se réduire de moitié, dans un modèle d'Ornstein-Uhlenbeck ajusté sur les prix. Définie seulement si la série est ramenée vers sa moyenne (0 < φ < 1).", r"rac{\ln 2}{-\ln arphi},\quad arphi = 1 + b"),
+    ("Cible de volatilité", "Taille de position inversement proportionnelle à la volatilité récente : on engage moins de capital quand le marché est agité. Ici la taille est fixée à l'entrée de chaque transaction, plafonnée au levier.", r"	ext{taille} = \min\Big(	ext{levier},\ rac{	ext{cible}}{\sigma_{20\,j}}\Big)"),
+    ("Cointégration", "Deux prix non stationnaires dont une combinaison (écart log A − β·log B) l'est : ils peuvent s'éloigner mais reviennent l'un vers l'autre. Testée par la méthode d'Engle-Granger ; deux séries très corrélées ne sont pas nécessairement cointégrées.", r"s_t = \ln A_t - eta \ln B_t"),
     ("Cache", "Copie locale des dernières données valides, relue quand le téléchargement échoue (fichiers CSV et JSON dans data/cache/).", None),
     ("Horodatage de barre", "Date du jour de bourse d'une barre quotidienne (minuit, fuseau de la bourse). Ce n'est pas une heure de cotation temps réel.", None),
 ]
@@ -55,6 +60,8 @@ LIMITES = [
     "Barres quotidiennes sans heure de cotation : l'heure de dernière cotation n'est affichée que si Yahoo la fournit.",
     "Exécution supposée au prix de clôture du jour du signal (hypothèse optimiste) ; l'option « 2 barres » et la page Robustesse (ouverture de la barre suivante) mesurent la sensibilité.",
     "Non modélisés : financement du levier, impôts, intérêts sur le cash ; le coût d'emprunt des shorts n'est exploré que par scénarios (page Robustesse), sans taux mesuré.",
+    "Les diagnostics de retour à la moyenne (Hurst, ADF, demi-vie) sont des estimations bruitées sur des séries courtes ; ils décrivent le passé, ne choisissent aucun paramètre et ne prédisent pas l'avenir. Les valeurs critiques de l'ADF sont celles de MacKinnon (2010), recopiées dans le code et vérifiées par simulation.",
+    "Paires : β estimé sur le Réglage, qui dérive ; coût d'emprunt de la jambe vendue par scénarios ; ni appel de marge ni dividende de la jambe vendue.",
     "Le Test ne doit jamais servir à choisir les paramètres : l'interface l'affiche mais ne l'impose pas.",
     "Peu de transactions en Test (souvent moins de 40) : aucune conclusion statistique ferme ; la page Significativité compare au hasard mais ne corrige pas les essais multiples et ne dit rien de l'avenir.",
     "Projet éducatif : ce n'est pas un conseil en investissement ; une performance passée ne garantit pas les performances futures.",
