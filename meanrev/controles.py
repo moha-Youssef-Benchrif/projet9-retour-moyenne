@@ -30,7 +30,7 @@ class Controle:
     categorie: str
 
 
-def _c(cat, nom, ok, detail_ok, detail_ko):
+def _c(cat: str, nom: str, ok: bool, detail_ok: str, detail_ko: str) -> Controle:
     return Controle(nom, OK if ok else ECHEC, detail_ok if ok else detail_ko, cat)
 
 
@@ -91,7 +91,7 @@ def executer(prix: pd.Series, bt: Backtest, ev: dict, p: Params, meta: dict | No
 
     # ----- capital, drawdown, transactions -----
     out.append(_c("Capital", "Drawdown recalculé depuis la courbe de capital NETTE",
-                  np.allclose(df["drawdown"], drawdown(df["capital"]), atol=TOL) and (df["drawdown"] <= TOL).all(),
+                  bool(np.allclose(df["drawdown"], drawdown(df["capital"]), atol=TOL) and (df["drawdown"] <= TOL).all()),
                   f"maximum drawdown {df['drawdown'].min():.1%}", "drawdown incohérent avec le capital net"))
     out.append(_c("Capital", "Somme des résultats par transaction = variation du capital",
                   np.isclose(bt.trades["resultat_net"].sum() if not bt.trades.empty else 0.0, df["capital"].iloc[-1] - p.capital, rtol=1e-6, atol=1e-6),

@@ -40,12 +40,14 @@ skip_empty = true
 python_version = "3.11"
 ignore_missing_imports = true
 follow_imports = "silent"
-# Les neuf modules de calcul et de données sont typés strictement et vérifiés à chaque envoi.
+# Seize modules (calcul, données, analyses statistiques) sont typés strictement et vérifiés à chaque envoi.
 # Les modules d'affichage et d'analyse (viz, ui, lecture, robustesse, statistiques, diagnostic, regimes…) ne sont PAS vérifiés :
 # `pandas-stubs` y produit surtout des faux positifs sur l'indexation ; les annotations y existent en partie, sans garantie.
 files = [
   "meanrev/config.py", "meanrev/data.py", "meanrev/engine.py", "meanrev/metrics.py", "meanrev/partage.py",
   "meanrev/analyse.py", "meanrev/quiz.py", "meanrev/navigation.py", "meanrev/fmt.py",
+  "meanrev/statistiques.py", "meanrev/regimes.py", "meanrev/robustesse.py", "meanrev/diagnostic.py",
+  "meanrev/controles.py", "meanrev/onboarding.py", "meanrev/aide.py",
 ]
 disallow_untyped_defs = true
 warn_unused_ignores = true

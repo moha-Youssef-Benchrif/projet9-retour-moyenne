@@ -4,7 +4,7 @@ from __future__ import annotations
 from . import config
 
 
-def _guide():
+def _guide() -> list[tuple[str, str]]:
     """Guide des pages, dérivé de navigation.GROUPES (une seule source de vérité)."""
     from . import navigation
     lateral = ("Barre latérale", "Choix de l'actif, bouton de mise à jour, hypothèses modifiables, période analysée.")

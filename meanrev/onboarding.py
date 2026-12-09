@@ -58,7 +58,7 @@ def phrase_prudence(nb_transactions: int | None) -> str:
             "fonctionnera à l'avenir.")
 
 
-def phrase_effet_frais(avant, apres) -> str:
+def phrase_effet_frais(avant: float | None, apres: float | None) -> str:
     """Effet de frais multipliés par 4 sur le rendement net du Test."""
     if avant is None or apres is None:
         return f"Frais et slippage multipliés par 4 : rendement net du Test {fmt.pct(apres)}."

@@ -10,6 +10,8 @@ Ces seuils sont des HYPOTHÈSES SAISIES, non justifiées statistiquement.
 """
 from __future__ import annotations
 
+from typing import Any, cast
+
 import numpy as np
 import pandas as pd
 
@@ -49,7 +51,7 @@ def performance_par_regime(bt: Backtest, regimes: pd.DataFrame) -> pd.DataFrame:
         exp = g[g["exposition"] != 0]
         lignes.append({
             "regime": nom, "jours": int(len(g)), "jours_exposes": int(len(exp)),
-            "rendement_net_cumule": float((1 + g["ret_net"]).prod() - 1),
+            "rendement_net_cumule": float(cast(float, (1 + g["ret_net"]).prod()) - 1),
             "rendement_net_moyen_jour_expose": float(exp["ret_net"].mean()) if len(exp) else float("nan"),
             "fiable": bool(len(exp) >= MIN_EXPOSES_FIABLE),
         })
@@ -63,9 +65,9 @@ def transactions_par_regime(bt: Backtest, regimes: pd.DataFrame, prix: pd.Series
     if tr.empty:
         return pd.DataFrame(columns=cols)
     lag = bt.params.decalage
-    reg_signal = []
+    reg_signal: list[Any] = []
     for d in tr["date_entree"]:
-        k = prix.index.get_loc(d) - lag
+        k = cast(int, prix.index.get_loc(d)) - lag
         reg_signal.append(regimes["regime"].iloc[k] if k >= 0 else np.nan)
     t = tr.assign(regime=reg_signal).dropna(subset=["regime"])
     if t.empty:

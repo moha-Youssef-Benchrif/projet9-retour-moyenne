@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -153,7 +154,10 @@ def bootstrap_blocs(net: pd.Series, p: Params, bloc: int = 20, n_tirages: int = 
     idx = (debuts[:, :, None] + np.arange(bloc)[None, None, :]).reshape(n_tirages, nb * bloc)[:, :n]
     ech = r[idx]
     rend, shp = _total(ech), _sharpe(ech, p)
-    q = lambda a: tuple(float(x) for x in np.nanpercentile(a, [5, 50, 95]))  # noqa: E731
+    def q(a: np.ndarray) -> tuple[float, float, float]:
+        bas, med, haut = (float(x) for x in np.nanpercentile(a, [5, 50, 95]))
+        return bas, med, haut
+
     ok = shp[~np.isnan(shp)]
     return ResultatBootstrap(q(rend), q(shp) if len(ok) else (NAN, NAN, NAN),
                              float((ok <= 0).mean()) if len(ok) else NAN, shp, bloc, n_tirages, graine)
@@ -171,7 +175,8 @@ def walk_forward(prix: pd.Series, p: Params, train: int = 1260, test: int = 252,
     grille = grille or GRILLE_DEFAUT
     prix = prix.sort_index().dropna()
     n = len(prix)
-    lignes, chaine = [], {"opt": [], "fixe": []}
+    lignes: list[dict[str, Any]] = []
+    chaine: dict[str, list[pd.Series]] = {"opt": [], "fixe": []}
     debuts = list(range(0, n - train - test + 1, test))
     if not debuts:
         return pd.DataFrame(), {}
@@ -180,7 +185,8 @@ def walk_forward(prix: pd.Series, p: Params, train: int = 1260, test: int = 252,
         tr_deb, tr_fin = prix.index[i], prix.index[i + train - 1]
         te_deb, te_fin = prix.index[i + train], prix.index[i + train + test - 1]
         vu = prix.iloc[i:i + train]
-        meilleur, m_best = None, None
+        meilleur: Params | None = None
+        m_best: dict[str, Any] | None = None
         for valeurs in itertools.product(*grille.values()):
             kw = dict(zip(grille.keys(), valeurs, strict=True))
             try:
@@ -192,7 +198,7 @@ def walk_forward(prix: pd.Series, p: Params, train: int = 1260, test: int = 252,
             if m["nb_transactions"] >= min_trades and not math.isnan(m["sharpe"]) and (m_best is None or m["sharpe"] > m_best["sharpe"]):
                 meilleur, m_best = q, m
         repli = meilleur is None
-        q_opt = p if repli else meilleur
+        q_opt = p if meilleur is None else meilleur
         donnees = prix[prix.index <= te_fin]            # l'historique antérieur n'initialise que les fenêtres glissantes
         bt_opt = backtest(donnees, q_opt, debut=te_deb, fin=te_fin)
         bt_fix = backtest(donnees, p, debut=te_deb, fin=te_fin)
@@ -202,7 +208,7 @@ def walk_forward(prix: pd.Series, p: Params, train: int = 1260, test: int = 252,
         chaine["fixe"].append(bt_fix.df["ret_net"])
         lignes.append({"Fenêtre": w, "Entraînement": f"{tr_deb.date()} → {tr_fin.date()}", "Test": f"{te_deb.date()} → {te_fin.date()}",
                        "fenetre": q_opt.fenetre, "seuil_entree": q_opt.seuil_entree, "seuil_sortie": q_opt.seuil_sortie, "repli": repli,
-                       "sharpe_train": NAN if repli else m_best["sharpe"], "transactions": m_opt["nb_transactions"],
+                       "sharpe_train": NAN if m_best is None else m_best["sharpe"], "transactions": m_opt["nb_transactions"],
                        "rendement_opt": m_opt["rendement_total"], "rendement_fixe": m_fix["rendement_total"],
                        "rendement_bh": bh["rendement_total"], "drawdown_opt": m_opt["max_drawdown"]})
     tab = pd.DataFrame(lignes)

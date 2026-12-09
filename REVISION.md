@@ -180,7 +180,7 @@ Pour chaque concept : *en une phrase*, *l'intuition*, *dans le projet*, et *le p
 
 - **Idée.** Rendre le projet reproductible et vérifiable ailleurs que sur la machine de l'auteur, sans changer la méthode.
 - **Tests par propriétés.** Au lieu d'un exemple, `hypothesis` génère des centaines de séries de prix et d'hypothèses ; la propriété testée : *changer le futur ne change jamais le passé*. Une fuite d'information (biais d'anticipation) la violerait. Sensibilité vérifiée : deux fuites injectées (z décalé vers le futur, décalage oublié) sont détectées.
-- **CI.** `ruff` (style, erreurs), `mypy` (types des neuf modules de calcul), `pytest` avec couverture (seuil 88 %, 92 % mesurés sur `meanrev/`). Elle prouve que la suite passe *sur une machine propre*, pas que la stratégie est bonne.
+- **CI.** `ruff` (style, erreurs), `mypy` (types des seize modules), `pytest` avec couverture (seuil 88 %, 92 % mesurés sur `meanrev/`). Elle prouve que la suite passe *sur une machine propre*, pas que la stratégie est bonne.
 - **Dépendances épinglées.** `requirements.lock` : versions exactes avec lesquelles la suite a été passée dans un environnement propre.
 - **Source de secours.** Stooq si Yahoo échoue et qu'aucun cache Yahoo n'existe ; prix **non ajustés des dividendes**, donc d'une autre nature : statut `secours`, avertissement, jamais mélangés. Constat honnête : le 2026-12-09, Stooq sert une vérification de navigateur aux clients automatiques ; elle n'est pas contournée, donc ce secours est en pratique indisponible.
 - **Docker.** `Dockerfile` écrit, **non construit** (Docker absent de la machine de développement) ; contenu vérifié indirectement.

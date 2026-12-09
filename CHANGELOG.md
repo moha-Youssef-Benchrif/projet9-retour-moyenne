@@ -16,6 +16,7 @@ Outils de préparation de l'oral ; aucune modification du calcul ni de l'interfa
 - 20 tests (`tests/test_soutenance.py`) : 322 au total.
 
 ### Modifié
+- `mypy` vérifie désormais seize modules au lieu de neuf (ajout de `statistiques`, `regimes`, `robustesse`, `diagnostic`, `controles`, `onboarding`, `aide`) : annotations ajoutées, aucun changement de calcul. Restent hors périmètre : `ui`, `viz`, `fiche`, `lecture`.
 - CI : actions `checkout`, `setup-python` et `upload-artifact` passées en version 7 (avertissement de dépréciation de Node.js 20).
 
 ### Limites connues

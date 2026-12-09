@@ -14,6 +14,8 @@ une série « stationnaire » hier peut ne plus l'être demain. Les trois mesure
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -48,7 +50,7 @@ def _logprix(s: pd.Series) -> np.ndarray:
     return np.log(s[s > 0].to_numpy(dtype=float))
 
 
-def _hurst_x(x: np.ndarray, lags=LAGS_HURST) -> float:
+def _hurst_x(x: np.ndarray, lags: np.ndarray = LAGS_HURST) -> float:
     lags = lags[lags < len(x) // 4]
     if len(lags) < 5:
         return NAN
@@ -77,7 +79,7 @@ def hurst(prix: pd.Series, n_perm: int = 200, graine: int = 0) -> dict:
     return {"h": h, "bas": bas, "haut": haut, "n": len(x)}
 
 
-def _mco(y: np.ndarray, X: np.ndarray):
+def _mco(y: np.ndarray, X: np.ndarray) -> tuple[np.ndarray, np.ndarray, float]:
     """Moindres carrés ordinaires : coefficients, erreurs types, somme des carrés des résidus."""
     beta, *_ = np.linalg.lstsq(X, y, rcond=None)
     res = y - X @ beta
@@ -93,7 +95,7 @@ def _mco(y: np.ndarray, X: np.ndarray):
     return beta, np.sqrt(np.diag(cov)), ssr
 
 
-def _design_adf(x: np.ndarray, k: int, debut: int):
+def _design_adf(x: np.ndarray, k: int, debut: int) -> tuple[np.ndarray, np.ndarray]:
     """Δx_t = c + γ x_{t-1} + Σ_{i=1..k} φ_i Δx_{t-i} + ε_t, pour t ≥ debut."""
     dx = np.diff(x)                                   # dx[j] = x[j+1] - x[j]
     t = np.arange(debut, len(x))                      # indices de x pour lesquels on observe Δx_t
@@ -102,7 +104,7 @@ def _design_adf(x: np.ndarray, k: int, debut: int):
     return y, np.column_stack(cols)
 
 
-def adf(x, niveau: float = 0.05, engle_granger: bool = False, maxlag: int | None = None) -> dict:
+def adf(x: Any, niveau: float = 0.05, engle_granger: bool = False, maxlag: int | None = None) -> dict[str, Any]:
     """Test de Dickey-Fuller augmenté (avec constante) : H0 = racine unitaire (la série ne revient pas à une moyenne).
 
     Nombre de retards choisi par le critère d'Akaike (jusqu'à `maxlag`, règle de Schwert par défaut). Rejeter H0 = la statistique est
@@ -134,7 +136,7 @@ def adf(x, niveau: float = 0.05, engle_granger: bool = False, maxlag: int | None
             "cv_1": valeur_critique(0.01, nobs, engle_granger), "cv_10": valeur_critique(0.10, nobs, engle_granger)}
 
 
-def demi_vie_ou(x) -> dict:
+def demi_vie_ou(x: Any) -> dict[str, Any]:
     """Demi-vie d'un processus d'Ornstein-Uhlenbeck ajusté par x_t − x_{t-1} = a + b·x_{t-1} + ε : φ = 1 + b, demi-vie = ln 2 / (−ln φ).
 
     Définie seulement si 0 < φ < 1 (la série est ramenée vers sa moyenne). Sinon (φ ≥ 1) : aucun retour à la moyenne dans l'échantillon.
@@ -154,7 +156,7 @@ def demi_vie_ou(x) -> dict:
 
 
 # ---------------------------------------------------------------------------------------------------- 2. étude d'événements
-def etude_evenements(prix: pd.Series, p: Params, debut, fin, horizons=None) -> pd.DataFrame:
+def etude_evenements(prix: pd.Series, p: Params, debut: pd.Timestamp | str, fin: pd.Timestamp | str, horizons: Sequence[int] | None = None) -> pd.DataFrame:
     """Rendement moyen de l'actif h jours après un franchissement du seuil d'entrée, moins le rendement moyen de TOUS les jours.
 
     Le signal est celui de la stratégie (z sur `p.fenetre` jours, franchissement de ± `p.seuil_entree`), mais sans règle de sortie ni coût :
@@ -186,7 +188,7 @@ def etude_evenements(prix: pd.Series, p: Params, debut, fin, horizons=None) -> p
             for i in ev:
                 if i - dernier >= h:
                     gardes.append(i)
-                    dernier = i
+                    dernier = int(i)
             exc = fwd[gardes] - base if gardes else np.array([])
             m = float(exc.mean()) if len(exc) else NAN
             t = float(m / (exc.std(ddof=1) / math.sqrt(len(exc)))) if len(exc) > 2 and exc.std(ddof=1) > 0 else NAN
@@ -242,7 +244,7 @@ def tableau_diagnostic(series: dict[str, pd.Series], p: Params, n_perm: int = 20
 
 
 # ---------------------------------------------------------------------------------------------------- 4. taille de position
-def comparer_tailles(prix: pd.Series, p: Params, cibles=None) -> tuple[pd.DataFrame, dict]:
+def comparer_tailles(prix: pd.Series, p: Params, cibles: Sequence[float] | None = None) -> tuple[pd.DataFrame, dict[str, Any]]:
     """Taille fixe (cible 0) et cibles de volatilité, sur le Réglage et sur le Test. Renvoie le tableau et les courbes de capital du Test."""
     cibles = CIBLES_VOL if cibles is None else cibles
     d = dates_separation(prix.index, p.part_reglage)
@@ -340,7 +342,7 @@ def _appliquer_portage(bt: Backtest, taux_pct: float, beta: float) -> Backtest:
     return Backtest(df, bt.trades, bt.params, bt.avertissements)
 
 
-def portage_paire(pr: dict, p: Params, taux=None, n_tirages: int = 500) -> tuple[pd.DataFrame, dict]:
+def portage_paire(pr: dict, p: Params, taux: Sequence[float] | None = None, n_tirages: int = 500) -> tuple[pd.DataFrame, dict[str, Any]]:
     """Stratégie de retour à la moyenne sur l'écart de la paire, évaluée sur le Test, pour plusieurs coûts d'emprunt de la jambe vendue.
 
     Le « pseudo-prix » exp(s_t) = A / B^β passe dans le MÊME moteur causal, en long/short (acheter l'écart = acheter A et vendre β de B).

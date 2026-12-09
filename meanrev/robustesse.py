@@ -15,6 +15,8 @@ elle ne garantit pas une performance future ; un coût d'équilibre est une dist
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
@@ -35,7 +37,7 @@ SEUIL_FIABLE = 10                                        # transactions minimale
 
 
 # ---------------------------------------------------------------------------------------------------- 1. carte de sensibilité
-def carte_sensibilite(prix: pd.Series, p: Params, fenetres=None, seuils=None, min_trades: int = SEUIL_FIABLE) -> pd.DataFrame:
+def carte_sensibilite(prix: pd.Series, p: Params, fenetres: Sequence[int] | None = None, seuils: Sequence[float] | None = None, min_trades: int = SEUIL_FIABLE) -> pd.DataFrame:
     """Sharpe net, rendement net et nombre de transactions pour chaque couple (fenêtre, seuil d'entrée), sur le RÉGLAGE uniquement.
 
     Les données sont coupées à `fin_reglage` avant tout calcul : le Test est inaccessible à cette fonction. Les autres hypothèses
@@ -58,18 +60,18 @@ def carte_sensibilite(prix: pd.Series, p: Params, fenetres=None, seuils=None, mi
     return pd.DataFrame(lignes)
 
 
-def stabilite_carte(carte: pd.DataFrame, p: Params) -> dict:
+def stabilite_carte(carte: pd.DataFrame, p: Params) -> dict[str, Any]:
     """Résume la carte : part de cellules positives, meilleure cellule, pic isolé ou plateau, position du réglage courant."""
     if carte.empty:
         return {}
     ok = carte[carte["fiable"]]
-    out = {"n_cellules": int(len(carte)), "n_fiables": int(len(ok)), "base": None, "meilleure": None}
+    out: dict[str, Any] = {"n_cellules": int(len(carte)), "n_fiables": int(len(ok)), "base": None, "meilleure": None}
     if ok.empty:
         return out
     out.update({"part_positive": float((ok["sharpe"] > 0).mean()), "mediane": float(ok["sharpe"].median()),
                 "minimum": float(ok["sharpe"].min()), "maximum": float(ok["sharpe"].max())})
     i = ok["sharpe"].idxmax()
-    best = ok.loc[i]
+    best = ok.loc[cast(Any, i)]
     out["meilleure"] = {"fenetre": int(best["fenetre"]), "seuil_entree": float(best["seuil_entree"]), "sharpe": float(best["sharpe"])}
     fens, ses = sorted(carte["fenetre"].unique()), sorted(carte["seuil_entree"].unique())
     fi, si = fens.index(best["fenetre"]), ses.index(best["seuil_entree"])
@@ -99,7 +101,7 @@ def _croissance(df: pd.DataFrame, c_bps: float) -> float:
     return float(np.prod(1.0 + net) - 1.0)
 
 
-def courbe_cout(bt: Backtest, couts=None) -> pd.DataFrame:
+def courbe_cout(bt: Backtest, couts: Sequence[float] | None = None) -> pd.DataFrame:
     """Rendement net de la stratégie pour une liste de coûts totaux (frais + slippage), en points de base par unité échangée."""
     couts = COUTS_BPS if couts is None else couts
     if bt.df.empty:
@@ -139,7 +141,7 @@ def comparer_executions(prix: pd.Series, ouverture: pd.Series | None, p: Params)
     Mêmes hypothèses et mêmes dates de séparation ; seul le moment d'exécution change. Sans prix d'ouverture, la ligne correspondante est omise.
     """
     d = dates_separation(prix.index, p.part_reglage)
-    variantes = [("Clôture du jour du signal (base)", Params(**{**p.dict(), "execution": "cloture", "decalage": 1}), None)]
+    variantes: list[tuple[str, Params, pd.Series | None]] = [("Clôture du jour du signal (base)", Params(**{**p.dict(), "execution": "cloture", "decalage": 1}), None)]
     if ouverture is not None:
         variantes.append(("Ouverture de la barre suivante", Params(**{**p.dict(), "execution": "ouverture", "decalage": 1}), ouverture))
     variantes.append(("Clôture de la barre suivante (2 barres)", Params(**{**p.dict(), "execution": "cloture", "decalage": 2}), None))
@@ -167,7 +169,7 @@ def ecart_nuit_jour(prix: pd.Series, ouverture: pd.Series, bt: Backtest) -> dict
 
 
 # ---------------------------------------------------------------------------------------------------- 4. sous-périodes
-def par_annee(bt: Backtest, debut_test=None) -> pd.DataFrame:
+def par_annee(bt: Backtest, debut_test: pd.Timestamp | str | None = None) -> pd.DataFrame:
     """Performance par année civile : rendement net de la stratégie, achat-conservation, transactions entrées dans l'année, part du temps exposé.
 
     Une année « mixte » chevauche la coupure Réglage / Test. Les années partielles (début ou fin de série) sont signalées par leur nombre de jours.
@@ -175,7 +177,7 @@ def par_annee(bt: Backtest, debut_test=None) -> pd.DataFrame:
     df = bt.df
     if df.empty:
         return pd.DataFrame()
-    g = df.groupby(df.index.year)
+    g = df.groupby(pd.DatetimeIndex(df.index).year)
     tr = bt.trades
     entrees = tr.groupby(pd.to_datetime(tr["date_entree"]).dt.year).size() if not tr.empty else pd.Series(dtype=int)
     gains = (tr.assign(a=pd.to_datetime(tr["date_entree"]).dt.year).groupby("a")["resultat_net"].apply(lambda s: float((s > 0).mean()))
@@ -187,7 +189,7 @@ def par_annee(bt: Backtest, debut_test=None) -> pd.DataFrame:
         else:
             t0 = pd.Timestamp(debut_test)
             partie = "Réglage" if sub.index[-1] < t0 else ("Test" if sub.index[0] >= t0 else "mixte")
-        lignes.append({"Année": int(an), "Jours": int(len(sub)), "Période": partie,
+        lignes.append({"Année": int(cast(int, an)), "Jours": int(len(sub)), "Période": partie,
                        "Stratégie": float(np.prod(1 + sub["ret_net"].to_numpy()) - 1),
                        "Achat-conservation": float(np.prod(1 + sub["ret_actif"].to_numpy()) - 1),
                        "Transactions": int(entrees.get(an, 0)), "Taux de gain": float(gains.get(an, NAN)),
@@ -235,7 +237,7 @@ def panorama(series: dict[str, pd.Series], libelles: dict[str, str], p: Params, 
 
 
 # ---------------------------------------------------------------------------------------------------- 6. coût d'emprunt
-def scenarios_emprunt(prix: pd.Series, p: Params, taux=None) -> pd.DataFrame:
+def scenarios_emprunt(prix: pd.Series, p: Params, taux: Sequence[float] | None = None) -> pd.DataFrame:
     """Stratégie LONG/SHORT sur le Test pour plusieurs coûts annuels d'emprunt du short (valeurs de scénario, non mesurées)."""
     taux = TAUX_EMPRUNT if taux is None else taux
     d = dates_separation(prix.index, p.part_reglage)
