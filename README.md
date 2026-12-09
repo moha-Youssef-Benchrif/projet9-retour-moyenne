@@ -41,7 +41,7 @@ Carnet : `Projet9_RetourMoyenne.ipynb` (exécutable de haut en bas). Sources : [
 | `meanrev/lecture.py` | Phrases de lecture calculées à partir des chiffres (sans Streamlit) |
 | `.streamlit/config.toml` | Thème (blanc cassé, noir d'encre, gris), barre d'outils minimale |
 | `app.py` | Interface Streamlit |
-| `tests/` | 301 tests pytest (dont 6 tests par propriétés `hypothesis`) |
+| `tests/` | 302 tests pytest (dont 6 tests par propriétés `hypothesis`) |
 
 ## Ingénierie et livraison (phase 5)
 

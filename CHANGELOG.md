@@ -26,6 +26,7 @@ Première version stable : fonctionnalités des phases 1 à 4 et ingénierie de 
 - `lien()` (`meanrev/partage.py`) a une signature explicite (`groupe`, `page`, `defauts`, `ticker_defaut`).
 
 ### Corrigé
+- Le premier envoi du workflow CI était invalide (un « : » non guillemeté dans le nom d'une étape) et échouait en 0 seconde ; corrigé, avec un test qui analyse les fichiers YAML.
 - Erreurs relevées par `ruff` : variable inutilisée dans `fiche.py`, `zip()` sans vérification de longueur (désormais `strict=True` là où les longueurs sont égales par construction).
 
 ### Limites connues

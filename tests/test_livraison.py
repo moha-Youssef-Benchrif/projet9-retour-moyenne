@@ -78,3 +78,13 @@ def test_la_version_s_affiche_dans_l_aide(cache_synthetique):
     at = appli("Aide et sources", termine=True).run()
     assert not at.exception
     assert any(f"Version {meanrev.__version__}" in c.value for c in at.caption)
+
+
+def test_les_fichiers_yaml_de_la_livraison_sont_valides():
+    """Une erreur de syntaxe (par exemple « : » dans un nom d'étape non guillemeté) ferait échouer la CI en 0 seconde, sans message utile."""
+    import yaml
+    ci = yaml.safe_load(lire(".github/workflows/ci.yml"))
+    etapes = ci["jobs"]["qualite-et-tests"]["steps"]
+    assert any("pytest" in e.get("run", "") for e in etapes) and any("mypy" in e.get("run", "") for e in etapes)
+    assert "push" in ci[True] and "pull_request" in ci[True]               # « on » est lu comme le booléen True par YAML 1.1
+    assert yaml.safe_load(lire(".pre-commit-config.yaml"))["repos"]

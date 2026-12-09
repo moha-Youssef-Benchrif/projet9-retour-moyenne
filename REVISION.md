@@ -129,7 +129,7 @@ Pour chaque concept : *en une phrase*, *l'intuition*, *dans le projet*, et *le p
 - **Nettoyage.** Doublons, valeurs invalides et sauts extrêmes (> 40 %) sont comptés ; sur la collecte du 2026-12-05 : 0, 0 et 0.
 
 ### 2.19 Tests et contrôles
-- **301 tests pytest** (2026-12-09) : collecte et cache avec réseau simulé (8), moteur et validation (18), régimes (7), contrôles (11), interface (7), ergonomie (15), introduction guidée (17), navigation (27), lectures de tableaux et cartes KPI (9), significativité (38), robustesse (29), diagnostic (29), analyse des résultats (11), partage et export (6), quiz (5), interface de la phase 4 (18), accessibilité (18), source de secours (13), propriétés de causalité avec `hypothesis` (6), cohérence de la livraison (9).
+- **302 tests pytest** (2026-12-09) : collecte et cache avec réseau simulé (8), moteur et validation (18), régimes (7), contrôles (11), interface (7), ergonomie (15), introduction guidée (17), navigation (27), lectures de tableaux et cartes KPI (9), significativité (38), robustesse (29), diagnostic (29), analyse des résultats (11), partage et export (6), quiz (5), interface de la phase 4 (18), accessibilité (18), source de secours (13), propriétés de causalité avec `hypothesis` (6), cohérence de la livraison (10).
 - **16 contrôles à la demande** dans l'application (données, non-anticipation, alignement, coûts, capital, Réglage/Test) : 16 OK sur chacun des cinq actifs. Chaque contrôle a été éprouvé en lui injectant une erreur.
 - **Piège.** Des tests qui passent prouvent que le code fait ce qu'on a *écrit*, pas que la stratégie est bonne.
 
@@ -340,7 +340,7 @@ Choisir des paramètres qui épousent le bruit du passé. Avec peu de transactio
 Non : ils ont été fixés avant de regarder le Test et n'ont pas été modifiés depuis. Mais deux réserves honnêtes : l'interface affiche les résultats du Test pendant le réglage (c'est une discipline, pas une interdiction technique), et les scénarios de sensibilité ont été calculés sur le Test, à titre descriptif seulement.
 
 **13. Comment prouvez-vous que votre code ne triche pas ?**
-301 tests automatiques, dont un test de coût recalculé à la main, et 16 contrôles à la demande dans l'application. Chaque contrôle a été éprouvé en lui injectant volontairement une erreur (décalage oublié, frais qui améliorent le résultat, drawdown incohérent…). Mais des tests prouvent que le code fait ce qui est écrit, pas que la stratégie est bonne.
+302 tests automatiques, dont un test de coût recalculé à la main, et 16 contrôles à la demande dans l'application. Chaque contrôle a été éprouvé en lui injectant volontairement une erreur (décalage oublié, frais qui améliorent le résultat, drawdown incohérent…). Mais des tests prouvent que le code fait ce qui est écrit, pas que la stratégie est bonne.
 
 **14. Qu'est-ce que le glissement (slippage) ?**
 L'écart entre le prix théorique et le prix réellement obtenu à l'exécution. Ici, une hypothèse fixe de 2 points de base par unité échangée, en plus de 5 pb de frais.

@@ -36,7 +36,7 @@ jobs:
       - name: Types des modules de calcul (mypy)
         run: mypy
 
-      - name: Tests avec couverture (aucun accès réseau : données synthétiques ou réseau simulé)
+      - name: "Tests avec couverture (aucun accès réseau, données synthétiques ou réseau simulé)"
         run: pytest --cov --cov-report=term-missing --cov-report=xml --cov-fail-under=88
 
       - name: Rapport de couverture

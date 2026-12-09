@@ -301,7 +301,7 @@ La version 1.0.0 ajoute une chaîne d'ingénierie autour du code existant, sans 
 
 ## 5.1 Tests automatiques
 
-La suite compte 301 tests, tous passés le 2026-12-09 ({{ref:tests}}). Ils utilisent des données synthétiques ou un réseau simulé et ne contactent pas Yahoo Finance. L'interface est testée avec `AppTest`, c'est-à-dire sans navigateur automatisé.
+La suite compte 302 tests, tous passés le 2026-12-09 ({{ref:tests}}). Ils utilisent des données synthétiques ou un réseau simulé et ne contactent pas Yahoo Finance. L'interface est testée avec `AppTest`, c'est-à-dire sans navigateur automatisé.
 
 {{tab:tests|Répartition des tests automatiques}}
 
@@ -319,7 +319,7 @@ La suite compte 301 tests, tous passés le 2026-12-09 ({{ref:tests}}). Ils utili
 | `test_secours.py` | 13 | Source de secours : repli seulement sans cache Yahoo, jamais de mélange des séries, page de vérification non contournée, double erreur tracée, avertissement dans l'interface |
 | `test_analyse.py` | 11 | Rendements mensuels composés, Sharpe glissant égal à la formule des métriques, pires pertes sur courbe construite à la main (dont non regagnée), zoom, scénarios identiques sans écart |
 | `test_controles.py` | 11 | Seize contrôles OK sur données saines ; chacun détecte une erreur injectée |
-| `test_livraison.py` | 9 | Version identique partout, journal avec ses limites, verrou en versions exactes, CI et Dockerfile cohérents avec le dépôt |
+| `test_livraison.py` | 10 | Version identique partout, journal avec ses limites, verrou en versions exactes, CI et Dockerfile cohérents avec le dépôt |
 | `test_lecture.py` | 9 | Formats signés, phrases de lecture calculées, cartes KPI, résumé de méthode qui suit les curseurs |
 | `test_data.py` | 8 | Nettoyage, cache conservé après échec, réponse vide, devise inattendue, heure de cotation non inventée |
 | `test_app.py` | 7 | Démarrage, pages, contrôles au clic, résultats obsolètes, glossaire |
@@ -451,7 +451,7 @@ La validité *interne* est protégée par le décalage unique, les tests de non-
 
 # Conclusion générale et perspectives
 
-Les quatre objectifs sont atteints sur le plan de l'outil : le projet fournit une chaîne reproductible et testée (301 tests), qui rend les hypothèses visibles et empêche les erreurs classiques du backtest. Sur le plan scientifique, il ne permet pas de conclure à l'efficacité de la stratégie : sur le Test, elle rapporte moins que l'achat-conservation sur quatre actifs sur cinq, avec des pertes maximales plus faibles, et sur trop peu de transactions pour conclure.
+Les quatre objectifs sont atteints sur le plan de l'outil : le projet fournit une chaîne reproductible et testée (302 tests), qui rend les hypothèses visibles et empêche les erreurs classiques du backtest. Sur le plan scientifique, il ne permet pas de conclure à l'efficacité de la stratégie : sur le Test, elle rapporte moins que l'achat-conservation sur quatre actifs sur cinq, avec des pertes maximales plus faibles, et sur trop peu de transactions pour conclure.
 
 Le projet a aussi montré la valeur des contrôles : un test a révélé un défaut de robustesse des contrôles eux-mêmes, et une capture réelle a révélé des horodatages tronqués, tous deux corrigés.
 
@@ -532,7 +532,7 @@ python -m streamlit run app.py       # interface ; cliquer sur « Mettre à jour
 | Livrable | Emplacement | Remarque |
 | --- | --- | --- |
 | Application et modules | `app.py`, `meanrev/` | Modules de calcul et d'affichage, régimes, contrôles, aide, introduction guidée |
-| Tests | `tests/` | 301 tests automatiques |
+| Tests | `tests/` | 302 tests automatiques |
 | Carnet exécuté | `Projet9_RetourMoyenne.ipynb` | Exécuté de bout en bout sans erreur |
 | Diaporama | `Projet9_Presentation.pptx` | 17 diapositives et 8 d'annexes (révision), avec notes de l'orateur |
 | Rapport court | `RAPPORT.md` | Résultats observés et limites |
