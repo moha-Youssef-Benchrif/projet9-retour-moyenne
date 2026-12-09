@@ -2,7 +2,8 @@
 import pandas as pd
 import streamlit as st
 
-from meanrev import aide, config, controles, data, diagnostic, fmt, lecture, navigation, onboarding, regimes, robustesse, statistiques, ui, viz
+from meanrev import (aide, analyse, config, controles, data, diagnostic, fiche, fmt, lecture, navigation, onboarding, partage, quiz, regimes,
+                     robustesse, statistiques, ui, viz)
 from meanrev.config import Params
 from meanrev.engine import backtest
 from meanrev.metrics import (GRILLE_DEFAUT, evaluer_reglage_test, metriques, optimiser_sur_reglage,
@@ -30,8 +31,8 @@ CLES_DEFAUTS = {
     "hyp_capital": DEFAUTS.capital, "hyp_levier": DEFAUTS.levier, "hyp_part": DEFAUTS.part_reglage,
     "hyp_rf": DEFAUTS.taux_sans_risque, "hyp_decalage": 1,
 }
-for _cle, _val in CLES_DEFAUTS.items():
-    st.session_state.setdefault(_cle, _val)   # widgets pilotés par l'état : le bouton de réinitialisation agit dessus
+# Chaque widget de la barre latérale déclare sa valeur par défaut ET se lie à l'URL (bind="query-params") : ouvrir un lien restaure le scénario,
+# et un retour arrière du navigateur retombe sur la valeur par défaut. Le bouton de réinitialisation agit sur les clés de l'état de session.
 
 
 def reinitialiser_hypotheses():
@@ -62,6 +63,35 @@ def aller_page(page):
 def aller_page_et_terminer(page):
     aller_page(page)
     st.session_state["onb_termine"] = True
+
+
+def quiz_recommencer(nouvel_ordre: bool):
+    """Retour à la première question ; `nouvel_ordre` change la graine (mélange différent) et efface le suivi."""
+    st.session_state["quiz_pos"], st.session_state["quiz_montre"] = 0, False
+    if nouvel_ordre:
+        st.session_state["quiz_graine"] = st.session_state.get("quiz_graine", 0) + 1
+        st.session_state["quiz_suivi"] = {}
+
+
+def quiz_montrer():
+    st.session_state["quiz_montre"] = True
+
+
+def quiz_repondre(qid: str, su):
+    """Enregistre ce que l'utilisateur déclare (True = savait, False = à revoir, None = passée) et passe à la suivante."""
+    if su is not None:
+        st.session_state["quiz_suivi"][qid] = su
+    st.session_state["quiz_pos"] += 1
+    st.session_state["quiz_montre"] = False
+
+
+def metriques_sharpe_total(ret, p):
+    """Sharpe d'une série de rendements quotidiens (même formule que metrics.metriques), pour le trait de référence."""
+    sd = ret.std(ddof=1)
+    if not sd > 0:
+        return float("nan")
+    rf_j = (1 + p.taux_sans_risque) ** (1 / config.PERIODES_ANNEE) - 1
+    return float((ret.mean() - rf_j) / sd * config.PERIODES_ANNEE ** 0.5)
 
 
 def passer_onboarding():
@@ -155,7 +185,8 @@ def afficher_onboarding(res, resultat, ticker, params):
 # --------------------------------------------------------------------- barre latérale
 with st.sidebar:
     st.header("Actif et période")
-    ticker = st.selectbox("Actif", list(config.UNIVERS), format_func=lambda t: f"{t} — {config.UNIVERS[t]}", key="ticker")
+    ticker = st.selectbox("Actif", list(config.UNIVERS), key="ticker", bind="query-params")   # sans format_func : l'URL porte le code (?ticker=TLT), pas le libellé
+    st.caption(config.UNIVERS[ticker])
     debut_tel = st.date_input("Début du téléchargement", pd.Timestamp(config.DEBUT_DEFAUT), key="debut_tel",
                               help="Date de début demandée à Yahoo Finance lors de la mise à jour.")
     maj = st.button("Mettre à jour les données", icon=":material/refresh:", type="primary", width="stretch", key="btn_maj")
@@ -167,38 +198,39 @@ with st.sidebar:
               width="stretch", key="btn_reset",
               help="Remet les 14 hypothèses à leurs valeurs initiales. Les données téléchargées ne changent pas.")
     with st.expander("Signal : entrée, sortie et stop", expanded=True):
-        mode = st.segmented_control("Stratégie", ["long_only", "long_short"], key="hyp_mode",
-                                    format_func=lambda m: "Long seulement" if m == "long_only" else "Long/short",
+        mode = st.segmented_control("Stratégie", ["long_only", "long_short"], key="hyp_mode", default=DEFAUTS.mode, bind="query-params",
+                                    format_func=partage.libelle_mode,
                                     help="Long seulement : on n'achète que lorsque le prix est bas. Long/short : on peut aussi vendre à découvert lorsque le prix est haut (coût d'emprunt non modélisé ici : voir la page Robustesse).")
-        fenetre = st.slider("Fenêtre glissante (jours)", 5, 120, key="hyp_fenetre",
+        fenetre = st.slider("Fenêtre glissante (jours)", 5, 120, DEFAUTS.fenetre, key="hyp_fenetre", bind="query-params",
                             help="Nombre de jours utilisés pour la moyenne et l'écart-type. Plus petit : plus réactif, mais plus bruité.")
-        seuil_entree = st.slider("Seuil d'entrée |z|", 0.5, 4.0, step=0.1, key="hyp_entree",
+        seuil_entree = st.slider("Seuil d'entrée |z|", 0.5, 4.0, DEFAUTS.seuil_entree, step=0.1, key="hyp_entree", bind="query-params",
                                  help="De combien d'écarts-types le prix doit s'éloigner de sa moyenne pour qu'on entre en position.")
-        seuil_sortie = st.slider("Seuil de sortie |z|", 0.0, 2.0, step=0.1, key="hyp_sortie",
+        seuil_sortie = st.slider("Seuil de sortie |z|", 0.0, 2.0, DEFAUTS.seuil_sortie, step=0.1, key="hyp_sortie", bind="query-params",
                                  help="On sort quand l'écart redevient inférieur à ce seuil. 0 = retour exact à la moyenne.")
-        stop_z = st.slider("Stop sur |z| (0 = désactivé)", 0.0, 6.0, step=0.5, key="hyp_stop_z",
+        stop_z = st.slider("Stop sur |z| (0 = désactivé)", 0.0, 6.0, DEFAUTS.stop_z, step=0.5, key="hyp_stop_z", bind="query-params",
                            help="Coupe la position si l'écart continue de s'aggraver jusqu'à ce niveau (protège contre une tendance). Doit dépasser le seuil d'entrée.")
-        stop_perte = st.slider("Stop de perte depuis l'entrée (%, 0 = désactivé)", 0, 30, key="hyp_stop_perte",
+        stop_perte = st.slider("Stop de perte depuis l'entrée (%, 0 = désactivé)", 0, 30, int(DEFAUTS.stop_perte_pct * 100), key="hyp_stop_perte", bind="query-params",
                                help="Coupe la position si la perte depuis l'entrée atteint ce pourcentage.") / 100
-        duree_max = st.slider("Durée maximale (jours, 0 = désactivé)", 0, 120, key="hyp_duree",
+        duree_max = st.slider("Durée maximale (jours, 0 = désactivé)", 0, 120, DEFAUTS.duree_max, key="hyp_duree", bind="query-params",
                               help="Sortie forcée après ce nombre de jours, même sans retour à la moyenne.")
     with st.expander("Coûts, capital et exécution"):
-        frais = st.number_input("Frais (bps par unité échangée)", 0.0, 100.0, step=0.5, key="hyp_frais",
+        frais = st.number_input("Frais (bps par unité échangée)", 0.0, 100.0, DEFAUTS.frais_bps, step=0.5, key="hyp_frais", bind="query-params",
                                 help="Frais de courtage par unité échangée, en points de base (1 bp = 0,01 %).")
-        slip = st.number_input("Slippage (bps par unité échangée)", 0.0, 100.0, step=0.5, key="hyp_slip",
+        slip = st.number_input("Slippage (bps par unité échangée)", 0.0, 100.0, DEFAUTS.slippage_bps, step=0.5, key="hyp_slip", bind="query-params",
                                help="Écart entre le prix visé et le prix obtenu, en points de base.")
-        capital = st.number_input("Capital initial (USD)", 100.0, 10_000_000.0, step=1000.0, key="hyp_capital",
+        capital = st.number_input("Capital initial (USD)", 100.0, 10_000_000.0, DEFAUTS.capital, step=1000.0, key="hyp_capital", bind="query-params",
                                   help="Capital de départ. N'affecte pas les rendements en pourcentage.")
-        levier = st.slider("Levier / exposition max.", 1.0, 3.0, step=0.5, key="hyp_levier",
+        levier = st.slider("Levier / exposition max.", 1.0, 3.0, DEFAUTS.levier, step=0.5, key="hyp_levier", bind="query-params",
                            help="Le coût de financement du levier n'est PAS modélisé.")
-        decalage = st.segmented_control("Décalage d'exécution", [1, 2], key="hyp_decalage",
-                                        format_func=lambda x: f"{x} barre" + ("" if x == 1 else "s (sensibilité)"),
+        decalage = st.segmented_control("Décalage d'exécution", [1, 2], key="hyp_decalage", default=1, bind="query-params",
+                                        format_func=partage.libelle_decalage,
                                         help="1 barre : le signal de la clôture t agit dès t+1 (cas standard, optimiste). 2 barres : plus prudent.")
     with st.expander("Validation et mesure"):
-        part = st.slider("Part Réglage (le reste = Test)", 0.5, 0.9, step=0.05, key="hyp_part",
+        part = st.slider("Part Réglage (le reste = Test)", 0.5, 0.9, DEFAUTS.part_reglage, step=0.05, key="hyp_part", bind="query-params",
                          help="Part de l'historique réservée au Réglage ; le reste forme le Test, hors échantillon.")
-        rf = st.number_input("Taux sans risque annuel (Sharpe)", 0.0, 0.2, step=0.005, format="%.3f", key="hyp_rf",
+        rf = st.number_input("Taux sans risque annuel (Sharpe)", 0.0, 0.2, DEFAUTS.taux_sans_risque, step=0.005, format="%.3f", key="hyp_rf", bind="query-params",
                              help="Utilisé uniquement pour le ratio de Sharpe.")
+    slot_export = st.container()   # lien du scénario et exports (CSV, fiche PDF) : remplis en fin de script, quand les résultats existent
 
 d = DEFAUTS
 params = Params(fenetre=fenetre, seuil_entree=seuil_entree, seuil_sortie=seuil_sortie, stop_z=stop_z,
@@ -277,11 +309,22 @@ if len(prix) < max(100, params.fenetre * 5):
     st.stop()
 
 # --------------------------------------------------------------------- calculs
-ev = evaluer_reglage_test(prix, params)
+@st.cache_data(show_spinner=False, max_entries=24)
+def _calculs(_prix, cle):
+    """Les trois backtests de base (Réglage, Test, période entière) et les références achat-conservation, mis en cache.
+
+    `cle` (actif, période, hypothèses, dernière barre, longueur) remplace la série, non hachable. Changer de page ou ouvrir un onglet
+    ne rejoue donc plus la stratégie ; seul un changement d'actif, de période ou d'hypothèse la recalcule.
+    """
+    ev_ = evaluer_reglage_test(_prix, params)
+    d_ = ev_["dates"]
+    return (ev_, backtest(_prix, params), reference_achat_conserve(_prix, params, d_["debut_reglage"], d_["fin_reglage"]),
+            reference_achat_conserve(_prix, params, d_["debut_test"], d_["fin_test"]))
+
+
+cle_calc = (ticker, str(periode), tuple(sorted(params.dict().items())), str(prix.index[-1].date()), len(prix), m.get("recuperation_utc"))   # + horodatage de récupération : un historique ajusté recalculé invalide le cache
+ev, bt_full, ref_r, ref_t = _calculs(prix, cle_calc)
 dts, m_r, m_t = ev["dates"], ev["m_reglage"], ev["m_test"]
-bt_full = backtest(prix, params)
-ref_r = reference_achat_conserve(prix, params, dts["debut_reglage"], dts["fin_reglage"])
-ref_t = reference_achat_conserve(prix, params, dts["debut_test"], dts["fin_test"])
 st.info(f"**Séparation chronologique** — Réglage : {dts['debut_reglage'].date()} → {dts['fin_reglage'].date()} · "
         f"Test (hors échantillon) : {dts['debut_test'].date()} → {dts['fin_test'].date()}", icon=":material/call_split:")
 for w in bt_full.avertissements:
@@ -303,6 +346,12 @@ def _hasard(_bt, cle, n_tirages):
 @st.cache_data(show_spinner=False, max_entries=16)
 def _bootstrap(_bt, cle, bloc):
     return statistiques.bootstrap_blocs(_bt.df["ret_net"], _bt.params, bloc)
+
+
+@st.cache_data(show_spinner=False, max_entries=16)
+def _scenarios(_prix, cle, _params_b):
+    """Scénarios A (barre latérale) et B évalués de la même façon ; `cle` contient les deux jeux d'hypothèses."""
+    return analyse.comparer_scenarios(_prix, params, _params_b)
 
 
 @st.cache_data(show_spinner=False, max_entries=16)
@@ -407,25 +456,72 @@ if page == "Capital":
     if cap_r.empty or cap_t.empty:
         st.warning("Capital indisponible : série trop courte.")
     else:
-        ui.graphique(viz.fig_capital(cap_r, cap_t, ref_r.get("capital"), ref_t.get("capital"), params.capital,
-                                        dts["debut_test"]), alt="Courbe de capital nette de la stratégie, Réglage puis Test")
-        ui.lecture("**Lecture** — Valeur du portefeuille après frais et slippage, partant du capital initial. "
-                   "La partie Test est un backtest distinct (position initiale nulle) raccordé à la fin du Réglage "
-                   "pour la lisibilité. Pointillés : achat-conservation avec un seul coût d'entrée. "
-                   "Seule la partie Test (hors échantillon) est une évaluation non biaisée par le choix des paramètres.")
+        ret_chaine = pd.concat([cap_r["ret_net"], cap_t["ret_net"]])   # Réglage puis Test, comme la courbe de capital raccordée
+        t_cap, t_mois, t_sharpe = st.tabs(["Courbe", "Rendements mensuels", "Sharpe glissant"])
+        with t_cap:
+            ui.graphique(viz.fig_capital(cap_r, cap_t, ref_r.get("capital"), ref_t.get("capital"), params.capital,
+                                            dts["debut_test"]), alt="Courbe de capital nette de la stratégie, Réglage puis Test")
+            ui.lecture("**Lecture** — Valeur du portefeuille après frais et slippage, partant du capital initial. "
+                       "La partie Test est un backtest distinct (position initiale nulle) raccordé à la fin du Réglage "
+                       "pour la lisibilité. Pointillés : achat-conservation avec un seul coût d'entrée. "
+                       "Seule la partie Test (hors échantillon) est une évaluation non biaisée par le choix des paramètres.")
+        with t_mois:
+            per_m = st.segmented_control("Période", ["Test", "Réglage", "Tout"], default="Test", key="mens_periode", required=True)
+            ret_m = {"Test": cap_t["ret_net"], "Réglage": cap_r["ret_net"], "Tout": ret_chaine}[per_m]
+            rend_m, jours_m = analyse.rendements_mensuels(ret_m)
+            if rend_m.empty:
+                st.info("Aucun rendement mensuel sur cette période.")
+            else:
+                ui.graphique(viz.fig_mensuel(rend_m, jours_m), alt="Carte de chaleur des rendements nets mensuels de la stratégie, une ligne par année")
+                ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_mensuel(rend_m, jours_m, analyse.MOIS))
+            ui.lecture("**Lecture** — Chaque case est le rendement net composé du mois civil. Vert clair : mois positif, rouge clair : mois négatif, "
+                       "gris : rendement nul (la stratégie n'était pas en position). Le total de l'année est entre parenthèses, à gauche. "
+                       "Le premier et le dernier mois de la période peuvent être incomplets (survolez une case pour voir le nombre de barres).")
+        with t_sharpe:
+            s_sh = analyse.sharpe_glissant(ret_chaine, params.taux_sans_risque)
+            if s_sh.dropna().empty:
+                st.info("Période trop courte : il faut au moins une année (252 barres) de rendements.")
+            else:
+                ui.graphique(viz.fig_sharpe_glissant(s_sh, dts["debut_test"], metriques_sharpe_total(ret_chaine, params)),
+                             alt="Sharpe annualisé calculé sur une fenêtre glissante d'un an, Réglage puis Test")
+                ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_sharpe_glissant(s_sh, metriques_sharpe_total(ret_chaine, params)))
+            ui.lecture("**Lecture** — Le Sharpe est recalculé à chaque barre sur les 252 dernières barres : il montre si la performance ajustée du risque "
+                       "est stable ou concentrée sur quelques périodes. Comme la stratégie est souvent hors marché, la fenêtre contient peu de transactions : "
+                       "ces variations sont très bruitées.")
 
 if page == "Drawdown":
     if not ev["reglage"].df.empty and not ev["test"].df.empty:
         ui.graphique(viz.fig_drawdown(ev["reglage"].df, ev["test"].df, dts["debut_test"]),
                         alt="Drawdown de la courbe de capital nette, Réglage et Test")
+        per_dd = st.segmented_control("Période", ["Test", "Réglage"], default="Test", key="dd_periode", required=True)
+        tab_dd = analyse.pires_drawdowns((ev["test"] if per_dd == "Test" else ev["reglage"]).df["capital"], 5)
+        st.markdown(f"**Les cinq pires épisodes de perte ({per_dd})**")
+        if tab_dd.empty:
+            st.info("Aucune perte depuis un plus haut sur cette période.")
+        else:
+            aff_dd = tab_dd.copy()
+            for c in ("Plus haut", "Creux"):
+                aff_dd[c] = aff_dd[c].dt.strftime("%Y-%m-%d")
+            aff_dd["Reprise"] = aff_dd["Reprise"].map(lambda d: "non regagné" if pd.isna(d) else d.strftime("%Y-%m-%d"))
+            ui.tableau(aff_dd, alt=f"Cinq pires épisodes de perte de la courbe de capital, période {per_dd}",
+                       formats={"Profondeur": pct, "Baisse (jours)": fmt.entier, "Reprise (jours)": fmt.entier, "Durée totale (jours)": fmt.entier},
+                       signe=["Profondeur"], hauteur=min(36 * (len(aff_dd) + 1) + 3, 240))
+            ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_drawdowns(tab_dd, per_dd))
     ui.lecture("**Lecture** — Baisse en % depuis le plus haut précédent de la courbe de capital NETTE. "
-               "Le minimum de la courbe est la perte maximale cumulée (maximum drawdown). Chaque période repart de son propre plus haut.")
+               "Le minimum de la courbe est la perte maximale cumulée (maximum drawdown). Chaque période repart de son propre plus haut. "
+               "Un épisode va d'un plus haut jusqu'au retour à ce niveau ; durées en jours de bourse.")
 
 if page == "Transactions":
     tr = bt_full.trades
-    t_graph, t_tab = st.tabs(["Graphique", "Données détaillées"])
+    t_graph, t_distrib, t_tab = st.tabs(["Graphique", "Distribution", "Données détaillées et zoom"])
     with t_graph:
         ui.graphique(viz.fig_trades(tr), alt="Résultat net par transaction clôturée")
+    with t_distrib:
+        if (0 if tr.empty else int((tr["statut"] == "clôturée").sum())) < 5:
+            st.info("Moins de 5 transactions clôturées : une répartition n'a pas de sens.")
+        else:
+            ui.graphique(viz.fig_histogramme_trades(tr), alt="Histogramme du rendement net des transactions clôturées")
+            ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_distribution(tr))
     with t_tab:
         if tr.empty:
             st.info("Aucune transaction sur la période avec ces hypothèses.")
@@ -435,12 +531,25 @@ if page == "Transactions":
                                      "rendement_brut": "Rendement brut", "rendement_net": "Rendement net",
                                      "resultat_net": "Résultat net (USD)", "raison_sortie": "Raison de sortie", "statut": "Statut"})
             jour = lambda d: d.strftime("%Y-%m-%d")  # noqa: E731
-            ui.tableau(aff, alt="Tableau des transactions",
-                       formats={"Entrée": jour, "Sortie": jour, "Prix réf. entrée": num, "Prix réf. sortie": num,
-                                "Rendement brut": pct, "Rendement net": pct, "Résultat net (USD)": num},
-                       signe=["Rendement brut", "Rendement net", "Résultat net (USD)"], pastilles=["Statut"],
-                       colonnes={"Jours": st.column_config.ProgressColumn("Jours en position", format="%d",
-                                                                          min_value=0, max_value=int(tr["jours"].max()))})
+            st.caption("Cliquez une ligne pour zoomer sur cette transaction (prix, bandes, z-score, entrée et sortie).")
+            evt = ui.tableau(aff, alt="Tableau des transactions : cliquer une ligne affiche le zoom correspondant",
+                             formats={"Entrée": jour, "Sortie": jour, "Prix réf. entrée": num, "Prix réf. sortie": num,
+                                      "Rendement brut": pct, "Rendement net": pct, "Résultat net (USD)": num},
+                             signe=["Rendement brut", "Rendement net", "Résultat net (USD)"], pastilles=["Statut"],
+                             colonnes={"Jours": st.column_config.ProgressColumn("Jours en position", format="%d",
+                                                                                min_value=0, max_value=int(tr["jours"].max()))},
+                             selection="tr_table")
+            lignes_sel = evt.selection.rows if evt is not None else []
+            i_sel = int(lignes_sel[0]) if lignes_sel else len(tr) - 1
+            i_sel = min(max(i_sel, 0), len(tr) - 1)
+            tr_sel = tr.iloc[i_sel]
+            fen_tr = analyse.fenetre_transaction(bt_full.df, tr_sel)
+            st.markdown(f"**Transaction {i_sel + 1} sur {len(tr)}**" + ("" if lignes_sel else " (la plus récente ; cliquez une ligne pour en choisir une autre)")
+                        + f" · sortie : {tr_sel['raison_sortie']}")
+            if fen_tr.empty:
+                st.info("Cette transaction est hors de la période analysée.")
+            else:
+                ui.graphique(viz.fig_transaction(fen_tr, tr_sel, params), alt=f"Zoom sur la transaction {i_sel + 1} : prix, bandes de Bollinger, z-score, entrée et sortie")
             ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_transactions(tr))
     ui.lecture("**Lecture** — Une transaction = suite de barres exposées dans le même sens. Le résultat inclut "
                "frais et slippage d'entrée et de sortie. Les prix sont des prix de référence d'exécution (clôture du "
@@ -471,6 +580,80 @@ if page == "Réglage vs Test":
             st.dataframe(res_opt, hide_index=True, width="stretch", alt="Résultats de la grille d'optimisation sur le Réglage")
             st.caption("Optimiser sur le Réglage puis regarder le Test une seule fois ; ré-optimiser après avoir vu "
                        "le Test le contaminerait.")
+
+if page == "Scénarios":
+    st.caption("Question posée : que change une hypothèse ? **A** est le jeu de la barre latérale ; **B** se règle ici. Même actif, même période, "
+               "évaluation identique (Réglage puis Test). Les écarts sont **B − A**, en points de pourcentage pour les rendements et les pertes.")
+    DB = {"scb_mode": DEFAUTS.mode, "scb_fenetre": DEFAUTS.fenetre, "scb_entree": DEFAUTS.seuil_entree, "scb_sortie": DEFAUTS.seuil_sortie,
+          "scb_stop_z": DEFAUTS.stop_z, "scb_stop_perte": int(DEFAUTS.stop_perte_pct * 100), "scb_duree": DEFAUTS.duree_max,
+          "scb_frais": DEFAUTS.frais_bps, "scb_slip": DEFAUTS.slippage_bps}
+
+    def copier_a_dans_b():
+        """Callback : B reprend les valeurs courantes de A (la barre latérale)."""
+        for cle, val in zip(DB, (params.mode, params.fenetre, params.seuil_entree, params.seuil_sortie, params.stop_z,
+                                 int(round(params.stop_perte_pct * 100)), params.duree_max, params.frais_bps, params.slippage_bps)):
+            st.session_state[cle] = val
+
+    st.button("Copier A dans B", icon=":material/content_copy:", on_click=copier_a_dans_b, key="btn_copie_ab",
+              help="B reprend les 9 hypothèses de la barre latérale ; vous modifiez ensuite celles que vous voulez comparer.")
+    cb = st.columns(3)
+    b_mode = cb[0].segmented_control("Stratégie B", ["long_only", "long_short"], default=DB["scb_mode"], key="scb_mode",
+                                     format_func=partage.libelle_mode, required=True)
+    b_fen = cb[1].slider("Fenêtre B (jours)", 5, 120, DB["scb_fenetre"], key="scb_fenetre")
+    b_ent = cb[2].slider("Seuil d'entrée B |z|", 0.5, 4.0, DB["scb_entree"], step=0.1, key="scb_entree")
+    cb = st.columns(3)
+    b_sor = cb[0].slider("Seuil de sortie B |z|", 0.0, 2.0, DB["scb_sortie"], step=0.1, key="scb_sortie")
+    b_sz = cb[1].slider("Stop B sur |z| (0 = désactivé)", 0.0, 6.0, DB["scb_stop_z"], step=0.5, key="scb_stop_z")
+    b_sp = cb[2].slider("Stop de perte B (%, 0 = désactivé)", 0, 30, DB["scb_stop_perte"], key="scb_stop_perte") / 100
+    cb = st.columns(3)
+    b_dur = cb[0].slider("Durée maximale B (jours)", 0, 120, DB["scb_duree"], key="scb_duree")
+    b_fr = cb[1].number_input("Frais B (bps)", 0.0, 100.0, DB["scb_frais"], step=0.5, key="scb_frais")
+    b_sl = cb[2].number_input("Slippage B (bps)", 0.0, 100.0, DB["scb_slip"], step=0.5, key="scb_slip")
+    st.caption("Repris de A pour B : capital, levier, séparation Réglage / Test, décalage, exécution, taux sans risque et coût d'emprunt.")
+    params_b = Params(**{**params.dict(), "mode": b_mode or DEFAUTS.mode, "fenetre": b_fen, "seuil_entree": b_ent, "seuil_sortie": b_sor,
+                         "stop_z": b_sz, "stop_perte_pct": b_sp, "duree_max": b_dur, "frais_bps": b_fr, "slippage_bps": b_sl})
+    try:
+        params_b.valider()
+    except AssertionError as e:
+        st.error(f"Hypothèses de B incohérentes : {e}", icon=":material/error:")
+    else:
+        comp = _scenarios(prix, (cle_calc, tuple(sorted(params_b.dict().items()))), params_b)
+        ecarts = analyse.ecarts_hypotheses(params, params_b)
+        lg = {x["cle"]: x for x in comp["lignes"]}
+        k = st.columns(4)
+        def _delta(x, f):
+            """Écart B − A pour une carte : rien quand il est nul (une flèche verte sur « +0,0 » serait trompeuse)."""
+            return None if x != x or abs(x) < 1e-12 else f(x)
+
+        ui.kpi(k[0], "Rendement net (Test)", pct(lg["rendement_total"]["b_test"]), delta=_delta(lg["rendement_total"]["ecart_test"], fmt.points), delta_description="B − A",
+               contexte=f"A : {pct(lg['rendement_total']['a_test'])}", synthese=True)
+        ui.kpi(k[1], "Sharpe (Test)", num(lg["sharpe"]["b_test"]), delta=_delta(lg["sharpe"]["ecart_test"], fmt.ecart), delta_description="B − A",
+               contexte=f"A : {num(lg['sharpe']['a_test'])}", synthese=True)
+        ui.kpi(k[2], "Perte maximale (Test)", pct(lg["max_drawdown"]["b_test"]), delta=_delta(lg["max_drawdown"]["ecart_test"], fmt.points), delta_description="B − A",
+               contexte=f"A : {pct(lg['max_drawdown']['a_test'])}", synthese=True,
+               aide="Un écart positif = perte moins profonde pour B.")
+        ui.kpi(k[3], "Transactions (Test)", fmt.entier(lg["nb_transactions"]["b_test"]), contexte=f"A : {fmt.entier(lg['nb_transactions']['a_test'])}", synthese=True)
+
+        def _f(nature, v):
+            return {"pct": pct, "nombre": num, "entier": fmt.entier}[nature](v)
+
+        def _e(nature, v):
+            if v != v:
+                return "n/d"
+            if abs(v) < 1e-12:                      # écart nul : pas de signe « + » trompeur
+                return {"pct": "0,0 pts", "nombre": "0,00", "entier": "0"}[nature]
+            return {"pct": fmt.points, "nombre": fmt.ecart, "entier": lambda x: ("+" if x >= 0 else "−") + fmt.entier(abs(x))}[nature](v)
+
+        lignes_sc = [{"Mesure": x["libelle"], "A (Réglage)": _f(x["nature"], x["a_reglage"]), "B (Réglage)": _f(x["nature"], x["b_reglage"]),
+                      "Écart (Réglage)": _e(x["nature"], x["ecart_reglage"]), "A (Test)": _f(x["nature"], x["a_test"]),
+                      "B (Test)": _f(x["nature"], x["b_test"]), "Écart (Test)": _e(x["nature"], x["ecart_test"])} for x in comp["lignes"]]
+        ui.tableau(pd.DataFrame(lignes_sc), alt="Comparaison des scénarios A et B sur le Réglage et sur le Test, avec les écarts B moins A")
+        courbes_ab = {"A": comp["ev_a"]["test"].df["capital"], "B": comp["ev_b"]["test"].df["capital"], "Achat-conservation": comp["ref_test"].get("capital")}
+        ui.graphique(viz.fig_scenarios(courbes_ab, params.capital), alt="Capital net sur le Test pour le scénario A, le scénario B et l'achat-conservation")
+        ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_scenarios(comp, ecarts))
+    ui.lecture("**Lecture** — A et B passent par le même moteur, avec les mêmes dates de séparation : seuls les paramètres listés changent. "
+               "Les écarts du Réglage et du Test sont donnés côte à côte pour que le Test ne serve pas seul à choisir. "
+               "Chaque essai de B augmente la chance de trouver, par hasard, un réglage meilleur sur le Test.")
 
 if page == "Significativité":
     st.caption("Question posée : le résultat du **Test** est-il distinguable de ce que donnerait du hasard ? Quatre outils, tous "
@@ -980,24 +1163,70 @@ if page == "Contrôles":
         st.code(pt["sortie"][-3000:], language="text")
 
 if page == "Aide et sources":
-    st.button("Revoir l'introduction guidée", icon=":material/school:", on_click=rejouer_onboarding, key="btn_onb_replay")
-    st.subheader("Comment lire l'application")
-    st.table(pd.DataFrame(aide.GUIDE, columns=["Élément", "Rôle"]).set_index("Élément"))
-    st.subheader("Glossaire")
-    q = st.text_input("Filtrer les termes", placeholder="ex. drawdown, Sharpe, cache…", key="gloss_q").strip().lower()
-    trouves = [g for g in aide.GLOSSAIRE if q in g[0].lower() or q in g[1].lower()]
-    if not trouves:
-        st.caption("Aucun terme ne correspond.")
-    for terme, definition, formule in trouves:
-        with st.expander(terme, expanded=bool(q) and len(trouves) <= 3):
-            st.write(definition)
-            if formule:
-                st.latex(formule)
-    st.subheader("Limites")
-    for lim in aide.LIMITES:
-        st.markdown(f"- {lim}")
-    st.subheader("Sources")
-    st.markdown(aide.texte_sources())
+    t_guide, t_quiz = st.tabs(["Guide, glossaire et limites", "Quiz de révision"])
+    with t_guide:
+        st.button("Revoir l'introduction guidée", icon=":material/school:", on_click=rejouer_onboarding, key="btn_onb_replay")
+        st.subheader("Comment lire l'application")
+        st.table(pd.DataFrame(aide.GUIDE, columns=["Élément", "Rôle"]).set_index("Élément"))
+        st.subheader("Glossaire")
+        q = st.text_input("Filtrer les termes", placeholder="ex. drawdown, Sharpe, cache…", key="gloss_q").strip().lower()
+        trouves = [g for g in aide.GLOSSAIRE if q in g[0].lower() or q in g[1].lower()]
+        if not trouves:
+            st.caption("Aucun terme ne correspond.")
+        for terme, definition, formule in trouves:
+            with st.expander(terme, expanded=bool(q) and len(trouves) <= 3):
+                st.write(definition)
+                if formule:
+                    st.latex(formule)
+        st.subheader("Limites")
+        for lim in aide.LIMITES:
+            st.markdown(f"- {lim}")
+        st.subheader("Sources")
+        st.markdown(aide.texte_sources())
+
+    with t_quiz:
+        questions = quiz.charger()
+        if not questions:
+            st.info("Le fichier REVISION.md est introuvable : le quiz lit ses questions et ses réponses dans ce fichier.", icon=":material/info:")
+        else:
+            by_id = {q_.id: q_ for q_ in questions}
+            st.session_state.setdefault("quiz_graine", 0)
+            st.session_state.setdefault("quiz_pos", 0)
+            st.session_state.setdefault("quiz_montre", False)
+            st.session_state.setdefault("quiz_suivi", {})
+            theme = st.selectbox("Thème", ["Tous les thèmes"] + quiz.themes(questions), key="quiz_theme", on_change=quiz_recommencer, args=(False,),
+                                 help="Les questions viennent de REVISION.md : §6 (questions du jury, thèmes A à I) et §8 (questions éclair).")
+            theme_f = None if theme == "Tous les thèmes" else theme
+            ordre_q = quiz.ordre(questions, theme_f, st.session_state["quiz_graine"])
+            pos = st.session_state["quiz_pos"]
+            bil = quiz.bilan(st.session_state["quiz_suivi"], questions, theme_f)
+            st.progress(min(pos, len(ordre_q)) / max(len(ordre_q), 1), text=f"Question {min(pos + 1, len(ordre_q))} sur {len(ordre_q)} · "
+                                                                           f"{bil['sues']} sue(s), {bil['a_revoir']} à revoir")
+            if pos >= len(ordre_q):
+                st.success(f"Série terminée : {bil['sues']} question(s) sues, {bil['a_revoir']} à revoir, sur {len(ordre_q)}.", icon=":material/check_circle:")
+                if bil["ids_a_revoir"]:
+                    with st.expander("Questions à revoir"):
+                        for i_ in bil["ids_a_revoir"]:
+                            st.markdown(f"- {by_id[i_].question}")
+                st.button("Recommencer dans un nouvel ordre", icon=":material/refresh:", type="primary", on_click=quiz_recommencer, args=(True,), key="quiz_restart")
+            else:
+                cq = by_id[ordre_q[pos]]
+                with st.container(border=True):
+                    st.caption(cq.theme)
+                    st.markdown(f"### {cq.question}")
+                    if st.session_state["quiz_montre"]:
+                        st.markdown(cq.reponse)
+                if not st.session_state["quiz_montre"]:
+                    with st.container(horizontal=True):
+                        st.button("Voir la réponse", icon=":material/visibility:", type="primary", on_click=quiz_montrer, key="quiz_show")
+                        st.button("Passer", on_click=quiz_repondre, args=(cq.id, None), key="quiz_skip")
+                else:
+                    st.caption("Disiez-vous la même chose, avec vos mots ? Soyez honnête : ce suivi reste dans cette session.")
+                    with st.container(horizontal=True):
+                        st.button("Je savais", icon=":material/check:", type="primary", on_click=quiz_repondre, args=(cq.id, True), key="quiz_ok")
+                        st.button("À revoir", icon=":material/replay:", on_click=quiz_repondre, args=(cq.id, False), key="quiz_ko")
+            st.caption("Les réponses reprennent REVISION.md, donc ses chiffres : ceux de la collecte du 2026-12-05 avec les hypothèses par défaut. "
+                       "Si vous changez les hypothèses ou les données, ces chiffres ne bougent pas.")
 
 # --------------------------------------------------------------------- précédent / suivant (ordre de lecture logique)
 precedente, suivante = navigation.voisins(page)
@@ -1007,3 +1236,33 @@ with st.container(horizontal=True):
         st.button(f"← {precedente}", on_click=aller_page, args=(precedente,), key="nav_prec")
     if suivante:
         st.button(f"{suivante} →", on_click=aller_page, args=(suivante,), type="primary", key="nav_suiv")
+
+# --------------------------------------------------------------------- partage et exports (barre latérale, en bas)
+def _base_url() -> str:
+    """Adresse de l'application sans paramètres ; adresse locale par défaut si le navigateur ne la fournit pas."""
+    try:
+        return (st.context.url or "").split("?")[0] or "http://localhost:8501"
+    except Exception:  # noqa: BLE001 - hors serveur (tests) : pas d'adresse
+        return "http://localhost:8501"
+
+
+def _fiche_octets() -> bytes:
+    """Fiche PDF d'une page, générée seulement au clic (fonction appelée par le bouton de téléchargement)."""
+    return fiche.fiche_pdf(ticker, config.UNIVERS[ticker], params, dts, m_r, m_t, ref_r, ref_t, ev["reglage"].df["capital"], ev["test"].df["capital"],
+                           lecture.lecture_reglage_test(m_r, m_t, ref_r, ref_t), str(prix.index[-1].date()),
+                           "données à jour" if res.statut == data.A_JOUR else "données issues du cache, non rafraîchies", str(pd.Timestamp.today().date()))
+
+
+with slot_export:
+    with st.expander("Partager et exporter", icon=":material/ios_share:"):
+        st.caption("Lien du scénario : actif, hypothèses modifiées et page ouverte. Le coller dans un navigateur restaure l'état, à condition que les données de l'actif soient en cache.")
+        st.code(partage.lien(_base_url(), params, ticker, groupe=groupe, page=page), language=None, wrap_lines=True)
+        st.download_button("Transactions (CSV)", partage.csv_transactions(bt_full.trades), file_name=f"transactions_{ticker}.csv", mime="text/csv",
+                           icon=":material/table:", on_click="ignore", width="stretch", key="dl_transactions", disabled=bt_full.trades.empty,
+                           help="Séparateur « ; », virgule décimale, rendements en fractions (0,05 = 5 %).")
+        st.download_button("Métriques (CSV)", partage.csv_octets(partage.tableau_metriques(m_r, m_t, ref_r, ref_t)), file_name=f"metriques_{ticker}.csv",
+                           mime="text/csv", icon=":material/table:", on_click="ignore", width="stretch", key="dl_metriques")
+        st.download_button("Hypothèses (CSV)", partage.csv_hypotheses(pd.DataFrame(config.tableau_parametres(params))), file_name=f"hypotheses_{ticker}.csv",
+                           mime="text/csv", icon=":material/table:", on_click="ignore", width="stretch", key="dl_hypotheses")
+        st.download_button("Fiche d'une page (PDF)", _fiche_octets, file_name=f"fiche_{ticker}.pdf", mime="application/pdf", icon=":material/picture_as_pdf:",
+                           on_click="ignore", width="stretch", key="dl_fiche", help="Question, méthode, résultat, limites. Générée au clic.")

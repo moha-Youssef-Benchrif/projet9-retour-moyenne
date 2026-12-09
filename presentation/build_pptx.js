@@ -1,5 +1,5 @@
 /* Diaporama explicatif — Projet 9 : trading par retour à la moyenne.
- * Destinataire : l'enseignant (présentation orale, environ 25 minutes pour 15 diapositives, suivies de 7 diapositives d'annexes pour la révision et les questions).
+ * Destinataire : l'enseignant (présentation orale, environ 25 minutes pour 16 diapositives, suivies de 8 diapositives d'annexes pour la révision et les questions).
  *
  * Sources des chiffres : résultats RÉELS exécutés le 2026-12-05 (données jusqu'au 2026-12-04) (paramètres par défaut, long seulement),
  * voir RAPPORT.md. Les figures « prix » et « z-score » viennent de DONNÉES FICTIVES de démonstration
@@ -150,7 +150,7 @@ async function preparerFlux() {
   s = pres.addSlide({ masterName: "CONTENU", sectionTitle: "Introduction" });
   s.addText("Ce que nous avons construit", { placeholder: "title" });
   texte(s, "Un prix qui s'écarte fortement de sa moyenne revient-il vers elle, après coûts et hors échantillon ?", { x: 0.6, y: 1.5, w: 12.1, h: 0.9, fontSize: 24, italic: true, color: C.text2, fontFace: "Cambria" });
-  const stats = [["5", "ETF liquides cotés en USD : SPY, QQQ, IWM, GLD, TLT"], ["5 516", "barres quotidiennes par actif, de 2005 à 2026"], ["16", "pages en 5 groupes dans l'application Streamlit"], ["215", "tests automatiques, tous passés"]];
+  const stats = [["5", "ETF liquides cotés en USD : SPY, QQQ, IWM, GLD, TLT"], ["5 516", "barres quotidiennes par actif, de 2005 à 2026"], ["17", "pages en 5 groupes dans l'application Streamlit"], ["273", "tests automatiques, tous passés"]];
   stats.forEach(([n, l], i) => {
     const x = 0.6 + i * 3.1;
     carte(s, x, 2.7, 2.9, 2.5);
@@ -162,7 +162,7 @@ async function preparerFlux() {
   pastille(s, "Choix méthodologique", 2.65, 6.05, 2.6, C.accent6);
   pastille(s, "Hypothèse saisie", 5.4, 6.05, 2.1, C.accent2);
   pastille(s, "À vérifier", 7.65, 6.05, 1.5, C.accent5);
-  s.addNotes("Quatre chiffres suffisent : cinq actifs, plus de cinq mille barres par actif, seize pages en cinq groupes, deux cent quinze tests. La légende des statuts est importante : on distingue toujours ce qui a été exécuté, ce qui est un choix de méthode et ce qui est une hypothèse saisie.");
+  s.addNotes("Quatre chiffres suffisent : cinq actifs, plus de cinq mille barres par actif, dix-sept pages en cinq groupes, deux cent soixante-treize tests. La légende des statuts est importante : on distingue toujours ce qui a été exécuté, ce qui est un choix de méthode et ce qui est une hypothèse saisie.");
 
   // ============================================================ 3. L'idée
   pres.addSection({ title: "Méthode" });
@@ -351,8 +351,8 @@ async function preparerFlux() {
   // ============================================================ 12. Application
   pres.addSection({ title: "L'outil" });
   s = pres.addSlide({ masterName: "CONTENU", sectionTitle: "L'outil" });
-  s.addText("L'application : seize pages, cinq groupes", { placeholder: "title" });
-  const groupes = [[fa.FaChartLine, "Signal", "Prix · Z-score · Positions"], [fa.FaWallet, "Résultat", "Capital · Drawdown · Transactions"], [fa.FaSearch, "Analyse", "Régimes · Réglage vs Test · Significativité · Robustesse · Diagnostic · Comparaison actifs"], [fa.FaDatabase, "Données", "Traçabilité · Hypothèses"], [fa.FaShieldAlt, "Contrôle et aide", "Contrôles · Aide et sources"]];
+  s.addText("L'application : dix-sept pages, cinq groupes", { placeholder: "title" });
+  const groupes = [[fa.FaChartLine, "Signal", "Prix · Z-score · Positions"], [fa.FaWallet, "Résultat", "Capital · Drawdown · Transactions"], [fa.FaSearch, "Analyse", "Régimes · Réglage vs Test · Scénarios · Significativité · Robustesse · Diagnostic · Comparaison actifs"], [fa.FaDatabase, "Données", "Traçabilité · Hypothèses"], [fa.FaShieldAlt, "Contrôle et aide", "Contrôles · Aide et sources"]];
   for (let i = 0; i < groupes.length; i++) {
     const [Ic, t, d] = groupes[i];
     const y = 1.5 + i * 1.04;
@@ -365,7 +365,21 @@ async function preparerFlux() {
   const h12 = await image(s, path.join(ASSETS, "crop_prix.png"), 6.45, 1.5, 4.9, "Capture de l'application : en-tête de méthode, cartes de synthèse et graphique des prix");
   texte(s, "Capture réelle de l'application (SPY, données en cache : bandeau orange).", { x: 6.45, y: 1.5 + h12 + 0.05, w: 6.3, h: 0.3, fontSize: 12, color: C.accent5 });
   texte(s, "Navigation à deux niveaux (groupes, puis pages), avec liens directs. En-tête de méthode, statut des données et cartes de synthèse du Test toujours visibles.", { x: 6.45, y: 1.5 + h12 + 0.4, w: 6.3, h: 0.7, fontSize: 13, color: C.text1 });
-  s.addNotes("L'interface est une application Streamlit unique : barre latérale pour l'actif, la mise à jour et les quatorze hypothèses, puis une navigation à deux niveaux : cinq groupes et seize pages. Chaque page a son lien direct dans l'URL et seule la page ouverte est calculée : une interaction passe d'environ 0,76 s à 0,28 s dans notre mesure. Le bandeau d'état est toujours visible : orange ici car les données viennent du cache et qu'aucune mise à jour n'a été demandée dans la session. La capture est réelle. À la première visite, une introduction guidée en quatre étapes (actif, données, premier résultat, essai d'un réglage) mène l'utilisateur à lire un résultat hors échantillon ; on peut la passer à tout moment.");
+  s.addNotes("L'interface est une application Streamlit unique : barre latérale pour l'actif, la mise à jour et les quatorze hypothèses, puis une navigation à deux niveaux : cinq groupes et dix-sept pages. Chaque page a son lien direct dans l'URL et seule la page ouverte est calculée : une interaction passe d'environ 0,76 s à 0,28 s dans notre mesure. Le bandeau d'état est toujours visible : orange ici car les données viennent du cache et qu'aucune mise à jour n'a été demandée dans la session. La capture est réelle. À la première visite, une introduction guidée en quatre étapes (actif, données, premier résultat, essai d'un réglage) mène l'utilisateur à lire un résultat hors échantillon ; on peut la passer à tout moment.");
+
+  // ============================================================ 12 bis. Explorer les résultats
+  s = pres.addSlide({ masterName: "CONTENU", sectionTitle: "L'outil" });
+  s.addText("Explorer les résultats", { placeholder: "title" });
+  await sharp(path.join(ASSETS, "app_zoom.png")).extract({ left: 350, top: 1405, width: 1085, height: 580 }).toFile(path.join(ASSETS, "crop_zoom.png"));
+  await sharp(path.join(ASSETS, "app_mensuel.png")).extract({ left: 350, top: 995, width: 1085, height: 390 }).toFile(path.join(ASSETS, "crop_mensuel.png"));
+  const hz = await image(s, path.join(ASSETS, "crop_zoom.png"), 0.6, 1.45, 6.1, "Capture de la page Transactions : zoom sur une transaction, avec prix, bandes, z-score, entrée et sortie");
+  texte(s, "Clic sur une ligne du tableau : zoom sur la transaction (SPY, données en cache).", { x: 0.6, y: 1.45 + hz + 0.05, w: 6.1, h: 0.3, fontSize: 12, color: C.accent5 });
+  const hm = await image(s, path.join(ASSETS, "crop_mensuel.png"), 6.95, 1.45, 5.8, "Capture de la page Capital : rendements mensuels du Test en carte thermique");
+  texte(s, "Rendements mensuels du Test : vert = gain, rouge = perte, gris = hors position.", { x: 6.95, y: 1.45 + hm + 0.05, w: 5.8, h: 0.3, fontSize: 12, color: C.accent5 });
+  const y12b = 1.45 + hm + 0.5;
+  carte(s, 6.95, y12b, 5.8, 6.85 - y12b);
+  texte(s, puces(["Cinq pires pertes : dates, profondeur, durée, reprise", "Sharpe glissant ; histogramme des résultats par transaction", "Scénarios A/B : écarts en points, Réglage et Test", "Lien partageable, CSV et fiche PDF d'une page", "Backtests en cache : changement de page environ 37 % plus rapide (mesure sur notre machine)", "Quiz de révision tiré de REVISION.md"], { paraSpaceAfter: 4 }), { x: 7.15, y: y12b + 0.15, w: 5.4, h: 6.85 - y12b - 0.25, fontSize: 14, color: C.text1, valign: "middle" });
+  s.addNotes("Une fois le résultat affiché, on peut l'explorer sans changer la méthode. À gauche : un clic sur une ligne du tableau des transactions zoome sur cette transaction, avec les bandes, le z-score, l'entrée et la sortie. À droite : les rendements mensuels du Test ; un mois à zéro signifie que la stratégie n'était pas en position, pas qu'elle a tenu. La page Scénarios compare deux jeux d'hypothèses sur le Réglage et sur le Test, avec un rappel : choisir B parce qu'il fait mieux sur le Test contamine le Test. Les hypothèses sont dans l'URL, ce qui permet de partager un scénario ; les exports CSV et la fiche PDF reprennent les mêmes chiffres. Les changements de page sont plus rapides depuis la mise en cache des backtests : médiane de 0,38 s à environ 0,24 s dans notre mesure, sur une machine donnée. Limite : l'audit d'accessibilité est partiel, sans test avec un lecteur d'écran.");
 
   // ============================================================ 13. Régimes et contrôles
   s = pres.addSlide({ masterName: "CONTENU", sectionTitle: "L'outil" });
@@ -379,7 +393,7 @@ async function preparerFlux() {
   texte(s, puces(["Volatilité haute ou basse × tendance ou range", "Seuils réglables ; régime de la veille (sans fuite)", "Gris : moins de 30 jours exposés, trop fragile"], { paraSpaceAfter: 2 }), { x: 0.85, y: y13 + 0.88, w: 5.55, h: 1.0, fontSize: 14, color: C.text1 });
   carte(s, 6.75, y13 + 0.4, 6.0, 1.5);
   texte(s, "Contrôles", { x: 7.0, y: y13 + 0.48, w: 5.5, h: 0.36, fontSize: 18, bold: true, color: C.accent1 });
-  texte(s, puces(["16 contrôles à la demande : rien n'est vérifié avant le clic", "Chacun détecte une erreur injectée (testé)", "Bouton pytest : 215 tests, environ une minute"], { paraSpaceAfter: 2 }), { x: 7.0, y: y13 + 0.88, w: 5.55, h: 1.0, fontSize: 14, color: C.text1 });
+  texte(s, puces(["16 contrôles à la demande : rien n'est vérifié avant le clic", "Chacun détecte une erreur injectée (testé)", "Bouton pytest : 273 tests, environ deux minutes"], { paraSpaceAfter: 2 }), { x: 7.0, y: y13 + 0.88, w: 5.55, h: 1.0, fontSize: 14, color: C.text1 });
   s.addNotes("Deux pages d'auto-vérification. Les régimes montrent dans quel contexte la stratégie fonctionne, avec un garde-fou : un régime peu exposé est grisé. Les contrôles vérifient la cohérence de la configuration courante, par exemple le décalage ou les coûts, seulement quand on clique. Chaque contrôle a été éprouvé en lui injectant volontairement une erreur. Les seuils des régimes restent arbitraires.");
 
   // ============================================================ 14. Limites

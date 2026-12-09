@@ -230,21 +230,21 @@ L'optimisation, lorsqu'elle est utilisée, porte sur une grille de 18 combinaiso
 
 ## 4.1 L'application
 
-L'application Streamlit comporte une barre latérale (actif, mise à jour, quatorze hypothèses regroupées en trois volets, période analysée), un bandeau d'état toujours visible et une navigation à deux niveaux de seize pages ({{ref:app}}, {{ref:pages}}). Le bandeau indique le statut des données, la série, la devise, la dernière barre, l'horodatage de récupération et la dernière cotation.
+L'application Streamlit comporte une barre latérale (actif, mise à jour, quatorze hypothèses regroupées en trois volets, période analysée), un bandeau d'état toujours visible et une navigation à deux niveaux de dix-sept pages ({{ref:app}}, {{ref:pages}}). Le bandeau indique le statut des données, la série, la devise, la dernière barre, l'horodatage de récupération et la dernière cotation.
 
 La navigation compte deux niveaux : cinq groupes, puis les pages de chaque groupe. La page courante est inscrite dans l'URL (`?nav_groupe=Analyse&nav_page=Régimes`) : un lien l'ouvre directement et le bouton précédent du navigateur fonctionne ; des boutons « précédent » et « suivant » parcourent les pages dans l'ordre de lecture. Seule la page ouverte exécute son contenu. Sur les données réelles de SPY, une interaction passe d'environ 0,76 s avec les treize onglets de l'ancienne navigation rendus à environ 0,28 s (mesure `AppTest`, six interactions, deux séries concordantes) ; le comportement a aussi été vérifié dans un navigateur réel (11 contrôles sur 11).
 
 {{fig:app|app_prix.png|Capture réelle de l'application (SPY, données en cache)}}
 
-{{tab:pages|Les seize pages de l'application, par groupe}}
+{{tab:pages|Les dix-sept pages de l'application, par groupe}}
 
 | Groupe | Pages | Rôle |
 | --- | --- | --- |
 | Signal | Prix, Z-score, Positions | Le signal : écart du prix à sa moyenne, seuils, exposition réellement tenue |
-| Résultat | Capital, Drawdown, Transactions | Le résultat net : valeur du portefeuille, pertes depuis le sommet, détail par transaction |
-| Analyse | Régimes, Réglage vs Test, Significativité, Robustesse, Diagnostic, Comparaison actifs | Performance par régime, comparaison hors échantillon et optimisation, test face au hasard, bootstrap, walk-forward, sensibilité, coûts, exécution à l'ouverture, sous-périodes, univers élargi, mémoire des prix (Hurst, ADF, demi-vie), taille de position, paires, métriques par actif |
+| Résultat | Capital, Drawdown, Transactions | Le résultat net : valeur du portefeuille, rendements mensuels et Sharpe glissant, cinq pires pertes, détail par transaction avec zoom |
+| Analyse | Régimes, Réglage vs Test, Scénarios, Significativité, Robustesse, Diagnostic, Comparaison actifs | Performance par régime, comparaison hors échantillon et optimisation, comparaison de deux jeux d'hypothèses (A/B), test face au hasard, bootstrap, walk-forward, sensibilité, coûts, exécution à l'ouverture, sous-périodes, univers élargi, mémoire des prix (Hurst, ADF, demi-vie), taille de position, paires, métriques par actif |
 | Données | Traçabilité, Hypothèses | Journal des téléchargements ; hypothèses avec leur statut |
-| Contrôle et aide | Contrôles, Aide et sources | Contrôles de cohérence et tests à la demande ; guide, glossaire de 38 termes, limites, sources |
+| Contrôle et aide | Contrôles, Aide et sources | Contrôles de cohérence et tests à la demande ; guide, quiz de révision, glossaire de 41 termes, limites, sources |
 
 ## 4.2 Régimes de marché
 
@@ -273,11 +273,25 @@ Pour la première session, un bandeau en quatre étapes mène l'utilisateur à l
 
 Une revue heuristique des dix principes d'utilisabilité de Nielsen, menée par lecture du code et captures réelles, sans test auprès d'utilisateurs, a donné une note moyenne de 3,3 sur 5. Cinq corrections ont été appliquées et testées : un bouton « Rétablir les valeurs par défaut » ; des messages d'erreur en langage clair, avec le détail technique à part et un bouton « Réessayer » ; des formats français (« 5 516 », « 72,5 % ») ; un rapport de nettoyage en phrase ; des hypothèses regroupées en trois volets avec info-bulles. Une limite subsiste : les curseurs et champs numériques suivent la langue du navigateur et gardent le point décimal. Une capture réelle a aussi révélé que trois horodatages du bandeau étaient tronqués à l'écran ; l'affichage a été corrigé.
 
+## 4.6 Exploration des résultats
+
+Une fois les résultats affichés, plusieurs outils aident à comprendre *pourquoi* ils sont ce qu'ils sont, sans changer la méthode : mêmes données, même moteur, mêmes dates de séparation.
+
+- **Zoom sur une transaction.** Cliquer la case d'une ligne du tableau des transactions zoome le graphique des prix sur cette transaction (bandes, z-score, zones exposées, entrée, sortie, 20 barres de marge). Sans clic, la transaction la plus récente est affichée, et le texte le précise.
+- **Analyses du résultat.** Rendements mensuels composés (carte thermique ; un mois d'extrémité est partiel), Sharpe glissant sur 252 barres (même formule que les métriques, vide tant que la fenêtre n'est pas pleine), histogramme des résultats par transaction, et les cinq pires épisodes de perte avec leurs dates et durées (une perte non regagnée n'a pas de date de reprise).
+- **Scénarios A/B.** A est la barre latérale, B se règle sur la page ; les écarts B − A sont donnés en points de pourcentage sur le Réglage **et** sur le Test, avec un rappel : garder B parce qu'il fait mieux sur le Test revient à régler les hypothèses sur le Test, qui cesse alors d'être hors échantillon.
+- **Partage et export.** Les hypothèses modifiées, l'actif et la page sont dans l'URL ; trois fichiers CSV (transactions, métriques, hypothèses ; séparateur « ; », virgule décimale, rendements en fractions) et une fiche PDF d'une page portant les limites. Un lien restaure l'état à condition que les données de l'actif soient en cache local.
+- **Quiz de révision.** Les questions et réponses sont lues dans `REVISION.md` (46 questions du jury, 10 questions éclair). Elles citent les chiffres de la collecte du 2026-12-05 et ne suivent pas un changement d'hypothèses.
+
+**Vitesse.** Les trois backtests et les références sont mis en cache (clé : actif, période, hypothèses, dernière barre, horodatage de collecte). Sur les données réelles de SPY (mesure `AppTest`, deux passages), un changement de page passe d'une médiane de 0,38 s à 0,23–0,25 s, soit environ 37 % de moins ; le premier chargement (environ 2,6 s) ne change pas. Cette mesure vaut pour une machine et un jour donnés.
+
+**Accessibilité.** L'audit est partiel : navigation au clavier vérifiée, anneaux de focus conservés, langue de la page déclarée en français, contrastes mesurés (texte ≥ 4,5:1 ; graphiques et contours de champs ≥ 3:1). Trois couleurs échouaient et ont été corrigées : la pastille « ouverte » (3,9 → 5,65:1), la courbe de référence des graphiques (2,15 → 3,46:1) et le contour des champs de saisie (1,2 → 3,5:1). Non fait : test avec un lecteur d'écran, mode contraste élevé, audit WCAG complet. Un défaut de la phase précédente a aussi été trouvé et corrigé : cinq formules du glossaire contenaient des caractères de contrôle et s'affichaient mal.
+
 # Chapitre 5 — Validation et résultats
 
 ## 5.1 Tests automatiques
 
-La suite compte 215 tests, tous passés le 2026-12-08 ({{ref:tests}}). Ils utilisent des données synthétiques ou un réseau simulé et ne contactent pas Yahoo Finance. L'interface est testée avec `AppTest`, c'est-à-dire sans navigateur automatisé.
+La suite compte 273 tests, tous passés le 2026-12-09 ({{ref:tests}}). Ils utilisent des données synthétiques ou un réseau simulé et ne contactent pas Yahoo Finance. L'interface est testée avec `AppTest`, c'est-à-dire sans navigateur automatisé.
 
 {{tab:tests|Répartition des tests automatiques}}
 
@@ -287,14 +301,19 @@ La suite compte 215 tests, tous passés le 2026-12-08 ({{ref:tests}}). Ils utili
 | `test_diagnostic.py` | 29 | Valeurs critiques de MacKinnon et taux de rejet de l'ADF par simulation, Hurst qui distingue retour à la moyenne et tendance, demi-vie, étude d'événements sans regard après la période, taille fixée à l'entrée et sans regard sur l'avenir, cible nulle identique à l'historique, β estimé sur le Réglage seulement, coûts de la paire à l'échelle, page Diagnostic |
 | `test_robustesse.py` | 29 | Exécution à l'ouverture (équivalences exactes avec la clôture et avec 2 barres, causalité), coût d'emprunt, prix d'ouverture en cache, carte de sensibilité qui ne voit jamais le Test, coût d'équilibre, années qui se composent, correction de Bonferroni, page Robustesse |
 | `test_navigation.py` | 27 | Groupes et pages, liens directs, URL invalides, précédent/suivant, page masquée non exécutée |
+| `test_phase4_ui.py` | 18 | Onglets de *Capital* et de *Transactions*, zoom par défaut, scénarios A/B (identiques, écart, incohérent, copie), quiz, lien de scénario restauré, actif de l'URL, cache : un changement de page ne recalcule pas |
+| `test_accessibilite.py` | 18 | Contrastes de la palette (≥ 4,5:1 pour le texte, ≥ 3:1 pour les graphiques), focus jamais supprimé, langue déclarée, textes alternatifs, aucun caractère de contrôle |
 | `test_engine.py` | 18 | Décalage unique, signal en *t* sans effet en *t*, frais qui n'améliorent jamais le net, alignement, cas sans transaction, drawdown sur le capital net, séparation Réglage/Test |
 | `test_onboarding.py` | 17 | Parcours complet de l'introduction, « Passer », rejouer, liens vers les pages, absence de données sans faux résultat |
 | `test_ux.py` | 15 | Formats français, messages d'erreur lisibles, réinitialisation, bandeau d'erreur avec « Réessayer » |
+| `test_analyse.py` | 11 | Rendements mensuels composés, Sharpe glissant égal à la formule des métriques, pires pertes sur courbe construite à la main (dont non regagnée), zoom, scénarios identiques sans écart |
 | `test_controles.py` | 11 | Seize contrôles OK sur données saines ; chacun détecte une erreur injectée |
+| `test_lecture.py` | 9 | Formats signés, phrases de lecture calculées, cartes KPI, résumé de méthode qui suit les curseurs |
 | `test_data.py` | 8 | Nettoyage, cache conservé après échec, réponse vide, devise inattendue, heure de cotation non inventée |
 | `test_app.py` | 7 | Démarrage, pages, contrôles au clic, résultats obsolètes, glossaire |
 | `test_regimes.py` | 7 | Causalité, alignement sur la veille, indicateur de fiabilité, séries courtes |
-| `test_lecture.py` | 9 | Formats signés, phrases de lecture calculées, cartes KPI, résumé de méthode qui suit les curseurs |
+| `test_partage.py` | 6 | Lien sans paramètre par défaut, CSV (BOM, « ; », virgule décimale), fiche PDF d'une page |
+| `test_quiz.py` | 5 | Lecture de `REVISION.md` (46 + 10 questions, identifiants uniques), ordre reproductible, décompte |
 
 ## 5.2 Contrôles sur données réelles
 
@@ -419,7 +438,7 @@ La validité *interne* est protégée par le décalage unique, les tests de non-
 
 # Conclusion générale et perspectives
 
-Les quatre objectifs sont atteints sur le plan de l'outil : le projet fournit une chaîne reproductible et testée (215 tests), qui rend les hypothèses visibles et empêche les erreurs classiques du backtest. Sur le plan scientifique, il ne permet pas de conclure à l'efficacité de la stratégie : sur le Test, elle rapporte moins que l'achat-conservation sur quatre actifs sur cinq, avec des pertes maximales plus faibles, et sur trop peu de transactions pour conclure.
+Les quatre objectifs sont atteints sur le plan de l'outil : le projet fournit une chaîne reproductible et testée (273 tests), qui rend les hypothèses visibles et empêche les erreurs classiques du backtest. Sur le plan scientifique, il ne permet pas de conclure à l'efficacité de la stratégie : sur le Test, elle rapporte moins que l'achat-conservation sur quatre actifs sur cinq, avec des pertes maximales plus faibles, et sur trop peu de transactions pour conclure.
 
 Le projet a aussi montré la valeur des contrôles : un test a révélé un défaut de robustesse des contrôles eux-mêmes, et une capture réelle a révélé des horodatages tronqués, tous deux corrigés.
 
@@ -500,9 +519,9 @@ python -m streamlit run app.py       # interface ; cliquer sur « Mettre à jour
 | Livrable | Emplacement | Remarque |
 | --- | --- | --- |
 | Application et modules | `app.py`, `meanrev/` | Modules de calcul et d'affichage, régimes, contrôles, aide, introduction guidée |
-| Tests | `tests/` | 215 tests automatiques |
+| Tests | `tests/` | 273 tests automatiques |
 | Carnet exécuté | `Projet9_RetourMoyenne.ipynb` | Exécuté de bout en bout sans erreur |
-| Diaporama | `Projet9_Presentation.pptx` | 15 diapositives et 8 d'annexes (révision), avec notes de l'orateur |
+| Diaporama | `Projet9_Presentation.pptx` | 16 diapositives et 8 d'annexes (révision), avec notes de l'orateur |
 | Rapport court | `RAPPORT.md` | Résultats observés et limites |
 | Sources | `Sources.md` | Statuts et dates de vérification |
 | Présent rapport | `rapport/` | Régénérable avec `python rapport/build_rapport.py` |

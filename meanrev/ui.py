@@ -14,7 +14,9 @@ import pandas as pd
 import streamlit as st
 
 ENCRE, GRIS, BORDURE, FOND, CARTE = "#111111", "#4A4A4A", "#E5E5E5", "#F9F9F6", "#FFFFFF"   # gris relevé : texte secondaire lisible (≈ 8,4:1 sur le fond)
+BORDURE_CHAMP = "#85857F"   # contour des champs de saisie : ≥ 3:1 (WCAG 1.4.11), la bordure fine #E5E5E5 ne fait que 1,2:1
 VERT, ROUGE = "#2F6F4F", "#A63D2F"
+ORANGE, FOND_ORANGE = "#7A5416", "#F3EAD7"   # pastille « ouverte » : 5,65:1 (l'ancien #9A6B1F n'en faisait que 3,9)
 FOND_VERT, FOND_ROUGE, FOND_NEUTRE = "#E6F0EA", "#F5E3E0", "#EEEEEA"
 
 CSS = f"""
@@ -71,7 +73,7 @@ h2, h3 {{ letter-spacing: -0.01em; line-height: 1.1; }}
 [data-baseweb="tab"][aria-selected="true"] {{ color: {ENCRE}; font-weight: 600; }}
 [data-baseweb="tab-highlight"] {{ background-color: {ENCRE}; height: 2px; }}
 [data-baseweb="input"], [data-baseweb="select"] > div, [data-baseweb="base-input"] {{
-  background: {CARTE}; border-color: {BORDURE}; border-radius: 8px;
+  background: {CARTE}; border-color: {BORDURE_CHAMP}; border-radius: 8px;
 }}
 [data-testid="stExpander"] details {{ background: {CARTE}; border: 1px solid {BORDURE}; border-radius: 8px; }}
 [data-testid="stAlert"] {{ border-radius: 8px; border: 1px solid {BORDURE}; }}
@@ -106,6 +108,8 @@ def injecter_css() -> None:
     """
     st.session_state["_ui_n"] = 0
     st.html(CSS)
+    # La page doit se déclarer en français (lecteurs d'écran, césure, correcteur) : Streamlit sert `lang="en"` par défaut.
+    st.html("<script>document.documentElement.lang = 'fr';</script>", unsafe_allow_javascript=True)
 
 
 def _cle(prefixe: str, texte: str) -> str:
@@ -132,7 +136,7 @@ def kpi(conteneur, libelle: str, valeur: str, *, delta: str | None = None, delta
             # Streamlit reconnaît le sens de la tendance au tiret ASCII, pas à la vraie marque moins « − ».
             delta = delta.replace("−", "-") if delta else None
             couleur = "inverse" if delta_inverse else "normal"
-            st.metric(libelle, valeur, delta=delta, delta_color=couleur, help=aide, delta_description=delta_description)
+            st.metric(libelle, valeur, delta=delta, delta_color=couleur, help=aide, delta_description=delta_description if delta else None)
             if contexte:
                 st.html(f'<div class="kpi-contexte">{html.escape(contexte)}</div>')
 
@@ -182,7 +186,7 @@ _PASTILLES = {  # texte de cellule -> style de pastille
     "cache": f"background-color: {FOND_NEUTRE}; color: {ENCRE}",
     "aucune": f"background-color: {FOND_ROUGE}; color: {ROUGE}; font-weight: 600",
     "clôturée": f"background-color: {FOND_NEUTRE}; color: {ENCRE}",
-    "ouverte": "background-color: #F3EAD7; color: #9A6B1F; font-weight: 600",
+    "ouverte": f"background-color: {FOND_ORANGE}; color: {ORANGE}; font-weight: 600",
 }
 
 
@@ -191,11 +195,13 @@ def _pastille(v) -> str:
 
 
 def tableau(df: pd.DataFrame, *, alt: str, formats: dict | None = None, signe: list[str] | None = None,
-            pastilles: list[str] | None = None, colonnes: dict | None = None, hauteur=None) -> None:
+            pastilles: list[str] | None = None, colonnes: dict | None = None, hauteur=None, selection: str | None = None):
     """Tableau interactif : formats français par colonne (`formats` : colonne -> fonction), gain en vert / perte en rouge
     (`signe`), pastilles de statut (`pastilles`) et configuration native (`colonnes` : barres de progression, etc.).
 
     Les valeurs restent numériques sous le formatage : le tri se fait sur les nombres, pas sur le texte affiché.
+    `selection` : clé du widget ; si elle est fournie, une ligne peut être cliquée et l'événement de sélection est renvoyé
+    (`.selection.rows` = positions des lignes dans le tableau d'origine). Sans `selection`, la fonction renvoie None.
     """
     sty = df.style.format(formats or {}, na_rep="n/d")
     cols_signe = [c for c in (signe or []) if c in df.columns]
@@ -205,4 +211,8 @@ def tableau(df: pd.DataFrame, *, alt: str, formats: dict | None = None, signe: l
     if cols_pastille:
         sty = sty.map(_pastille, subset=cols_pastille)
     kw = {"height": hauteur} if hauteur else {}
+    if selection:
+        return st.dataframe(sty, hide_index=True, width="stretch", alt=alt, column_config=colonnes or {}, on_select="rerun",
+                            selection_mode="single-row", key=selection, **kw)
     st.dataframe(sty, hide_index=True, width="stretch", alt=alt, column_config=colonnes or {}, **kw)
+    return None

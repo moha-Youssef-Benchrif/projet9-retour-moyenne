@@ -497,3 +497,102 @@ def lecture_paires(nom: str, pr: dict, bal: pd.DataFrame, tab: pd.DataFrame, has
     out.append("Limites : une paire de deux ETF du même marché est très corrélée mais pas forcément cointégrée ; β est estimé sur le passé et dérive ; "
                "les taux d'emprunt sont des scénarios ; pas d'appel de marge ni de dividende de la jambe vendue. L'extension complète la stratégie sur un actif, elle ne la remplace pas.")
     return out
+
+
+# ---------------------------------------------------------------------------------------------------- phase 4 : explorer les résultats
+def _jour(d) -> str:
+    return "n/d" if d is None or pd.isna(d) else str(pd.Timestamp(d).date())
+
+
+def lecture_drawdowns(tab: pd.DataFrame, periode: str) -> list[str]:
+    """Faits sur les pires pertes d'une période : la pire, ses dates, sa reprise, et combien d'épisodes ne sont pas regagnés."""
+    if tab.empty:
+        return [f"Aucune perte depuis un plus haut sur le {periode} : la courbe n'a jamais baissé."]
+    p = tab.iloc[0]
+    reprise = (f"regagnée {_jour(p['Reprise'])}, après {fmt.entier(p['Reprise (jours)'])} jours de bourse" if pd.notna(p["Reprise"])
+               else "pas encore regagnée à la fin de la période")
+    out = [f"Pire perte du **{periode}** : {fmt.pct(p['Profondeur'])}, du plus haut du {_jour(p['Plus haut'])} au creux du {_jour(p['Creux'])} "
+           f"({fmt.entier(p['Baisse (jours)'])} jours de baisse), {reprise}."]
+    n_non = int(tab["Reprise"].isna().sum())
+    out.append(f"Sur les {len(tab)} pires épisodes : durée totale médiane {fmt.entier(float(tab['Durée totale (jours)'].median()))} jours de bourse"
+               + (f" ; {n_non} épisode(s) pas encore regagné(s)." if n_non else "."))
+    out.append("La perte maximale ne dit qu'un chiffre ; la durée passée sous l'eau est ce qu'un épargnant supporte réellement.")
+    return out
+
+
+def lecture_mensuel(rend: pd.DataFrame, jours: pd.DataFrame, libelle_mois: list[str]) -> list[str]:
+    """Faits sur les rendements mensuels : part de mois positifs, mois nuls (hors marché), meilleur et pire mois."""
+    if rend.empty:
+        return []
+    cases = rend.drop(columns="Année").stack()
+    if cases.empty:
+        return []
+    n = len(cases)
+    pos, neg, nul = int((cases > 0).sum()), int((cases < 0).sum()), int((cases == 0).sum())
+    out = [f"{fmt.entier(n)} mois : **{pos}** positif(s), **{neg}** négatif(s), **{nul}** à rendement nul (position fermée tout le mois)."]
+    (a_max, m_max), (a_min, m_min) = cases.idxmax(), cases.idxmin()
+    out.append(f"Meilleur mois : {libelle_mois[m_max - 1]} {a_max} ({fmt.pct(float(cases.max()))}) ; "
+               f"pire mois : {libelle_mois[m_min - 1]} {a_min} ({fmt.pct(float(cases.min()))}).")
+    partiels = int((jours.drop(columns="Année").stack() < 15).sum())
+    if partiels:
+        out.append((f"{partiels} mois a" if partiels == 1 else f"{partiels} mois ont") + " moins de 15 barres (début ou fin de période) : "
+                   + ("son rendement est partiel." if partiels == 1 else "leur rendement est partiel."))
+    out.append("Un mois à rendement nul ne dit pas que la stratégie « tient » : elle n'était simplement pas en position.")
+    return out
+
+
+def lecture_sharpe_glissant(s: pd.Series, sharpe_periode: float) -> list[str]:
+    """Faits sur le Sharpe glissant : étendue, part du temps positif, écart avec le Sharpe de la période entière."""
+    v = s.dropna()
+    if v.empty:
+        return ["Période trop courte : le Sharpe glissant exige une année complète de barres."]
+    out = [f"Le Sharpe glissant va de **{fmt.nombre(float(v.min()))}** ({_jour(v.idxmin())}) à **{fmt.nombre(float(v.max()))}** ({_jour(v.idxmax())}) ; "
+           f"il est positif {fmt.pct(float((v > 0).mean()), 0)} du temps."]
+    if _ok(sharpe_periode):
+        out.append(f"Sharpe de la période entière : {fmt.nombre(sharpe_periode)}. Une valeur unique cache cette variation d'une année à l'autre.")
+    out.append("Chaque point repose sur un an de données et peu de transactions : de grandes variations sont attendues, même sans changement de régime.")
+    return out
+
+
+def lecture_distribution(tr: pd.DataFrame) -> list[str]:
+    """Faits sur la forme de la répartition des transactions : médiane, gain moyen contre perte moyenne, plus grosse perte."""
+    cl = tr[tr["statut"] == "clôturée"] if not tr.empty else tr
+    if len(cl) < 5:
+        return ["Moins de 5 transactions clôturées : une répartition n'a pas de sens."]
+    r = cl["rendement_net"].astype(float)
+    gains, pertes = r[r > 0], r[r <= 0]
+    out = [f"Médiane **{fmt.pct(float(r.median()))}**, moyenne {fmt.pct(float(r.mean()))} : "
+           + ("la moyenne est tirée vers le bas par quelques grosses pertes." if r.mean() < r.median() else "la moyenne est tirée vers le haut par quelques gros gains." if r.mean() > r.median() else "moyenne et médiane coïncident.")]
+    if len(gains) and len(pertes):
+        ratio = float(gains.mean() / abs(pertes.mean())) if pertes.mean() != 0 else float("nan")
+        out.append(f"Gain moyen {fmt.pct(float(gains.mean()))} ({len(gains)} transactions) contre perte moyenne {fmt.pct(float(pertes.mean()))} ({len(pertes)}) : "
+                   f"rapport {fmt.nombre(ratio)}. Un taux de gain élevé avec un rapport inférieur à 1 signifie que les rares pertes sont plus grosses que les gains.")
+    out.append(f"Plus grosse perte : {fmt.pct(float(r.min()))} ; plus gros gain : {fmt.pct(float(r.max()))}.")
+    return out
+
+
+def _ligne_scenario(comp: dict, cle: str) -> dict:
+    return next(x for x in comp["lignes"] if x["cle"] == cle)
+
+
+def lecture_scenarios(comp: dict, ecarts: list) -> list[str]:
+    """Compare les scénarios A et B ; avertit que choisir B d'après le Test contamine le Test."""
+    if not ecarts:
+        return ["A et B ont exactement les mêmes hypothèses : tous les écarts sont nuls. Modifiez une hypothèse de B pour voir son effet."]
+    out = ["Hypothèses qui diffèrent : " + " ; ".join(f"{nom} {a} → {b}" for nom, a, b in ecarts) + "."]
+    if not comp["memes_dates"]:
+        out.append("Les parts de Réglage diffèrent : les périodes de Test ne sont pas les mêmes, l'écart mélange donc l'effet des hypothèses et celui de la période.")
+    r, s, d = _ligne_scenario(comp, "rendement_total"), _ligne_scenario(comp, "sharpe"), _ligne_scenario(comp, "max_drawdown")
+    if _ok(r["ecart_test"]):
+        out.append(f"Sur le **Test**, B donne {fmt.points(r['ecart_test'])} de rendement net par rapport à A "
+                   f"({fmt.pct(r['a_test'])} → {fmt.pct(r['b_test'])}), un Sharpe de {fmt.ecart(s['ecart_test'])} et une perte maximale de {fmt.points(d['ecart_test'])}.")
+    if _ok(s["ecart_reglage"]) and _ok(s["ecart_test"]):
+        meme = (s["ecart_reglage"] > 0) == (s["ecart_test"] > 0)
+        out.append(f"Écart de Sharpe B − A : {fmt.ecart(s['ecart_reglage'])} sur le Réglage, {fmt.ecart(s['ecart_test'])} sur le Test : "
+                   + ("même sens sur les deux périodes." if meme else "sens opposé : l'avantage apparent ne se confirme pas d'une période à l'autre."))
+    nt = _ligne_scenario(comp, "nb_transactions")
+    if nt["a_test"] < SEUIL_TRANSACTIONS or nt["b_test"] < SEUIL_TRANSACTIONS:
+        out.append(f"Moins de {SEUIL_TRANSACTIONS} transactions en Test pour A ({nt['a_test']}) ou B ({nt['b_test']}) : un écart de quelques points peut être du hasard.")
+    out.append("Garder B parce qu'il fait mieux sur le **Test** revient à régler les hypothèses sur le Test : il n'est plus hors échantillon. "
+               "Seul un écart déjà favorable sur le Réglage justifie un choix.")
+    return out

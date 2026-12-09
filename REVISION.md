@@ -129,7 +129,7 @@ Pour chaque concept : *en une phrase*, *l'intuition*, *dans le projet*, et *le p
 - **Nettoyage.** Doublons, valeurs invalides et sauts extrêmes (> 40 %) sont comptés ; sur la collecte du 2026-12-05 : 0, 0 et 0.
 
 ### 2.19 Tests et contrôles
-- **186 tests pytest** : collecte et cache avec réseau simulé (8), moteur et validation (18), régimes (7), contrôles (11), interface (7), ergonomie (15), introduction guidée (17), navigation (27), lectures de tableaux et cartes KPI (9), significativité (38), robustesse (29).
+- **273 tests pytest** (2026-12-09) : collecte et cache avec réseau simulé (8), moteur et validation (18), régimes (7), contrôles (11), interface (7), ergonomie (15), introduction guidée (17), navigation (27), lectures de tableaux et cartes KPI (9), significativité (38), robustesse (29), diagnostic (29), analyse des résultats (11), partage et export (6), quiz (5), interface de la phase 4 (18), accessibilité (18).
 - **16 contrôles à la demande** dans l'application (données, non-anticipation, alignement, coûts, capital, Réglage/Test) : 16 OK sur chacun des cinq actifs. Chaque contrôle a été éprouvé en lui injectant une erreur.
 - **Piège.** Des tests qui passent prouvent que le code fait ce qu'on a *écrit*, pas que la stratégie est bonne.
 
@@ -163,6 +163,18 @@ Pour chaque concept : *en une phrase*, *l'intuition*, *dans le projet*, et *le p
 - **Taille de position.** Cible de volatilité : taille = min(levier, cible ÷ volatilité sur 20 jours), fixée à l'entrée. SPY, Test : taille fixe 84,1 %, Sharpe 0,86, perte maximale −10,5 % ; cible 15 % : 66,3 %, 0,88, −7,5 %. Les dates d'entrée sont identiques : la taille déplace le risque, elle ne crée pas d'avantage de signal.
 - **Paires et cointégration.** Écart log A − β·log B ; Engle-Granger sur le Réglage, ADF sur le Test avec le même β. QQQ / SPY : EG −1,56 (seuil −3,34), cointégration non établie ; 0 paire sur 10 cointégrée ; stratégie sur l'écart : −11,8 % sans coût d'emprunt.
 - **Piège.** Ne pas dire « le retour à la moyenne est démontré sur SPY » : les trois diagnostics ne le mesurent pas. Ce que la stratégie exploite (écarts de 20 jours) n'est pas ce que ces tests mesurent le mieux (stationnarité sur des années).
+
+### 2.23 Explorer les résultats : zoom, scénarios A/B, partage, quiz (phase 4)
+
+- **Idée.** Passer de « un résultat » à « pourquoi ce résultat » sans changer la méthode : mêmes données, même moteur, mêmes dates de séparation. Module `meanrev/analyse.py` (calculs), `meanrev/partage.py` et `meanrev/fiche.py` (export), `meanrev/quiz.py`.
+- **Zoom sur une transaction.** Cliquer une ligne du tableau montre prix, bandes, z-score, zones exposées, entrée et sortie, avec 20 barres de marge. Sans clic : la transaction la plus récente, annoncée comme telle.
+- **Pires pertes.** Cinq épisodes : plus haut, creux, reprise, profondeur, durée de la baisse et de la reprise. Une perte non regagnée n'a pas de date de reprise (jamais de date inventée).
+- **Rendements mensuels et Sharpe glissant.** Rendement composé par mois civil (un mois d'extrémité est partiel) ; Sharpe sur 252 barres, même formule que les métriques, vide tant que la fenêtre n'est pas pleine.
+- **Scénarios A/B.** A = barre latérale, B réglé sur la page ; les écarts sont B − A, en points de pourcentage pour les rendements et les pertes, sur le Réglage **et** le Test.
+- **Partage.** Les hypothèses modifiées sont dans l'URL ; les CSV gardent les rendements en fractions (virgule décimale, « ; », BOM pour Excel) ; la fiche PDF tient sur une page et porte les limites.
+- **Vitesse.** Les backtests sont mis en cache : un changement de page passe d'une médiane de 0,38 s à environ 0,24 s (mesure `AppTest`, deux passages, données réelles) ; le premier chargement ne change pas.
+- **Quiz.** Lit ce fichier (§6 et §8) : modifier une question ici modifie le quiz. Les réponses citent les chiffres de la collecte du 2026-12-05 et ne suivent pas un changement d'hypothèses.
+- **Piège.** Comparer A et B *sur le Test* puis garder le meilleur revient à régler les hypothèses sur le Test : il cesse d'être hors échantillon. Seul un avantage déjà présent sur le Réglage justifie un choix ; l'application le rappelle.
 
 ---
 
@@ -318,7 +330,7 @@ Choisir des paramètres qui épousent le bruit du passé. Avec peu de transactio
 Non : ils ont été fixés avant de regarder le Test et n'ont pas été modifiés depuis. Mais deux réserves honnêtes : l'interface affiche les résultats du Test pendant le réglage (c'est une discipline, pas une interdiction technique), et les scénarios de sensibilité ont été calculés sur le Test, à titre descriptif seulement.
 
 **13. Comment prouvez-vous que votre code ne triche pas ?**
-157 tests automatiques, dont un test de coût recalculé à la main, et 16 contrôles à la demande dans l'application. Chaque contrôle a été éprouvé en lui injectant volontairement une erreur (décalage oublié, frais qui améliorent le résultat, drawdown incohérent…). Mais des tests prouvent que le code fait ce qui est écrit, pas que la stratégie est bonne.
+273 tests automatiques, dont un test de coût recalculé à la main, et 16 contrôles à la demande dans l'application. Chaque contrôle a été éprouvé en lui injectant volontairement une erreur (décalage oublié, frais qui améliorent le résultat, drawdown incohérent…). Mais des tests prouvent que le code fait ce qui est écrit, pas que la stratégie est bonne.
 
 **14. Qu'est-ce que le glissement (slippage) ?**
 L'écart entre le prix théorique et le prix réellement obtenu à l'exécution. Ici, une hypothèse fixe de 2 points de base par unité échangée, en plus de 5 pb de frais.

@@ -6,7 +6,7 @@ import pandas as pd
 import plotly.graph_objects as go
 
 # Palette monochrome (encre / ardoise) ; le vert et le rouge, sourds, ne servent qu'au sens gain/perte et entrée/sortie.
-ENCRE, ARDOISE, CLAIR, VERT, ROUGE, GRIS = "#111111", "#64748B", "#A3ADBA", "#2F6F4F", "#A63D2F", "#4A4A4A"
+ENCRE, ARDOISE, CLAIR, VERT, ROUGE, GRIS = "#111111", "#64748B", "#7C8794", "#2F6F4F", "#A63D2F", "#4A4A4A"
 BORDURE = "#E5E5E5"
 POLICE_TITRE = "'Instrument Serif', Georgia, 'Times New Roman', serif"
 POLICE = "Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
@@ -330,4 +330,111 @@ def fig_ecart_paire(spread, debut_test, nom: str) -> go.Figure:
     fig.add_trace(go.Scatter(x=spread.index, y=spread - centre, name="Écart", line=dict(color=ENCRE, width=1.4)))
     fig.add_hline(y=0, line_color=GRIS, line_width=1)
     _sep(fig, debut_test)
+    return fig
+
+
+# ---------------------------------------------------------------------------------------------------- phase 4 : explorer les résultats
+def _fr(x: float, decimales: int = 1) -> str:
+    """Nombre au format français pour les textes de cellule (virgule, vraie marque moins)."""
+    return f"{x:.{decimales}f}".replace(".", ",").replace("-", "−")
+
+
+def fig_transaction(fen, trade, p) -> go.Figure:
+    """Zoom sur une transaction : prix, moyenne et bandes (haut), z-score avec seuils (bas), période exposée ombrée."""
+    from plotly.subplots import make_subplots
+    entree = pd.Timestamp(trade["date_entree"])
+    sortie = trade["date_sortie"]
+    fin = pd.Timestamp(sortie) if pd.notna(sortie) else fen.index[-1]
+    sens = "long" if trade["sens"] == "long" else "short"
+    net = trade["rendement_net"]
+    titre = (f"Transaction {sens} du {entree.date()} au " + (f"{pd.Timestamp(sortie).date()}" if pd.notna(sortie) else "…(ouverte)")
+             + f" : {_fr(net * 100)} % net, {int(trade['jours'])} jours")
+    fig = make_subplots(rows=2, cols=1, shared_xaxes=True, row_heights=[0.62, 0.38], vertical_spacing=0.06)
+    fig.update_layout(template=TEMPLATE, plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)", title=titre, height=600,
+                      margin=dict(l=10, r=10, t=50, b=10), hovermode="x unified", separators=", ", legend=dict(orientation="h", y=-0.16, yanchor="top"))
+    fig.add_trace(go.Scatter(x=fen.index, y=fen["bande_haute"], line=dict(width=0), showlegend=False, hoverinfo="skip"), row=1, col=1)
+    fig.add_trace(go.Scatter(x=fen.index, y=fen["bande_basse"], fill="tonexty", fillcolor="rgba(100,116,139,0.14)", line=dict(width=0),
+                             name=f"Bande ±{_fr(p.seuil_entree)} σ"), row=1, col=1)
+    fig.add_trace(go.Scatter(x=fen.index, y=fen["moyenne"], name="Moyenne mobile", line=dict(color=ARDOISE, width=1.6)), row=1, col=1)
+    fig.add_trace(go.Scatter(x=fen.index, y=fen["prix"], name="Prix ajusté", line=dict(color=ENCRE, width=1.6)), row=1, col=1)
+    fig.add_trace(go.Scatter(x=fen.index, y=fen["z"], name="z-score", line=dict(color=ENCRE, width=1.4)), row=2, col=1)
+    marques = [(entree, "Entrée (1re barre exposée)", "triangle-up", VERT)]
+    if pd.notna(sortie):
+        marques.append((pd.Timestamp(sortie), "Sortie (1re barre flat)", "x", ROUGE))
+    for date, nom, symbole, couleur in marques:
+        if date in fen.index:
+            fig.add_trace(go.Scatter(x=[date], y=[fen.loc[date, "prix"]], mode="markers", name=nom,
+                                     marker=dict(symbol=symbole, size=12, color=couleur, line=dict(width=1, color=ENCRE))), row=1, col=1)
+    fig.add_vrect(x0=entree, x1=fin, fillcolor="rgba(47,111,79,0.10)" if sens == "long" else "rgba(166,61,47,0.10)", line_width=0, layer="below")
+    for niveau, c in [(-p.seuil_entree, VERT), (p.seuil_sortie, GRIS), (-p.seuil_sortie, GRIS)] + ([(p.seuil_entree, ROUGE)] if p.mode == "long_short" else []):
+        fig.add_hline(y=niveau, line_dash="dot", line_color=c, row=2, col=1)
+    if p.stop_z > 0:
+        fig.add_hline(y=-p.stop_z, line_dash="dash", line_color=ROUGE, row=2, col=1)
+    fig.update_yaxes(title_text="Prix ajusté (USD)", row=1, col=1)
+    fig.update_yaxes(title_text="z (σ)", row=2, col=1)
+    return fig
+
+
+def fig_mensuel(rend, jours) -> go.Figure:
+    """Carte de chaleur des rendements nets mensuels (années en lignes, mois en colonnes). Le total de l'année est dans l'étiquette de ligne."""
+    from .analyse import MOIS
+    mois = list(range(1, 13))
+    z = rend[mois].to_numpy(dtype=float) * 100
+    n = jours[mois].to_numpy(dtype=float)
+    txt = [["" if np.isnan(v) else _fr(v) for v in ligne] for ligne in z]
+    annees = [f"{a}  ({_fr(rend.loc[a, 'Année'] * 100)} %)" for a in rend.index]
+    fig = _base("Rendement net par mois (%)", "Année (total de l'année)", max(260, 38 * len(rend) + 120))
+    fig.update_layout(xaxis_title="Mois", hovermode="closest", showlegend=False)
+    bornes = float(np.nanmax(np.abs(z))) if np.isfinite(z).any() else 1.0
+    fig.add_trace(go.Heatmap(z=z, x=MOIS, y=annees, text=txt, texttemplate="%{text}", textfont=dict(size=12, color=ENCRE), customdata=n,
+                             colorscale=[[0, "#E8A89F"], [0.5, "#F4F4F0"], [1, "#9CCBB1"]], zmin=-bornes, zmax=bornes, zmid=0, xgap=3, ygap=3,
+                             colorbar=dict(title=dict(text="%"), thickness=12), hoverongaps=False,
+                             hovertemplate="%{y}<br>%{x} : %{z:.2f} %<br>%{customdata:.0f} barres<extra></extra>"))
+    fig.update_xaxes(type="category", side="top")
+    fig.update_yaxes(type="category", autorange="reversed")
+    return fig
+
+
+def fig_sharpe_glissant(s, debut_test, valeur_periode: float | None = None, fenetre: int = 252) -> go.Figure:
+    """Sharpe annualisé sur une fenêtre glissante ; trait de référence = Sharpe de la période entière si fourni."""
+    fig = _base(f"Sharpe glissant sur {fenetre} jours de bourse", "Sharpe annualisé", 340)
+    fig.add_trace(go.Scatter(x=s.index, y=s, name="Sharpe glissant", line=dict(color=ENCRE, width=1.5)))
+    fig.add_hline(y=0, line_color=GRIS, line_width=1)
+    if valeur_periode is not None and valeur_periode == valeur_periode:
+        fig.add_trace(go.Scatter(x=[s.index[0], s.index[-1]], y=[valeur_periode, valeur_periode], mode="lines", name=f"Sharpe de la période : {_fr(valeur_periode, 2)}",
+                                 line=dict(color=ARDOISE, dash="dot", width=1.6), hoverinfo="skip"))
+    _sep(fig, debut_test)
+    return fig
+
+
+def fig_histogramme_trades(tr) -> go.Figure:
+    """Répartition du rendement net des transactions clôturées (barres vertes ≥ 0, rouges < 0)."""
+    fig = _base("Répartition du rendement net par transaction clôturée", "Nombre de transactions", 320)
+    fig.update_layout(xaxis_title="Rendement net de la transaction (%)", hovermode="closest", showlegend=False)
+    t = tr[tr["statut"] == "clôturée"] if not tr.empty else tr
+    if t.empty:
+        return fig
+    x = t["rendement_net"].to_numpy(dtype=float) * 100
+    nb = int(np.clip(np.ceil(np.sqrt(len(x))) + 1, 5, 20))
+    largeur = max((x.max() - x.min()) / nb, 1e-9)
+    bords = np.arange(np.floor(x.min() / largeur) * largeur, x.max() + largeur, largeur)   # 0 est un bord de classe
+    compte, bords = np.histogram(x, bins=bords)
+    centres = (bords[:-1] + bords[1:]) / 2
+    fig.add_trace(go.Bar(x=centres, y=compte, width=np.diff(bords) * 0.92, marker_color=[VERT if c >= 0 else ROUGE for c in centres],
+                         customdata=np.column_stack([bords[:-1], bords[1:]]),
+                         hovertemplate="De %{customdata[0]:.2f} % à %{customdata[1]:.2f} %<br>%{y} transaction(s)<extra></extra>"))
+    fig.add_vline(x=0, line_color=GRIS, line_width=1)
+    fig.add_vline(x=float(np.median(x)), line_dash="dot", line_color=ARDOISE, annotation_text=f"Médiane : {_fr(float(np.median(x)))} %",
+                  annotation_position="top", annotation_font_color=GRIS)
+    return fig
+
+
+def fig_scenarios(courbes: dict, capital: float) -> go.Figure:
+    """Capital net du Test pour le scénario A, le scénario B et l'achat-conservation (même capital de départ)."""
+    fig = _base("Capital net sur le Test : scénario A, scénario B et achat-conservation", "Capital (USD)", 380)
+    style = {"A": dict(color=ENCRE, width=2.2), "B": dict(color=VERT, width=2.0, dash="dash"), "Achat-conservation": dict(color=CLAIR, width=1.6, dash="dot")}
+    for nom, s in courbes.items():
+        if s is not None and len(s):
+            fig.add_trace(go.Scatter(x=s.index, y=s, name=nom, line=style.get(nom, dict(color=ARDOISE))))
+    fig.add_hline(y=capital, line_color=GRIS, line_width=1)
     return fig
