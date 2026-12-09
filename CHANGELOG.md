@@ -15,6 +15,9 @@ Outils de préparation de l'oral ; aucune modification du calcul ni de l'interfa
 - `identite.json` : champs d'identité lus par les générateurs (rapport, dossier, diaporama, fiche) ; un champ vide reste « [à renseigner] ».
 - 20 tests (`tests/test_soutenance.py`) : 322 au total.
 
+### Modifié
+- CI : actions `checkout`, `setup-python` et `upload-artifact` passées en version 7 (avertissement de dépréciation de Node.js 20).
+
 ### Limites connues
 - La démonstration et la répétition n'ont pas été jouées devant un public : le minutage est une cible, pas une mesure.
 - Les champs d'identité sont vides tant que leur titulaire ne les renseigne pas.
