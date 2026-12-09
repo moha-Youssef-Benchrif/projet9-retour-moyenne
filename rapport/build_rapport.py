@@ -25,6 +25,9 @@ import matplotlib.pyplot as plt  # noqa: E402
 from PIL import Image  # noqa: E402
 from pypdf import PdfReader, PdfWriter  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "dossier"))
+from identite import charger as charger_identite  # noqa: E402
+
 ICI = Path(__file__).resolve().parent
 RACINE = ICI.parent
 BUILD = ICI / "build"
@@ -245,7 +248,7 @@ RESUME_FR = ("Ce rapport présente un projet éducatif d'analyse historique d'un
              "cinq ETF américains cotés en USD (SPY, QQQ, IWM, GLD, TLT), sur 5 516 barres quotidiennes par actif de 2005 à 2026. "
              "L'outil développé comprend une collecte Yahoo Finance avec cache et journal de traçabilité, un moteur de calcul causal "
              "dans lequel le signal calculé à la clôture de <i>t</i> n'agit qu'en <i>t</i>+1, une séparation chronologique "
-             "Réglage/Test, une application Streamlit à navigation à deux niveaux (dix-sept pages) avec introduction guidée, et 302 tests automatiques. "
+             "Réglage/Test, une application Streamlit à navigation à deux niveaux (dix-sept pages) avec introduction guidée, et 322 tests automatiques. "
              "Sur la période Test (2020-05-06 → 2026-12-04), la stratégie rapporte moins que l'achat-conservation sur quatre actifs "
              "sur cinq, avec des pertes maximales plus faibles sur les cinq, mais sur 31 à 40 transactions seulement et avec une "
              "forte sensibilité aux hypothèses. Le travail conclut que la chaîne de calcul est reproductible et testée, mais que "
@@ -255,7 +258,7 @@ RESUME_EN = ("This report presents an educational project analysing a mean-rever
              "US-listed ETFs quoted in USD (SPY, QQQ, IWM, GLD, TLT), using 5,516 daily bars per asset from 2005 to 2026. The tool "
              "includes a Yahoo Finance collector with a cache and a download log, a causal computation engine in which a signal "
              "computed at the close of <i>t</i> only takes effect at <i>t</i>+1, a chronological tuning/test split, a seventeen-page "
-             "Streamlit application with two-level navigation and a guided introduction, and 302 automated tests. On the test period (2020-05-06 to "
+             "Streamlit application with two-level navigation and a guided introduction, and 322 automated tests. On the test period (2020-05-06 to "
              "2026-12-04), the strategy earns less than buy-and-hold on four assets out of five, with smaller maximum drawdowns on "
              "all five, but over only 31 to 40 trades and with strong sensitivity to its assumptions. The work concludes that the "
              "computation chain is reproducible and tested, but that the results do not allow concluding that the strategy is "
@@ -270,13 +273,14 @@ ABREVIATIONS = [("API", "Interface de programmation applicative"), ("bps", "Poin
 
 
 def page_garde() -> str:
-    return ('<section class="cover"><div class="etab">[Établissement à renseigner]<br>[Filière ou département à renseigner]</div>'
+    ident = {k: html.escape(v) for k, v in charger_identite().items()}
+    return (f'<section class="cover"><div class="etab">{ident["etablissement"]}<br>{ident["filiere"]}</div>'
             '<div class="type">Rapport de projet de fin d\'année</div>'
             '<div class="titre-couv">Trading par retour à la moyenne</div>'
             '<div class="sous">Conception, validation et évaluation d\'un outil d\'analyse historique sur cinq ETF américains</div>'
-            '<table class="meta"><tr><td>Auteur</td><td>[à renseigner]</td></tr>'
-            '<tr><td>Encadrant</td><td>[à renseigner]</td></tr>'
-            '<tr><td>Année universitaire</td><td>[à renseigner]</td></tr>'
+            f'<table class="meta"><tr><td>Auteur</td><td>{ident["auteur"]}</td></tr>'
+            f'<tr><td>Encadrant</td><td>{ident["encadrant"]}</td></tr>'
+            f'<tr><td>Année universitaire</td><td>{ident["annee"]}</td></tr>'
             '<tr><td>Date de rédaction</td><td>5 décembre 2026</td></tr></table>'
             '<div class="mention">Projet éducatif d\'analyse historique. Ce document ne constitue pas un conseil en investissement : '
             'une performance passée ne garantit pas les performances futures.</div></section>')

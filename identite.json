@@ -1,0 +1,8 @@
+{
+  "_aide": "Renseignez ces champs (texte entre guillemets), puis relancez les scripts de génération : rapport/build_rapport.py, dossier/build_dossier.py, presentation/build_pptx.js, soutenance/build_fiche.py. Un champ à null reste affiché « [à renseigner] » : rien n'est inventé.",
+  "auteur": null,
+  "etablissement": null,
+  "filiere": null,
+  "encadrant": null,
+  "annee": null
+}

@@ -15,6 +15,13 @@ const ReactDOMServer = require("react-dom/server");
 const sharp = require("sharp");
 const fa = require("react-icons/fa");
 const { execSync } = require("child_process");
+// Identité : lue dans identite.json (racine du projet) ; un champ vide reste « [à renseigner] », jamais inventé.
+const IDENT = (() => {
+  let brut = {};
+  try { brut = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "identite.json"), "utf-8")); } catch (e) { brut = {}; }
+  const lire = (k) => (typeof brut[k] === "string" && brut[k].trim() ? brut[k].trim() : "[à renseigner]");
+  return { auteur: lire("auteur"), etablissement: lire("etablissement"), filiere: lire("filiere"), encadrant: lire("encadrant"), annee: lire("annee") };
+})();
 
 // Le thème (couleurs du jeu de diapositives) est appliqué par `apply_theme.js`, script du skill PPTX de Claude Code.
 // Indiquez son dossier dans la variable d'environnement PPTX_SKILL_DIR ; sans lui, les couleurs de thème restent celles d'Office.
@@ -140,7 +147,7 @@ async function preparerFlux() {
   s.addText([
     { text: "Projet 9 : conception, méthode et résultats", options: { breakLine: true, fontSize: 22, bold: true } },
     { text: "Projet éducatif d'analyse historique, non un conseil en investissement", options: { breakLine: true, fontSize: 16 } },
-    { text: "5 décembre 2026 · Auteur : [à renseigner]", options: { fontSize: 16 } },
+    { text: `5 décembre 2026 · Auteur : ${IDENT.auteur}`, options: { fontSize: 16 } },
   ], { placeholder: "body" });
   s.addShape(pres.ShapeType.ellipse, { x: 9.2, y: 1.6, w: 3.6, h: 3.6, fill: { color: C.accent1 }, line: { color: C.accent1, width: 0.5 }, objectName: nom("rond") });
   s.addImage({ data: I.chart, x: 10.0, y: 2.4, w: 2.0, h: 2.0, altText: "Icône de courbe de prix", objectName: nom("icone") });
@@ -150,7 +157,7 @@ async function preparerFlux() {
   s = pres.addSlide({ masterName: "CONTENU", sectionTitle: "Introduction" });
   s.addText("Ce que nous avons construit", { placeholder: "title" });
   texte(s, "Un prix qui s'écarte fortement de sa moyenne revient-il vers elle, après coûts et hors échantillon ?", { x: 0.6, y: 1.5, w: 12.1, h: 0.9, fontSize: 24, italic: true, color: C.text2, fontFace: "Cambria" });
-  const stats = [["5", "ETF liquides cotés en USD : SPY, QQQ, IWM, GLD, TLT"], ["5 516", "barres quotidiennes par actif, de 2005 à 2026"], ["17", "pages en 5 groupes dans l'application Streamlit"], ["302", "tests automatiques, tous passés"]];
+  const stats = [["5", "ETF liquides cotés en USD : SPY, QQQ, IWM, GLD, TLT"], ["5 516", "barres quotidiennes par actif, de 2005 à 2026"], ["17", "pages en 5 groupes dans l'application Streamlit"], ["322", "tests automatiques, tous passés"]];
   stats.forEach(([n, l], i) => {
     const x = 0.6 + i * 3.1;
     carte(s, x, 2.7, 2.9, 2.5);
@@ -386,11 +393,11 @@ async function preparerFlux() {
   s.addText("Ingénierie : vérifié, et non vérifié", { placeholder: "title" });
   carte(s, 0.6, 1.5, 6.0, 5.3);
   texte(s, "Vérifié", { x: 0.85, y: 1.65, w: 5.5, h: 0.4, fontSize: 20, bold: true, color: C.accent4 });
-  texte(s, puces(["302 tests, dont 6 par propriétés (hypothesis) : changer le futur ne change jamais le passé", "Deux fuites injectées volontairement : détectées", "ruff et mypy (9 modules de calcul) sans erreur", "Couverture de meanrev/ : 92 % (mesure locale)", "Versions exactes (requirements.lock) : suite passée dans un environnement propre", "CI GitHub (Ubuntu, Python 3.11) : verte, 302 tests", "Version 1.0.0 et journal des modifications"], { paraSpaceAfter: 5 }), { x: 0.85, y: 2.15, w: 5.5, h: 4.5, fontSize: 17, color: C.text1 });
+  texte(s, puces(["322 tests, dont 6 par propriétés (hypothesis) : changer le futur ne change jamais le passé", "Deux fuites injectées volontairement : détectées", "ruff et mypy (9 modules de calcul) sans erreur", "Couverture de meanrev/ : 92 % (mesure locale)", "Versions exactes (requirements.lock) : suite passée dans un environnement propre", "CI GitHub (Ubuntu, Python 3.11) : verte (302 tests à cette date)", "Version 1.0.0 et journal des modifications"], { paraSpaceAfter: 5 }), { x: 0.85, y: 2.15, w: 5.5, h: 4.5, fontSize: 17, color: C.text1 });
   carte(s, 6.75, 1.5, 6.0, 5.3);
   texte(s, "Non vérifié ou indisponible", { x: 7.0, y: 1.65, w: 5.5, h: 0.4, fontSize: 20, bold: true, color: C.accent3 });
   texte(s, puces(["Source de secours Stooq : une vérification de navigateur est servie aux clients automatiques ; non contournée, donc indisponible en pratique", "Image Docker : écrite, jamais construite (Docker absent de la machine)", "Accessibilité : pas de test avec un lecteur d'écran", "mypy ne couvre pas les modules d'affichage"], { paraSpaceAfter: 5 }), { x: 7.0, y: 2.15, w: 5.5, h: 4.5, fontSize: 17, color: C.text1 });
-  s.addNotes("Cette diapositive sépare ce qui a été constaté de ce qui a seulement été écrit. Constaté : 302 tests, dont six par propriétés qui cherchent des séries de prix où le futur changerait le passé, et qui détectent bien deux fuites injectées volontairement ; ruff et mypy sans erreur sur les neuf modules de calcul ; 92 % de couverture ; la suite passée dans un environnement propre aux versions exactes du fichier de verrou. Non constaté : la source de secours Stooq, car le site sert une vérification de navigateur aux programmes, que nous ne contournons pas, et ses prix ne seraient de toute façon pas ajustés des dividendes ; l'image Docker, écrite mais jamais construite faute de Docker sur la machine ; (l'intégration continue, elle, a été exécutée avec succès sur GitHub, sous Ubuntu, après correction d'une erreur de syntaxe du premier envoi). Si le jury demande si le projet tourne sous Docker : on ne l'a pas vérifié, et on le dit.");
+  s.addNotes("Cette diapositive sépare ce qui a été constaté de ce qui a seulement été écrit. Constaté : 322 tests, dont six par propriétés qui cherchent des séries de prix où le futur changerait le passé, et qui détectent bien deux fuites injectées volontairement ; ruff et mypy sans erreur sur les neuf modules de calcul ; 92 % de couverture ; la suite passée dans un environnement propre aux versions exactes du fichier de verrou. Non constaté : la source de secours Stooq, car le site sert une vérification de navigateur aux programmes, que nous ne contournons pas, et ses prix ne seraient de toute façon pas ajustés des dividendes ; l'image Docker, écrite mais jamais construite faute de Docker sur la machine ; (l'intégration continue, elle, a été exécutée avec succès sur GitHub, sous Ubuntu, après correction d'une erreur de syntaxe du premier envoi). Si le jury demande si le projet tourne sous Docker : on ne l'a pas vérifié, et on le dit.");
 
   // ============================================================ 13. Régimes et contrôles
   s = pres.addSlide({ masterName: "CONTENU", sectionTitle: "L'outil" });
@@ -404,7 +411,7 @@ async function preparerFlux() {
   texte(s, puces(["Volatilité haute ou basse × tendance ou range", "Seuils réglables ; régime de la veille (sans fuite)", "Gris : moins de 30 jours exposés, trop fragile"], { paraSpaceAfter: 2 }), { x: 0.85, y: y13 + 0.88, w: 5.55, h: 1.0, fontSize: 14, color: C.text1 });
   carte(s, 6.75, y13 + 0.4, 6.0, 1.5);
   texte(s, "Contrôles", { x: 7.0, y: y13 + 0.48, w: 5.5, h: 0.36, fontSize: 18, bold: true, color: C.accent1 });
-  texte(s, puces(["16 contrôles à la demande : rien n'est vérifié avant le clic", "Chacun détecte une erreur injectée (testé)", "Bouton pytest : 302 tests, environ deux minutes"], { paraSpaceAfter: 2 }), { x: 7.0, y: y13 + 0.88, w: 5.55, h: 1.0, fontSize: 14, color: C.text1 });
+  texte(s, puces(["16 contrôles à la demande : rien n'est vérifié avant le clic", "Chacun détecte une erreur injectée (testé)", "Bouton pytest : 322 tests, environ deux minutes"], { paraSpaceAfter: 2 }), { x: 7.0, y: y13 + 0.88, w: 5.55, h: 1.0, fontSize: 14, color: C.text1 });
   s.addNotes("Deux pages d'auto-vérification. Les régimes montrent dans quel contexte la stratégie fonctionne, avec un garde-fou : un régime peu exposé est grisé. Les contrôles vérifient la cohérence de la configuration courante, par exemple le décalage ou les coûts, seulement quand on clique. Chaque contrôle a été éprouvé en lui injectant volontairement une erreur. Les seuils des régimes restent arbitraires.");
 
   // ============================================================ 14. Limites

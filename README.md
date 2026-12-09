@@ -41,7 +41,9 @@ Carnet : `Projet9_RetourMoyenne.ipynb` (exécutable de haut en bas). Sources : [
 | `meanrev/lecture.py` | Phrases de lecture calculées à partir des chiffres (sans Streamlit) |
 | `.streamlit/config.toml` | Thème (blanc cassé, noir d'encre, gris), barre d'outils minimale |
 | `app.py` | Interface Streamlit |
-| `tests/` | 302 tests pytest (dont 6 tests par propriétés `hypothesis`) |
+| `soutenance/` | Soutenance : captures de repli, génération de la fiche d'une page et du PDF de repli, répétition avec les questions du jury |
+| `identite.json` | Champs d'identité (auteur, établissement…) lus par les générateurs de documents |
+| `tests/` | 322 tests pytest (dont 6 tests par propriétés `hypothesis`) |
 
 ## Ingénierie et livraison (phase 5)
 
@@ -53,9 +55,18 @@ Carnet : `Projet9_RetourMoyenne.ipynb` (exécutable de haut en bas). Sources : [
 - **Docker** : `Dockerfile` d'exécution (application seule, utilisateur sans privilèges, volume `/app/data`, contrôle de santé). **Non construit** sur la machine de développement (Docker absent) ; vérifié seulement en lançant l'application depuis un dossier contenant exactement les fichiers copiés, avec un environnement propre aux versions du verrou (santé 200, polices servies). Dans l'image, la page *Contrôles* explique que la suite de tests n'y est pas installée.
 - **Version** : `1.0.0` (`meanrev.__version__`, `pyproject.toml`, première entrée de `CHANGELOG.md`, balise git `v1.0.0`).
 
+## Soutenance (phase 6)
+
+- **Démonstration de 5 minutes** minutée en 8 étapes : [DEMO.md](DEMO.md), avec les adresses directes des pages et la conduite à tenir en cas de panne.
+- **Repli** : `Projet9_Repli_demo.pdf` (8 pages, une par étape) reprend des **captures réelles** de l'application (cache de données du 2026-12-05) ; à ouvrir si le réseau ou l'application tombe. Captures : `node soutenance/capture_repli.js` (application lancée, adresse par `APP_URL`).
+- **Fiche d'une page** : `Projet9_Fiche_1page.pdf` (question, méthode, résultat, limites). Ses chiffres sont ceux de `REVISION.md` §5, et un test vérifie qu'ils y figurent. Génération du repli et de la fiche : `python soutenance/build_soutenance.py`.
+- **Répétition** : `python soutenance/repetition.py` pose 10 questions du jury au hasard (sur 46), minute la réponse à voix haute, puis affiche la réponse modèle (`--section H`, `--nombre 20`, `--liste`, `--graine`).
+- **Identité** : `identite.json`. Les champs vides restent « [à renseigner] ».
+- Limite : la répétition et la démonstration n'ont pas été jouées devant un public ; le minutage est une cible à vérifier à voix haute.
+
 ## Rapport de fin d'année (PDF)
 
-`Projet9_Rapport_fin_annee.pdf` : structure académique (page de garde, remerciements, résumé et abstract, table des matières, listes des figures et des tableaux, six chapitres, conclusion, bibliographie, annexes). Source : `rapport/rapport.md` ; génération : `python rapport/build_rapport.py` (Edge ou Chrome et `dossier/tools` requis). Les champs d'identité (établissement, auteur, encadrant, année) sont à renseigner dans `rapport/build_rapport.py`.
+`Projet9_Rapport_fin_annee.pdf` : structure académique (page de garde, remerciements, résumé et abstract, table des matières, listes des figures et des tableaux, six chapitres, conclusion, bibliographie, annexes). Source : `rapport/rapport.md` ; génération : `python rapport/build_rapport.py` (Edge ou Chrome et `dossier/tools` requis). Les champs d'identité (établissement, filière, auteur, encadrant, année) se renseignent dans `identite.json` ; tant qu'un champ est vide, les documents affichent « [à renseigner] » (rien n'est inventé).
 
 ## Diaporama
 

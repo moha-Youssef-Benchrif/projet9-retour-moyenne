@@ -4,7 +4,7 @@
 <div class="sub">Conception de l'outil et de son interface : menu, méthodes, formules, visualisations et glossaire</div>
 <table class="meta">
 <tr><td>Date de rédaction</td><td>5 décembre 2026</td></tr>
-<tr><td>Auteur</td><td>[à renseigner]</td></tr>
+<tr><td>Auteur</td><td>{{auteur}}</td></tr>
 <tr><td>Code décrit</td><td>dossier <code>Projet9_RetourMoyenne</code> (Streamlit, <code>yfinance</code> 1.8.0, 119 tests pytest passés le 2026-12-08)</td></tr>
 </table>
 <div class="warn">Projet éducatif d'analyse historique. Ce document ne constitue pas un conseil en investissement : une performance passée ne garantit pas les performances futures.</div>
@@ -35,7 +35,7 @@
 - Une introduction guidée en quatre étapes, qui mène à un premier résultat hors échantillon (passable à tout moment, sans donnée personnelle).
 - Une exploration des résultats (phase 4) : zoom sur une transaction cliquée, rendements mensuels, Sharpe glissant, cinq pires pertes avec dates et durées, histogramme des résultats par transaction, page *Scénarios* (deux jeux d'hypothèses A et B côte à côte, écarts en points sur le Réglage et le Test), lien partageable (hypothèses dans l'URL), exports CSV et fiche PDF d'une page, quiz de révision tiré de `REVISION.md`.
 - Une chaîne d'ingénierie (phase 5) : intégration continue (`ruff`, `mypy`, `pytest` avec couverture), tests par propriétés sur la causalité, dépendances épinglées, `Dockerfile`, source de secours Stooq (prix non ajustés), version 1.0.0 et journal des modifications.
-- 302 tests pytest, tous passés le 2026-12-09 ; un carnet exécuté sans erreur.
+- 322 tests pytest, tous passés le 2026-12-09 ; un carnet exécuté sans erreur.
 
 **Résultats observés** (paramètres par défaut, long seulement, exécutés le 2026-12-05 sur des données réelles Yahoo allant jusqu'au 2026-12-04) <span class="b fait">Fait</span>
 
@@ -120,7 +120,7 @@ La page *Comparaison actifs* n'était pas prévue dans la consigne ; elle a ét�
 
 **Exploration des résultats (phase 4)** <span class="b fait">Fait</span> : zoom sur une transaction (clic sur la case d'une ligne), rendements mensuels, Sharpe glissant, cinq pires pertes, histogramme, page *Scénarios*, lien partageable, exports CSV et PDF, quiz. Mesure `AppTest` sur les données réelles de SPY (deux passages) : un changement de page passe d'une médiane de 0,38 s à environ 0,24 s grâce au cache des backtests ; le premier chargement (~2,6 s) ne change pas. Un défaut de la phase 3 a été corrigé au passage : cinq formules LaTeX du glossaire contenaient des caractères de contrôle (échappements mal interprétés) et s'affichaient mal. Audit d'accessibilité partiel <span class="b fait">Fait</span> : navigation au clavier, focus, langue de la page, contrastes (trois couleurs corrigées : pastille « ouverte », courbe de référence, contour des champs), textes alternatifs ; <span class="b non">Non implémenté</span> : test avec un lecteur d'écran et audit WCAG complet.
 
-**Ingénierie et livraison (phase 5)** <span class="b fait">Fait</span> : `ruff` et `mypy` (neuf modules de calcul) sans erreur, 302 tests dont six par propriétés (`hypothesis`) sur la causalité, couverture de 92 % de `meanrev/`, `requirements.lock` testé dans un environnement propre, CI GitHub Actions, `Dockerfile`, version 1.0.0 ; CI exécutée avec succès sur GitHub (Ubuntu, Python 3.11, 302 tests, 2026-12-09), après correction d'une erreur de syntaxe du premier envoi. <span class="b non">Non implémenté</span> en pratique : la source de secours Stooq (une vérification de navigateur JavaScript est servie aux clients automatiques le 2026-12-09 ; elle n'est pas contournée). <span class="b av">À vérifier</span> : la construction de l'image Docker (Docker absent de la machine de développement).
+**Ingénierie et livraison (phase 5)** <span class="b fait">Fait</span> : `ruff` et `mypy` (neuf modules de calcul) sans erreur, 302 tests (322 avec la phase 6) dont six par propriétés (`hypothesis`) sur la causalité, couverture de 92 % de `meanrev/`, `requirements.lock` testé dans un environnement propre, CI GitHub Actions, `Dockerfile`, version 1.0.0 ; CI exécutée avec succès sur GitHub (Ubuntu, Python 3.11, 302 tests à cette date, 2026-12-09), après correction d'une erreur de syntaxe du premier envoi. <span class="b non">Non implémenté</span> en pratique : la source de secours Stooq (une vérification de navigateur JavaScript est servie aux clients automatiques le 2026-12-09 ; elle n'est pas contournée). <span class="b av">À vérifier</span> : la construction de l'image Docker (Docker absent de la machine de développement).
 
 {{pb}}
 

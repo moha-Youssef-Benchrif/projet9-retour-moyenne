@@ -3,6 +3,22 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versionnage [SemVer](https://semver.org/lang/fr/).
 Projet éducatif d'analyse historique : rien ici n'est un conseil en investissement.
 
+## [Non publié] — Phase 6 : soutenance
+
+Outils de préparation de l'oral ; aucune modification du calcul ni de l'interface.
+
+### Ajouté
+- `DEMO.md` : démonstration de 5 minutes en 8 étapes minutées, adresses directes des pages, conduite à tenir en cas de panne.
+- `Projet9_Repli_demo.pdf` : une page par étape avec des captures **réelles** de l'application (cache du 2026-12-05) ; `soutenance/capture_repli.js` les régénère.
+- `Projet9_Fiche_1page.pdf` : question, méthode, résultat, limites ; chiffres identiques à `REVISION.md` §5 (vérifié par un test).
+- `soutenance/repetition.py` : répétition minutée avec les 46 questions du jury de `REVISION.md` §6.
+- `identite.json` : champs d'identité lus par les générateurs (rapport, dossier, diaporama, fiche) ; un champ vide reste « [à renseigner] ».
+- 20 tests (`tests/test_soutenance.py`) : 322 au total.
+
+### Limites connues
+- La démonstration et la répétition n'ont pas été jouées devant un public : le minutage est une cible, pas une mesure.
+- Les champs d'identité sont vides tant que leur titulaire ne les renseigne pas.
+
 ## [1.0.0] — 2026-12-09
 
 Première version stable : fonctionnalités des phases 1 à 4 et ingénierie de la phase 5.

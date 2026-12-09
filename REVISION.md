@@ -129,7 +129,7 @@ Pour chaque concept : *en une phrase*, *l'intuition*, *dans le projet*, et *le p
 - **Nettoyage.** Doublons, valeurs invalides et sauts extrêmes (> 40 %) sont comptés ; sur la collecte du 2026-12-05 : 0, 0 et 0.
 
 ### 2.19 Tests et contrôles
-- **302 tests pytest** (2026-12-09) : collecte et cache avec réseau simulé (8), moteur et validation (18), régimes (7), contrôles (11), interface (7), ergonomie (15), introduction guidée (17), navigation (27), lectures de tableaux et cartes KPI (9), significativité (38), robustesse (29), diagnostic (29), analyse des résultats (11), partage et export (6), quiz (5), interface de la phase 4 (18), accessibilité (18), source de secours (13), propriétés de causalité avec `hypothesis` (6), cohérence de la livraison (10).
+- **322 tests pytest** (2026-12-09) : collecte et cache avec réseau simulé (8), moteur et validation (18), régimes (7), contrôles (11), interface (7), ergonomie (15), introduction guidée (17), navigation (27), lectures de tableaux et cartes KPI (9), significativité (38), robustesse (29), diagnostic (29), analyse des résultats (11), partage et export (6), quiz (5), interface de la phase 4 (18), accessibilité (18), source de secours (13), propriétés de causalité avec `hypothesis` (6), cohérence de la livraison (10), soutenance (20).
 - **16 contrôles à la demande** dans l'application (données, non-anticipation, alignement, coûts, capital, Réglage/Test) : 16 OK sur chacun des cinq actifs. Chaque contrôle a été éprouvé en lui injectant une erreur.
 - **Piège.** Des tests qui passent prouvent que le code fait ce qu'on a *écrit*, pas que la stratégie est bonne.
 
@@ -340,7 +340,7 @@ Choisir des paramètres qui épousent le bruit du passé. Avec peu de transactio
 Non : ils ont été fixés avant de regarder le Test et n'ont pas été modifiés depuis. Mais deux réserves honnêtes : l'interface affiche les résultats du Test pendant le réglage (c'est une discipline, pas une interdiction technique), et les scénarios de sensibilité ont été calculés sur le Test, à titre descriptif seulement.
 
 **13. Comment prouvez-vous que votre code ne triche pas ?**
-302 tests automatiques, dont un test de coût recalculé à la main, et 16 contrôles à la demande dans l'application. Chaque contrôle a été éprouvé en lui injectant volontairement une erreur (décalage oublié, frais qui améliorent le résultat, drawdown incohérent…). Mais des tests prouvent que le code fait ce qui est écrit, pas que la stratégie est bonne.
+322 tests automatiques, dont un test de coût recalculé à la main, et 16 contrôles à la demande dans l'application. Chaque contrôle a été éprouvé en lui injectant volontairement une erreur (décalage oublié, frais qui améliorent le résultat, drawdown incohérent…). Mais des tests prouvent que le code fait ce qui est écrit, pas que la stratégie est bonne.
 
 **14. Qu'est-ce que le glissement (slippage) ?**
 L'écart entre le prix théorique et le prix réellement obtenu à l'exécution. Ici, une hypothèse fixe de 2 points de base par unité échangée, en plus de 5 pb de frais.
@@ -503,7 +503,7 @@ Oui, comme extension : écart log A − β·log B, β estimé sur le Réglage. P
 
 ## 9. Plan de révision et démonstration
 
-**Dans l'application** (`python -m streamlit run app.py`, actif SPY) : ouvrir *Signal › Z-score* et repérer le trade d'octobre 2020 ; changer la fenêtre de 20 à 40 jours et voir le nombre de transactions passer de 36 à 17 (Test) ; porter les frais à 20 pb ; sélectionner TLT pour voir l'échec ; ouvrir *Contrôle et aide › Contrôles* et exécuter les 16 contrôles. Le scénario d'oral complet (environ 7 minutes) est dans `DEMO.md`.
+**Dans l'application** (`python -m streamlit run app.py`, actif SPY) : ouvrir *Signal › Z-score* et repérer le trade d'octobre 2020 ; changer la fenêtre de 20 à 40 jours et voir le nombre de transactions passer de 36 à 17 (Test) ; porter les frais à 20 pb ; sélectionner TLT pour voir l'échec ; ouvrir *Contrôle et aide › Contrôles* et exécuter les 16 contrôles. Le scénario d'oral minuté (5 minutes, 8 étapes, avec repli si l'application tombe) est dans `DEMO.md` ; la fiche d'une page est `Projet9_Fiche_1page.pdf` ; `python soutenance/repetition.py` vous pose les questions du §6 au hasard et minute vos réponses.
 
 **Pour le diaporama** : les diapositives 16 à 23 (annexes) reprennent les idées clés, les formules, le trade pas à pas, huit questions probables, le test face au hasard et la robustesse. Les notes de l'orateur contiennent un texte à dire pour chaque diapositive.
 

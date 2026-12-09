@@ -301,7 +301,7 @@ La version 1.0.0 ajoute une chaîne d'ingénierie autour du code existant, sans 
 
 ## 5.1 Tests automatiques
 
-La suite compte 302 tests, tous passés le 2026-12-09 ({{ref:tests}}). Ils utilisent des données synthétiques ou un réseau simulé et ne contactent pas Yahoo Finance. L'interface est testée avec `AppTest`, c'est-à-dire sans navigateur automatisé.
+La suite compte 322 tests, tous passés le 2026-12-09 ({{ref:tests}}). Ils utilisent des données synthétiques ou un réseau simulé et ne contactent pas Yahoo Finance. L'interface est testée avec `AppTest`, c'est-à-dire sans navigateur automatisé.
 
 {{tab:tests|Répartition des tests automatiques}}
 
@@ -311,6 +311,7 @@ La suite compte 302 tests, tous passés le 2026-12-09 ({{ref:tests}}). Ils utili
 | `test_diagnostic.py` | 29 | Valeurs critiques de MacKinnon et taux de rejet de l'ADF par simulation, Hurst qui distingue retour à la moyenne et tendance, demi-vie, étude d'événements sans regard après la période, taille fixée à l'entrée et sans regard sur l'avenir, cible nulle identique à l'historique, β estimé sur le Réglage seulement, coûts de la paire à l'échelle, page Diagnostic |
 | `test_robustesse.py` | 29 | Exécution à l'ouverture (équivalences exactes avec la clôture et avec 2 barres, causalité), coût d'emprunt, prix d'ouverture en cache, carte de sensibilité qui ne voit jamais le Test, coût d'équilibre, années qui se composent, correction de Bonferroni, page Robustesse |
 | `test_navigation.py` | 27 | Groupes et pages, liens directs, URL invalides, précédent/suivant, page masquée non exécutée |
+| `test_soutenance.py` | 20 | Questions du jury lues sans perte, séance de répétition minutée, chiffres de la fiche présents dans la fiche de révision, étapes de démonstration et repli, identité jamais inventée |
 | `test_phase4_ui.py` | 18 | Onglets de *Capital* et de *Transactions*, zoom par défaut, scénarios A/B (identiques, écart, incohérent, copie), quiz, lien de scénario restauré, actif de l'URL, cache : un changement de page ne recalcule pas |
 | `test_accessibilite.py` | 18 | Contrastes de la palette (≥ 4,5:1 pour le texte, ≥ 3:1 pour les graphiques), focus jamais supprimé, langue déclarée, textes alternatifs, aucun caractère de contrôle |
 | `test_engine.py` | 18 | Décalage unique, signal en *t* sans effet en *t*, frais qui n'améliorent jamais le net, alignement, cas sans transaction, drawdown sur le capital net, séparation Réglage/Test |
@@ -451,7 +452,7 @@ La validité *interne* est protégée par le décalage unique, les tests de non-
 
 # Conclusion générale et perspectives
 
-Les quatre objectifs sont atteints sur le plan de l'outil : le projet fournit une chaîne reproductible et testée (302 tests), qui rend les hypothèses visibles et empêche les erreurs classiques du backtest. Sur le plan scientifique, il ne permet pas de conclure à l'efficacité de la stratégie : sur le Test, elle rapporte moins que l'achat-conservation sur quatre actifs sur cinq, avec des pertes maximales plus faibles, et sur trop peu de transactions pour conclure.
+Les quatre objectifs sont atteints sur le plan de l'outil : le projet fournit une chaîne reproductible et testée (322 tests), qui rend les hypothèses visibles et empêche les erreurs classiques du backtest. Sur le plan scientifique, il ne permet pas de conclure à l'efficacité de la stratégie : sur le Test, elle rapporte moins que l'achat-conservation sur quatre actifs sur cinq, avec des pertes maximales plus faibles, et sur trop peu de transactions pour conclure.
 
 Le projet a aussi montré la valeur des contrôles : un test a révélé un défaut de robustesse des contrôles eux-mêmes, et une capture réelle a révélé des horodatages tronqués, tous deux corrigés.
 
@@ -532,7 +533,7 @@ python -m streamlit run app.py       # interface ; cliquer sur « Mettre à jour
 | Livrable | Emplacement | Remarque |
 | --- | --- | --- |
 | Application et modules | `app.py`, `meanrev/` | Modules de calcul et d'affichage, régimes, contrôles, aide, introduction guidée |
-| Tests | `tests/` | 302 tests automatiques |
+| Tests | `tests/` | 322 tests automatiques |
 | Carnet exécuté | `Projet9_RetourMoyenne.ipynb` | Exécuté de bout en bout sans erreur |
 | Diaporama | `Projet9_Presentation.pptx` | 17 diapositives et 8 d'annexes (révision), avec notes de l'orateur |
 | Rapport court | `RAPPORT.md` | Résultats observés et limites |

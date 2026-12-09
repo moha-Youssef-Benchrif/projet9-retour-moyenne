@@ -24,6 +24,7 @@ BUILD = ICI / "build"
 AVEC_RAPPORT = "--avec-rapport" in sys.argv  # ajoute RAPPORT.md à la suite, dans le MÊME document (pagination continue)
 SORTIE = (RACINE / "Projet9_Presentation_et_Rapport.pdf") if AVEC_RAPPORT else (ICI / "Projet9_Dossier_Presentation.pdf")
 sys.path.insert(0, str(ICI))
+from identite import charger as charger_identite  # noqa: E402
 
 CSS = """
 @page { size: A4; margin: 17mm 15mm 18mm 15mm; @bottom-center { content: counter(page); font-size: 9pt; color: #666; } }
@@ -108,6 +109,8 @@ def assembler_html() -> Path:
     md = (ICI / "contenu.md").read_text(encoding="utf-8")
     if AVEC_RAPPORT:
         md += "\n\n{{pb}}\n\n" + (RACINE / "RAPPORT.md").read_text(encoding="utf-8")
+    for champ, valeur in charger_identite().items():
+        md = md.replace("{{" + champ + "}}", html.escape(valeur))
     md = md.replace("{{pb}}", '\n<div class="pb"></div>\n')
     # page paysage nommée (mind map) : md_in_html traite le Markdown à l'intérieur du div
     md = md.replace("{{long}}", '\n<div class="long" markdown="1">\n').replace("{{/long}}", "\n</div>\n")
