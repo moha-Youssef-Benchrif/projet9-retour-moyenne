@@ -28,6 +28,7 @@ Conventions (toutes documentées, aucune implicite) :
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import cast
 
 import numpy as np
 import pandas as pd
@@ -55,7 +56,7 @@ def indicateurs(prix: pd.Series, fenetre: int, k_bandes: float = 2.0) -> pd.Data
 # ----------------------------------------------------------------------------------------
 # Machine à états des signaux
 # ----------------------------------------------------------------------------------------
-def generer_etats(z: np.ndarray, prix: np.ndarray, p: Params, premier_trade: int = 0):
+def generer_etats(z: np.ndarray, prix: np.ndarray, p: Params, premier_trade: int = 0) -> tuple[np.ndarray, np.ndarray]:
     """Calcule l'état voulu à la clôture de chaque barre : +1 long, -1 short, 0 flat.
 
     Règles :
@@ -143,7 +144,7 @@ class Backtest:
     avertissements: list = field(default_factory=list)
 
 
-def backtest(prix: pd.Series, p: Params, debut=None, fin=None, ouverture: pd.Series | None = None) -> Backtest:
+def backtest(prix: pd.Series, p: Params, debut: pd.Timestamp | str | None = None, fin: pd.Timestamp | str | None = None, ouverture: pd.Series | None = None) -> Backtest:
     """Backtest causal sur [debut, fin].
 
     Les observations AVANT `debut` initialisent seulement les fenêtres glissantes : aucune position
@@ -176,7 +177,7 @@ def backtest(prix: pd.Series, p: Params, debut=None, fin=None, ouverture: pd.Ser
     ret_actif = prix.pct_change().fillna(0.0)
     open_s = None
     if p.execution == "ouverture":
-        open_s = pd.to_numeric(ouverture, errors="coerce").reindex(prix.index)
+        open_s = pd.to_numeric(pd.Series(ouverture), errors="coerce").reindex(prix.index)
         open_s = open_s.where(open_s > 0)
         manquantes = int(open_s.isna().sum())
         if manquantes:   # pas de prix inventé : sans ouverture, on suppose ouverture = clôture de la veille (aucun écart de nuit)
@@ -220,7 +221,7 @@ def _trades_vides() -> pd.DataFrame:
                                  "rendement_brut", "rendement_net", "resultat_net", "raison_sortie", "statut"])
 
 
-def _extraire_transactions(df: pd.DataFrame, prix: pd.Series, raison, p: Params, i0: int, open_s: pd.Series | None = None) -> pd.DataFrame:
+def _extraire_transactions(df: pd.DataFrame, prix: pd.Series, raison: np.ndarray | pd.Series, p: Params, i0: int, open_s: pd.Series | None = None) -> pd.DataFrame:
     """Une transaction = suite de barres d'exposition de même signe.
 
     Date d'entrée = première barre exposée ; date de sortie = première barre à nouveau flat (barre où
@@ -248,7 +249,8 @@ def _extraire_transactions(df: pd.DataFrame, prix: pd.Series, raison, p: Params,
         g_brut = float(np.prod(1 + brut[a:e + 1]) - 1)
         cap_av = cap[a - 1] if a > 0 else p.capital
         idx = df.index
-        pos = lambda k: prix.index.get_loc(idx[k])  # noqa: E731
+        def pos(k: int) -> int:   # position de la barre k de `df` dans la série de prix (dates uniques : un entier)
+            return cast(int, prix.index.get_loc(df.index[k]))
         lignes.append({
             "sens": "long" if sens > 0 else "short",
             "date_entree": idx[a], "date_sortie": pd.NaT if ouverte else idx[e],

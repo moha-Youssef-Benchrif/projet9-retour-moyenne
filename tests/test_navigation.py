@@ -40,7 +40,7 @@ def test_voisins_forment_une_chaine_continue_sans_trou():
     pages = navigation.toutes_les_pages()
     assert navigation.voisins(pages[0])[0] is None                           # rien avant la première page
     assert navigation.voisins(pages[-1])[1] is None                          # rien après la dernière
-    for p, suivante in zip(pages, pages[1:]):
+    for p, suivante in zip(pages, pages[1:], strict=False):
         assert navigation.voisins(p)[1] == suivante
         assert navigation.voisins(suivante)[0] == p
     assert navigation.voisins("Inconnue") == (None, None)

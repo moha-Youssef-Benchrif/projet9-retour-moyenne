@@ -1,5 +1,4 @@
 """Tests de la phase 2 : exécution à l'ouverture, coût d'emprunt, prix d'ouverture en cache, outils de robustesse et page Robustesse."""
-import json
 import math
 
 import numpy as np
@@ -10,7 +9,7 @@ from aides_nav import appli, cles
 from meanrev import config, data, lecture, robustesse
 from meanrev.config import Params
 from meanrev.engine import backtest
-from meanrev.metrics import evaluer_reglage_test, metriques, reference_achat_conserve
+from meanrev.metrics import evaluer_reglage_test, metriques
 
 
 def serie(n=1500, graine=1, phi=0.9, base=100.0):

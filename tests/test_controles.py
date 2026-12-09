@@ -7,13 +7,12 @@ import subprocess
 
 import numpy as np
 import pandas as pd
-import pytest
+from test_engine import ou
 
 from meanrev import controles
 from meanrev.config import Params
 from meanrev.engine import backtest
 from meanrev.metrics import evaluer_reglage_test
-from test_engine import ou
 
 P = Params()
 

@@ -44,7 +44,7 @@ def metriques(bt: Backtest) -> dict:
     return m
 
 
-def dates_separation(index: pd.DatetimeIndex, part_reglage: float) -> dict:
+def dates_separation(index: pd.Index, part_reglage: float) -> dict:
     """Découpage CHRONOLOGIQUE (jamais aléatoire). Le Test commence à la barre suivant le Réglage."""
     n = len(index)
     k = int(n * part_reglage)
@@ -63,7 +63,7 @@ def evaluer_reglage_test(prix: pd.Series, p: Params) -> dict:
             "m_reglage": metriques(reglage), "m_test": metriques(test)}
 
 
-def reference_achat_conserve(prix: pd.Series, p: Params, debut, fin) -> dict:
+def reference_achat_conserve(prix: pd.Series, p: Params, debut: pd.Timestamp | str, fin: pd.Timestamp | str) -> dict:
     """Stratégie de référence : acheter à `debut` et conserver (un seul coût d'entrée, exposition 1x)."""
     s = prix[(prix.index >= pd.Timestamp(debut)) & (prix.index <= pd.Timestamp(fin))]
     if len(s) < 2:
@@ -92,7 +92,7 @@ def optimiser_sur_reglage(prix: pd.Series, p: Params, grille: dict | None = None
     vu = prix[prix.index <= d["fin_reglage"]]
     lignes = []
     for valeurs in itertools.product(*grille.values()):
-        kw = dict(zip(grille.keys(), valeurs))
+        kw = dict(zip(grille.keys(), valeurs, strict=True))
         try:
             q = Params(**{**p.dict(), **kw})
             q.valider()

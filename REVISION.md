@@ -129,7 +129,7 @@ Pour chaque concept : *en une phrase*, *l'intuition*, *dans le projet*, et *le p
 - **Nettoyage.** Doublons, valeurs invalides et sauts extrêmes (> 40 %) sont comptés ; sur la collecte du 2026-12-05 : 0, 0 et 0.
 
 ### 2.19 Tests et contrôles
-- **273 tests pytest** (2026-12-09) : collecte et cache avec réseau simulé (8), moteur et validation (18), régimes (7), contrôles (11), interface (7), ergonomie (15), introduction guidée (17), navigation (27), lectures de tableaux et cartes KPI (9), significativité (38), robustesse (29), diagnostic (29), analyse des résultats (11), partage et export (6), quiz (5), interface de la phase 4 (18), accessibilité (18).
+- **301 tests pytest** (2026-12-09) : collecte et cache avec réseau simulé (8), moteur et validation (18), régimes (7), contrôles (11), interface (7), ergonomie (15), introduction guidée (17), navigation (27), lectures de tableaux et cartes KPI (9), significativité (38), robustesse (29), diagnostic (29), analyse des résultats (11), partage et export (6), quiz (5), interface de la phase 4 (18), accessibilité (18), source de secours (13), propriétés de causalité avec `hypothesis` (6), cohérence de la livraison (9).
 - **16 contrôles à la demande** dans l'application (données, non-anticipation, alignement, coûts, capital, Réglage/Test) : 16 OK sur chacun des cinq actifs. Chaque contrôle a été éprouvé en lui injectant une erreur.
 - **Piège.** Des tests qui passent prouvent que le code fait ce qu'on a *écrit*, pas que la stratégie est bonne.
 
@@ -175,6 +175,16 @@ Pour chaque concept : *en une phrase*, *l'intuition*, *dans le projet*, et *le p
 - **Vitesse.** Les backtests sont mis en cache : un changement de page passe d'une médiane de 0,38 s à environ 0,24 s (mesure `AppTest`, deux passages, données réelles) ; le premier chargement ne change pas.
 - **Quiz.** Lit ce fichier (§6 et §8) : modifier une question ici modifie le quiz. Les réponses citent les chiffres de la collecte du 2026-12-05 et ne suivent pas un changement d'hypothèses.
 - **Piège.** Comparer A et B *sur le Test* puis garder le meilleur revient à régler les hypothèses sur le Test : il cesse d'être hors échantillon. Seul un avantage déjà présent sur le Réglage justifie un choix ; l'application le rappelle.
+
+### 2.24 Ingénierie et livraison : CI, types, propriétés, Docker, secours (phase 5)
+
+- **Idée.** Rendre le projet reproductible et vérifiable ailleurs que sur la machine de l'auteur, sans changer la méthode.
+- **Tests par propriétés.** Au lieu d'un exemple, `hypothesis` génère des centaines de séries de prix et d'hypothèses ; la propriété testée : *changer le futur ne change jamais le passé*. Une fuite d'information (biais d'anticipation) la violerait. Sensibilité vérifiée : deux fuites injectées (z décalé vers le futur, décalage oublié) sont détectées.
+- **CI.** `ruff` (style, erreurs), `mypy` (types des neuf modules de calcul), `pytest` avec couverture (seuil 88 %, 92 % mesurés sur `meanrev/`). Elle prouve que la suite passe *sur une machine propre*, pas que la stratégie est bonne.
+- **Dépendances épinglées.** `requirements.lock` : versions exactes avec lesquelles la suite a été passée dans un environnement propre.
+- **Source de secours.** Stooq si Yahoo échoue et qu'aucun cache Yahoo n'existe ; prix **non ajustés des dividendes**, donc d'une autre nature : statut `secours`, avertissement, jamais mélangés. Constat honnête : le 2026-12-09, Stooq sert une vérification de navigateur aux clients automatiques ; elle n'est pas contournée, donc ce secours est en pratique indisponible.
+- **Docker.** `Dockerfile` écrit, **non construit** (Docker absent de la machine de développement) ; contenu vérifié indirectement.
+- **Piège.** Ne pas dire « testé sous Docker » ni « le secours Stooq fonctionne » : ni l'un ni l'autre n'a été constaté. Dire ce qui a été vérifié : l'application tourne depuis les seuls fichiers copiés avec un environnement propre ; le repli est testé sur des réponses simulées.
 
 ---
 
@@ -330,7 +340,7 @@ Choisir des paramètres qui épousent le bruit du passé. Avec peu de transactio
 Non : ils ont été fixés avant de regarder le Test et n'ont pas été modifiés depuis. Mais deux réserves honnêtes : l'interface affiche les résultats du Test pendant le réglage (c'est une discipline, pas une interdiction technique), et les scénarios de sensibilité ont été calculés sur le Test, à titre descriptif seulement.
 
 **13. Comment prouvez-vous que votre code ne triche pas ?**
-273 tests automatiques, dont un test de coût recalculé à la main, et 16 contrôles à la demande dans l'application. Chaque contrôle a été éprouvé en lui injectant volontairement une erreur (décalage oublié, frais qui améliorent le résultat, drawdown incohérent…). Mais des tests prouvent que le code fait ce qui est écrit, pas que la stratégie est bonne.
+301 tests automatiques, dont un test de coût recalculé à la main, et 16 contrôles à la demande dans l'application. Chaque contrôle a été éprouvé en lui injectant volontairement une erreur (décalage oublié, frais qui améliorent le résultat, drawdown incohérent…). Mais des tests prouvent que le code fait ce qui est écrit, pas que la stratégie est bonne.
 
 **14. Qu'est-ce que le glissement (slippage) ?**
 L'écart entre le prix théorique et le prix réellement obtenu à l'exécution. Ici, une hypothèse fixe de 2 points de base par unité échangée, en plus de 5 pb de frais.

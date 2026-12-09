@@ -4,9 +4,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+from aides_nav import appli, etat_nav
 from streamlit.testing.v1 import AppTest
 
-from aides_nav import appli, etat_nav
 from meanrev import config, data, fmt, onboarding
 from meanrev.config import Params
 

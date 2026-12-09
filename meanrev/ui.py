@@ -186,6 +186,7 @@ _PASTILLES = {  # texte de cellule -> style de pastille
     "cache": f"background-color: {FOND_NEUTRE}; color: {ENCRE}",
     "aucune": f"background-color: {FOND_ROUGE}; color: {ROUGE}; font-weight: 600",
     "clôturée": f"background-color: {FOND_NEUTRE}; color: {ENCRE}",
+    "secours": f"background-color: {FOND_ORANGE}; color: {ORANGE}; font-weight: 600",
     "ouverte": f"background-color: {FOND_ORANGE}; color: {ORANGE}; font-weight: 600",
 }
 

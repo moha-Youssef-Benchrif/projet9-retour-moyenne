@@ -126,6 +126,12 @@ def tableau(controles: list[Controle]) -> pd.DataFrame:
     return pd.DataFrame([{"Catégorie": c.categorie, "Contrôle": c.nom, "Statut": c.statut, "Détail": c.detail} for c in controles])
 
 
+def suite_disponible() -> bool:
+    """Vrai si le dossier `tests/` et le module pytest sont présents (absents de l'image Docker d'exécution, qui n'embarque que l'application)."""
+    import importlib.util
+    return (config.ROOT / "tests").is_dir() and importlib.util.find_spec("pytest") is not None
+
+
 def lancer_pytest(timeout: int = 240) -> dict:
     """Exécute réellement la suite pytest du projet dans un sous-processus et renvoie sa sortie brute."""
     try:

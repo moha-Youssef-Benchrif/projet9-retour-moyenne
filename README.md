@@ -5,10 +5,13 @@ Projet **éducatif** d'analyse historique. Ce n'est pas un conseil en investisse
 ## Installation et lancement
 
 ```
-pip install -r requirements.txt
+pip install -r requirements.txt      # exécution ; requirements.lock = versions exactes testées
+pip install -r requirements-dev.txt  # + tests, qualité de code, génération des documents
 python -m pytest -q                  # tests (réseau simulé, aucun accès Yahoo requis)
 python -m streamlit run app.py       # interface ; cliquer sur « Mettre à jour les données »
 ```
+
+Avec Docker (non testé ici, voir « Ingénierie et livraison ») : `docker build -t projet9-retour-moyenne .` puis `docker run --rm -p 8501:8501 -v projet9-donnees:/app/data projet9-retour-moyenne`.
 
 Carnet : `Projet9_RetourMoyenne.ipynb` (exécutable de haut en bas). Sources : [Sources.md](Sources.md). Rapport : [RAPPORT.md](RAPPORT.md). Démonstration : [DEMO.md](DEMO.md).
 
@@ -33,10 +36,22 @@ Carnet : `Projet9_RetourMoyenne.ipynb` (exécutable de haut en bas). Sources : [
 | `meanrev/partage.py` | Lien d'un scénario (hypothèses dans l'URL), CSV (« ; », virgule décimale, BOM), tableau de métriques |
 | `meanrev/fiche.py` | Fiche d'une page en PDF (A4, matplotlib) : question, hypothèses, résultats, courbe, limites |
 | `meanrev/quiz.py` | Quiz de révision : lit les questions et réponses de `REVISION.md` (§6 et §8), ordre reproductible, décompte |
+| `pyproject.toml` | Version, configuration de `ruff`, `mypy`, `pytest` et de la couverture |
+| `Dockerfile`, `.github/workflows/ci.yml`, `.pre-commit-config.yaml` | Image d'exécution, intégration continue, contrôles avant chaque commit |
 | `meanrev/lecture.py` | Phrases de lecture calculées à partir des chiffres (sans Streamlit) |
 | `.streamlit/config.toml` | Thème (blanc cassé, noir d'encre, gris), barre d'outils minimale |
 | `app.py` | Interface Streamlit |
-| `tests/` | 273 tests pytest |
+| `tests/` | 301 tests pytest (dont 6 tests par propriétés `hypothesis`) |
+
+## Ingénierie et livraison (phase 5)
+
+- **Intégration continue** (`.github/workflows/ci.yml`) : à chaque envoi, `ruff check .`, `mypy` et `pytest --cov` (seuil 88 %). Couverture mesurée en local le 2026-12-09 : **92 %** des lignes et branches de `meanrev/` (l'interface `app.py` est exercée par `AppTest` mais n'est pas dans la mesure).
+- **Qualité de code** : `ruff` (E, W, F, I, B, UP, BLE ; la règle E501 sur la longueur des lignes est désactivée : les phrases françaises des lectures dépassent 160 caractères), `pre-commit`, annotations de types complètes sur les neuf modules de calcul (`config`, `data`, `engine`, `metrics`, `partage`, `analyse`, `quiz`, `navigation`, `fmt`) vérifiées par `mypy`. Les modules d'affichage et d'analyse **ne sont pas** vérifiés par `mypy` (surtout des faux positifs de `pandas-stubs`).
+- **Dépendances** : `requirements.lock` donne les versions exactes ; la suite complète (290 tests à ce moment-là) a été passée dans un environnement propre installé depuis ce fichier.
+- **Tests par propriétés** (`tests/test_causalite.py`) : `hypothesis` cherche des séries de prix et des hypothèses où changer le futur modifierait le passé (backtest, indicateurs, régimes, Sharpe glissant), où le décalage serait appliqué deux fois ou où les frais amélioreraient le résultat. Contrôle de sensibilité : une fuite injectée volontairement (z décalé d'une barre vers le futur, décalage oublié) est bien détectée.
+- **Source de secours** : si Yahoo échoue **et** qu'aucun cache Yahoo n'existe, l'application tente Stooq. Les prix de Stooq ne sont **pas ajustés des dividendes** : statut `secours` tracé, bandeau d'avertissement, jamais mélangés à une série Yahoo. **Limite constatée le 2026-12-09** : Stooq répond par une vérification de navigateur JavaScript aux clients automatiques ; elle n'est pas contournée, donc en conditions réelles ce secours est indisponible (l'échec est tracé avec les deux erreurs). Le repli est testé sur des réponses simulées.
+- **Docker** : `Dockerfile` d'exécution (application seule, utilisateur sans privilèges, volume `/app/data`, contrôle de santé). **Non construit** sur la machine de développement (Docker absent) ; vérifié seulement en lançant l'application depuis un dossier contenant exactement les fichiers copiés, avec un environnement propre aux versions du verrou (santé 200, polices servies). Dans l'image, la page *Contrôles* explique que la suite de tests n'y est pas installée.
+- **Version** : `1.0.0` (`meanrev.__version__`, `pyproject.toml`, première entrée de `CHANGELOG.md`, balise git `v1.0.0`).
 
 ## Rapport de fin d'année (PDF)
 
@@ -44,7 +59,7 @@ Carnet : `Projet9_RetourMoyenne.ipynb` (exécutable de haut en bas). Sources : [
 
 ## Diaporama
 
-`Projet9_Presentation.pptx` (16 diapositives et 8 d'annexes de révision, notes de l'orateur). Pour préparer l'oral : `REVISION.md` (concepts, formules, exemple chiffré, 46 questions du jury avec réponses modèles, auto-test). Régénération : `cd presentation && npm install`, `node capture_app.js` (application lancée sur le port 8501), puis `PPTX_SKILL_DIR=<dossier du skill pptx> NODE_PATH=$(pwd)/node_modules node build_pptx.js` (sans `PPTX_SKILL_DIR`, le diaporama est généré mais ses couleurs de thème restent celles d'Office). Les graphiques de résultats sont natifs ; les figures « prix » et « z-score » viennent de données fictives et sont signalées comme telles.
+`Projet9_Presentation.pptx` (17 diapositives et 8 d'annexes de révision, notes de l'orateur). Pour préparer l'oral : `REVISION.md` (concepts, formules, exemple chiffré, 46 questions du jury avec réponses modèles, auto-test). Régénération : `cd presentation && npm install`, `node capture_app.js` (application lancée sur le port 8501), puis `PPTX_SKILL_DIR=<dossier du skill pptx> NODE_PATH=$(pwd)/node_modules node build_pptx.js` (sans `PPTX_SKILL_DIR`, le diaporama est généré mais ses couleurs de thème restent celles d'Office). Les graphiques de résultats sont natifs ; les figures « prix » et « z-score » viennent de données fictives et sont signalées comme telles.
 
 ## Interface : habillage
 

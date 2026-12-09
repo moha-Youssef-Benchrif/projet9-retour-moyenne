@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from . import config
 
+
 def _guide():
     """Guide des pages, dérivé de navigation.GROUPES (une seule source de vérité)."""
     from . import navigation
@@ -76,4 +77,4 @@ def texte_sources() -> str:
     chemin = config.ROOT / "Sources.md"
     if not chemin.exists():
         return "Fichier Sources.md introuvable : sources non affichées."
-    return "\n".join(l for l in chemin.read_text(encoding="utf-8").splitlines() if not l.startswith("# Sources"))
+    return "\n".join(ligne for ligne in chemin.read_text(encoding="utf-8").splitlines() if not ligne.startswith("# Sources"))

@@ -1,0 +1,54 @@
+# Journal des modifications
+
+Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versionnage [SemVer](https://semver.org/lang/fr/).
+Projet éducatif d'analyse historique : rien ici n'est un conseil en investissement.
+
+## [1.0.0] — 2026-12-09
+
+Première version stable : fonctionnalités des phases 1 à 4 et ingénierie de la phase 5.
+
+### Ajouté
+- **Source de secours Stooq** quand Yahoo échoue **et** qu'aucun cache Yahoo cohérent n'existe. Statut tracé `secours`, bandeau d'avertissement :
+  les prix de Stooq ne sont **pas ajustés des dividendes** (rendements de prix, pas rendements totaux) ; ils ne sont jamais mélangés à la série
+  Yahoo et ne remplacent jamais un cache Yahoo. La vérification de navigateur de Stooq n'est pas contournée (voir « Limites connues »).
+- **Tests par propriétés** (`hypothesis`) : changer le futur ne change jamais le passé (backtest, indicateurs, régimes, Sharpe glissant),
+  le décalage est appliqué une seule fois, les frais n'améliorent jamais le résultat. Des fuites injectées volontairement sont détectées.
+- **Intégration continue** (GitHub Actions) : `ruff`, `mypy`, `pytest` avec couverture (seuil 88 %, mesuré 92 %).
+- **Docker** : image d'exécution (`Dockerfile`), utilisateur sans privilèges, volume pour les données, contrôle de santé.
+- **Qualité de code** : configuration `ruff` et `mypy` dans `pyproject.toml`, hooks `pre-commit`, annotations de types complètes sur les neuf modules de calcul.
+- **Dépendances** : `requirements.txt` (exécution), `requirements-dev.txt` (développement), `requirements.lock` (versions exactes testées).
+- `meanrev.__version__` et ce journal.
+
+### Modifié
+- `requirements.txt` ne contient plus que les dépendances d'exécution (les outils de test et de génération des documents sont dans `requirements-dev.txt`).
+- La page *Contrôles* remplace le bouton pytest par une explication quand la suite de tests n'est pas installée (image Docker).
+- `config.toml` : couleurs du thème alignées sur la palette corrigée en phase 4 (orange 5,65:1, gris de graphique 3,46:1).
+- `lien()` (`meanrev/partage.py`) a une signature explicite (`groupe`, `page`, `defauts`, `ticker_defaut`).
+
+### Corrigé
+- Erreurs relevées par `ruff` : variable inutilisée dans `fiche.py`, `zip()` sans vérification de longueur (désormais `strict=True` là où les longueurs sont égales par construction).
+
+### Limites connues
+- Vérifié le 2026-12-09 : Stooq renvoie une page de vérification JavaScript aux clients automatiques ; **en conditions réelles la source de secours est donc indisponible**
+  (le repli est testé avec des réponses simulées, et l'échec est tracé avec les deux erreurs). Aucune autre source sans clé d'accès n'a été retenue.
+- Le `Dockerfile` est écrit mais **n'a pas été construit** sur la machine de développement (Docker absent) ; seul son contenu a été simulé (application lancée depuis un dossier
+  ne contenant que les fichiers copiés, avec un environnement propre aux versions du verrou).
+- `mypy` ne vérifie que les neuf modules de calcul ; les modules d'affichage et d'analyse (`viz`, `ui`, `lecture`, `robustesse`, `statistiques`, `diagnostic`, `regimes`) ne sont pas vérifiés.
+- L'audit d'accessibilité reste partiel (pas de test avec un lecteur d'écran).
+
+## [0.4.0] — 2026-12-09 — Phase 4 : explorer les résultats
+Zoom sur une transaction, rendements mensuels, Sharpe glissant, cinq pires pertes, histogramme, page *Scénarios* (A/B), lien partageable, CSV et fiche PDF, quiz de révision,
+cache des backtests (changement de page : médiane 0,38 s → ~0,24 s), accessibilité (langue, contrastes). Correction de cinq formules LaTeX du glossaire (caractères de contrôle). 273 tests.
+
+## [0.3.0] — 2026-12-08 — Phase 3 : diagnostic
+Page *Diagnostic* : exposant de Hurst, test ADF, demi-vie, rendement après signal, taille de position par cible de volatilité, paires et cointégration. 215 tests.
+
+## [0.2.0] — 2026-12-08 — Phase 2 : robustesse et réalisme
+Carte de sensibilité sur le Réglage, coût d'équilibre, exécution à l'ouverture suivante, performance par année, univers élargi à 20 ETF (Bonferroni), coût d'emprunt.
+
+## [0.1.0] — 2026-12-08 — Phase 1 : significativité
+Entrées au hasard (Monte Carlo), bootstrap par blocs, walk-forward, exposition égale.
+
+## Avant — 2026-12-04 au 2026-12-08
+Collecte Yahoo avec cache et traçabilité, moteur causal (signal en *t*, exécution en *t*+1), séparation chronologique Réglage/Test, application Streamlit à navigation à deux niveaux,
+introduction guidée, contrôles de cohérence, glossaire, carnet, rapport PDF et diaporama, thème « SaaS minimaliste ».

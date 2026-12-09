@@ -2,15 +2,20 @@
 
 Garanties :
 * un échec de téléchargement ne supprime JAMAIS le cache valide ;
-* le statut renvoyé dit explicitement 'a_jour' / 'cache' / 'aucune' ;
+* le statut renvoyé dit explicitement 'a_jour' / 'cache' / 'secours' / 'aucune' ;
+* une source de secours (Stooq) n'est tentée que si Yahoo échoue ET qu'aucun cache Yahoo cohérent n'existe : ses prix ne sont pas
+  ajustés des dividendes, on ne les mélange jamais avec la série Yahoo ;
 * aucune heure de cotation n'est inventée : si Yahoo ne la fournit pas -> None.
 """
 from __future__ import annotations
 
+import io
 import json
-from dataclasses import dataclass, field, asdict
-from datetime import datetime, timezone
-from typing import Callable, Optional
+import urllib.request
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -18,24 +23,30 @@ import pandas as pd
 from . import config
 
 # Statuts possibles de la récupération
-A_JOUR, CACHE, AUCUNE = "a_jour", "cache", "aucune"
+A_JOUR, CACHE, AUCUNE, SECOURS = "a_jour", "cache", "aucune", "secours"
+SOURCE_YAHOO, SOURCE_STOOQ = "yahoo", "stooq"
 
 
 @dataclass
 class Resultat:
     ticker: str
     statut: str                         # a_jour | cache | aucune
-    prix: Optional[pd.Series] = None    # série nettoyée "Adj Close", index = dates (naïves, jour de bourse local)
-    erreur: Optional[str] = None
+    prix: pd.Series | None = None    # série nettoyée "Adj Close", index = dates (naïves, jour de bourse local)
+    erreur: str | None = None
     meta: dict = field(default_factory=dict)
     nettoyage: dict = field(default_factory=dict)
-    erreur_clair: Optional[str] = None   # message lisible pour l'interface ; `erreur` = détail technique brut
+    erreur_clair: str | None = None   # message lisible pour l'interface ; `erreur` = détail technique brut
+
+    @property
+    def source(self) -> str:
+        """Source des prix (« yahoo » par défaut : les caches antérieurs à la source de secours n'ont pas ce champ)."""
+        return source_de(self.meta)
 
 
 # ----------------------------------------------------------------------------------------
 # Téléchargement brut
 # ----------------------------------------------------------------------------------------
-def telecharger_yahoo(ticker: str, debut: str, fin: Optional[str] = None) -> tuple[pd.DataFrame, dict]:
+def telecharger_yahoo(ticker: str, debut: str, fin: str | None = None) -> tuple[pd.DataFrame, dict]:
     """Télécharge les barres quotidiennes NON ajustées + colonne 'Adj Close' (auto_adjust=False).
 
     Retourne (DataFrame brut, métadonnées Yahoo). Lève une exception en cas d'échec.
@@ -46,9 +57,35 @@ def telecharger_yahoo(ticker: str, debut: str, fin: Optional[str] = None) -> tup
     df = t.history(start=debut, end=fin, interval=config.FREQUENCE, auto_adjust=False, actions=False)
     try:
         meta = dict(t.history_metadata or {})
-    except Exception:  # métadonnées facultatives
+    except Exception:  # noqa: BLE001 - métadonnées facultatives
         meta = {}
     return df, meta
+
+
+def source_de(meta: dict) -> str:
+    """Source des prix d'après les métadonnées du cache : « yahoo » (série ajustée) ou « stooq » (secours, non ajustée)."""
+    return (meta or {}).get("source") or SOURCE_YAHOO
+
+
+STOOQ_ENTETE = "Date,Open,High,Low,Close"
+
+
+def telecharger_stooq(ticker: str, debut: str, fin: str | None = None, ouvrir: Callable = urllib.request.urlopen) -> tuple[pd.DataFrame, dict]:
+    """Source de secours : barres quotidiennes Stooq (fichier CSV public, symbole « ticker.us »), colonne `Close` NON ajustée des dividendes.
+
+    Stooq ne fournit ni devise ni heure de cotation : les métadonnées restent vides (jamais déduites). Si le serveur renvoie autre chose
+    qu'un CSV (par exemple une page de vérification de navigateur réservée aux humains), une erreur explicite est levée : la vérification
+    n'est PAS contournée. `ouvrir` est injectable pour les tests.
+    """
+    d1 = pd.Timestamp(debut).strftime("%Y%m%d")
+    url = f"https://stooq.com/q/d/l/?s={ticker.lower()}.us&i=d&d1={d1}" + (f"&d2={pd.Timestamp(fin).strftime('%Y%m%d')}" if fin else "")
+    requete = urllib.request.Request(url, headers={"User-Agent": "meanrev-educatif/1.0"})   # identifiant générique, sans donnée personnelle
+    with ouvrir(requete, timeout=20) as r:
+        texte = r.read().decode("utf-8", errors="replace")
+    if not texte.lstrip().startswith(STOOQ_ENTETE):
+        raise ValueError("Stooq n'a pas renvoyé un fichier CSV (page de vérification ou réponse inattendue) : source de secours indisponible")
+    df = pd.read_csv(io.StringIO(texte), index_col="Date", parse_dates=True)
+    return df, {}
 
 
 def _extraire_meta(meta: dict) -> dict:
@@ -62,7 +99,7 @@ def _extraire_meta(meta: dict) -> dict:
             if ts.tzinfo is None:  # epoch -> UTC
                 ts = pd.Timestamp(rmt, unit="s", tz="UTC") if isinstance(rmt, (int, float)) else ts.tz_localize("UTC")
             heure = ts.tz_convert("UTC").isoformat()
-        except Exception:
+        except Exception:  # noqa: BLE001 - horodatage illisible : « heure de cotation non disponible »
             heure = None
     return {
         "devise": meta.get("currency"),
@@ -109,12 +146,12 @@ def nettoyer(df: pd.DataFrame, colonne: str = config.SERIE_PRIX) -> tuple[pd.Ser
 # ----------------------------------------------------------------------------------------
 # Cache et trace
 # ----------------------------------------------------------------------------------------
-def _chemins(ticker: str):
+def _chemins(ticker: str) -> tuple[Path, Path]:
     config.CACHE_DIR.mkdir(parents=True, exist_ok=True)
     return config.CACHE_DIR / f"{ticker}.csv", config.CACHE_DIR / f"{ticker}.json"
 
 
-def lire_cache(ticker: str) -> tuple[Optional[pd.Series], dict]:
+def lire_cache(ticker: str) -> tuple[pd.Series | None, dict]:
     p_csv, p_json = _chemins(ticker)
     if not p_csv.exists():
         return None, {}
@@ -155,15 +192,48 @@ def expliquer_erreur(exc: Exception) -> str:
         return "Connexion à Yahoo Finance impossible (réseau coupé ou service indisponible)."
     if "0 ligne" in msg:
         return "Yahoo Finance n'a renvoyé aucune donnée exploitable pour cet actif."
+    if "Stooq" in msg:
+        return "La source de secours (Stooq) n'a pas renvoyé de données exploitables."
     if "Devise inattendue" in msg:
         return "Yahoo Finance renvoie une devise différente de l'USD : ces données sont refusées pour ne pas mélanger des conventions."
     return "Le téléchargement a échoué pour une raison inattendue."
 
 
-def mettre_a_jour(ticker: str, debut: str = config.DEBUT_DEFAUT, fin: Optional[str] = None,
-                  fetch_fn: Callable = telecharger_yahoo) -> Resultat:
-    """Tente un téléchargement ; en cas d'échec ou de données inexploitables, retombe sur le cache."""
-    maintenant = datetime.now(timezone.utc).isoformat(timespec="seconds")
+def _secours_par_defaut(fetch_fn: Callable, secours_fn: Callable | str | None) -> Callable | None:
+    """« auto » : la source de secours réelle n'est utilisée qu'avec le téléchargement Yahoo réel (les tests injectent leur propre `fetch_fn`)."""
+    if isinstance(secours_fn, str) and secours_fn == "auto":
+        return telecharger_stooq if fetch_fn is telecharger_yahoo else None
+    return secours_fn if callable(secours_fn) else None
+
+
+def _tenter_secours(ticker: str, debut: str, fin: str | None, secours_fn: Callable, maintenant: str, erreur_yahoo: str, clair_yahoo: str) -> Resultat:
+    """Essaie la source de secours ; renvoie un Resultat « secours », ou « aucune » si elle échoue aussi (le journal garde les deux erreurs)."""
+    try:
+        brut, _ = secours_fn(ticker, debut, fin)
+        s, rap = nettoyer(brut, "Close")
+        if s.empty:
+            raise ValueError("Stooq a renvoyé 0 ligne exploitable")
+        s.name = config.SERIE_PRIX
+        meta = {"devise": None, "fuseau_bourse": None, "derniere_cotation_utc": None, "recuperation_utc": maintenant,
+                "derniere_barre": str(s.index[-1].date()), "debut": debut, "fin": fin, "frequence": config.FREQUENCE, "serie": config.SERIE_PRIX,
+                "source": SOURCE_STOOQ, "ajustement": "Close NON ajusté des dividendes (source de secours Stooq) : rendements de prix, pas rendements totaux"}
+        _ecrire_cache(ticker, s, meta)
+        ecrire_trace(_trace(ticker, meta, len(s), SECOURS, f"Yahoo : {erreur_yahoo}", maintenant))
+        return Resultat(ticker, SECOURS, s, erreur_yahoo, meta, rap, erreur_clair=clair_yahoo)
+    except Exception as e:  # noqa: BLE001 - la source de secours ne doit jamais masquer l'erreur d'origine
+        erreur_stooq = f"{type(e).__name__}: {e}"
+        ecrire_trace(_trace(ticker, {"debut": debut, "fin": fin}, 0, AUCUNE, f"Yahoo : {erreur_yahoo} ; Stooq : {erreur_stooq}", maintenant))
+        return Resultat(ticker, AUCUNE, None, f"Yahoo : {erreur_yahoo} ; Stooq : {erreur_stooq}", {},
+                        erreur_clair=f"{clair_yahoo} {expliquer_erreur(e)}")
+
+
+def mettre_a_jour(ticker: str, debut: str = config.DEBUT_DEFAUT, fin: str | None = None,
+                  fetch_fn: Callable = telecharger_yahoo, secours_fn: Callable | str | None = "auto") -> Resultat:
+    """Tente un téléchargement ; en cas d'échec ou de données inexploitables, retombe sur le cache, puis, sans cache Yahoo, sur la source de secours.
+
+    La source de secours (`secours_fn`, Stooq par défaut avec Yahoo réel) donne des prix non ajustés : elle n'écrase jamais un cache Yahoo.
+    """
+    maintenant = datetime.now(UTC).isoformat(timespec="seconds")
     erreur, clair = None, None
     try:
         brut, meta_brute = fetch_fn(ticker, debut, fin)
@@ -175,7 +245,7 @@ def mettre_a_jour(ticker: str, debut: str = config.DEBUT_DEFAUT, fin: Optional[s
             raise ValueError(f"Devise inattendue : {devise['devise']} (attendu {config.DEVISE_ATTENDUE}) ; "
                              "séries de conventions différentes non mélangées")
         meta = {**devise, "recuperation_utc": maintenant, "derniere_barre": str(s.index[-1].date()),
-                "debut": debut, "fin": fin, "frequence": config.FREQUENCE, "serie": config.SERIE_PRIX,
+                "debut": debut, "fin": fin, "frequence": config.FREQUENCE, "serie": config.SERIE_PRIX, "source": SOURCE_YAHOO,
                 "ajustement": "auto_adjust=False ; colonne 'Adj Close' (dividendes + splits)"}
         _ecrire_cache(ticker, s, meta)
         ecrire_trace(_trace(ticker, meta, len(s), A_JOUR, None, maintenant))
@@ -184,10 +254,17 @@ def mettre_a_jour(ticker: str, debut: str = config.DEBUT_DEFAUT, fin: Optional[s
         erreur = f"{type(e).__name__}: {e}"
         clair = expliquer_erreur(e)
 
-    s, meta = lire_cache(ticker)  # le cache n'a pas été touché
-    if s is not None and not s.empty:
-        ecrire_trace(_trace(ticker, meta, len(s), CACHE, erreur, maintenant))
-        return Resultat(ticker, CACHE, s, erreur, meta, erreur_clair=clair)
+    cache, meta = lire_cache(ticker)  # le cache n'a pas été touché
+    cache_yahoo = cache is not None and not cache.empty and source_de(meta) == SOURCE_YAHOO
+    secours = _secours_par_defaut(fetch_fn, secours_fn)
+    if not cache_yahoo and secours is not None:   # jamais de secours quand une série Yahoo cohérente existe
+        r = _tenter_secours(ticker, debut, fin, secours, maintenant, erreur, clair)
+        if r.statut == SECOURS or cache is None or cache.empty:
+            return r
+        erreur, clair = r.erreur, r.erreur_clair   # un ancien cache de secours reste lisible, avec les deux erreurs
+    if cache is not None and not cache.empty:
+        ecrire_trace(_trace(ticker, meta, len(cache), CACHE, erreur, maintenant))
+        return Resultat(ticker, CACHE, cache, erreur, meta, erreur_clair=clair)
     ecrire_trace(_trace(ticker, {"debut": debut, "fin": fin}, 0, AUCUNE, erreur, maintenant))
     return Resultat(ticker, AUCUNE, None, erreur, {}, erreur_clair=clair)
 
@@ -195,12 +272,12 @@ def mettre_a_jour(ticker: str, debut: str = config.DEBUT_DEFAUT, fin: Optional[s
 # ----------------------------------------------------------------------------------------
 # Prix d'ouverture (phase 2 : exécution à l'ouverture de la barre suivante)
 # ----------------------------------------------------------------------------------------
-def _chemins_ouverture(ticker: str):
+def _chemins_ouverture(ticker: str) -> tuple[Path, Path]:
     config.CACHE_DIR.mkdir(parents=True, exist_ok=True)
     return config.CACHE_DIR / f"{ticker}_open.csv", config.CACHE_DIR / f"{ticker}_open.json"
 
 
-def lire_ouvertures(ticker: str) -> tuple[Optional[pd.Series], dict]:
+def lire_ouvertures(ticker: str) -> tuple[pd.Series | None, dict]:
     """Ouvertures ajustées en cache (None si absentes). Mêmes dates et même échelle que la série `Adj Close` du cache."""
     p_csv, p_json = _chemins_ouverture(ticker)
     if not p_csv.exists():
@@ -238,14 +315,14 @@ def construire_ouvertures(brut: pd.DataFrame, prix: pd.Series) -> tuple[pd.Serie
     return res, rap
 
 
-def collecter_ouvertures(ticker: str, debut: str = config.DEBUT_DEFAUT, fin: Optional[str] = None,
+def collecter_ouvertures(ticker: str, debut: str = config.DEBUT_DEFAUT, fin: str | None = None,
                          fetch_fn: Callable = telecharger_yahoo) -> dict:
     """Télécharge les barres brutes et enregistre les ouvertures ajustées, SANS toucher au cache des prix.
 
     Le cache des prix (`Adj Close`) doit exister : il fixe les dates et l'échelle. Renvoie un dictionnaire de statut (jamais d'exception).
     Une ligne est ajoutée au journal de traçabilité (actif « TICKER (ouvertures) »).
     """
-    maintenant = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    maintenant = datetime.now(UTC).isoformat(timespec="seconds")
     prix, meta_prix = lire_cache(ticker)
     if prix is None or prix.empty:
         return {"statut": AUCUNE, "erreur": "Le cache des prix de cet actif est absent : téléchargez d'abord les prix.", "rapport": {}}
@@ -273,7 +350,7 @@ def collecter_ouvertures(ticker: str, debut: str = config.DEBUT_DEFAUT, fin: Opt
         return {"statut": AUCUNE, "erreur": expliquer_erreur(e), "erreur_brute": erreur, "rapport": {}}
 
 
-def _trace(ticker, meta, n, statut, erreur, maintenant) -> dict:
+def _trace(ticker: str, meta: dict, n: int, statut: str, erreur: str | None, maintenant: str) -> dict:
     return {"actif": ticker, "debut": meta.get("debut"), "fin": meta.get("fin"),
             "frequence": config.FREQUENCE, "nb_lignes": n, "derniere_barre": meta.get("derniere_barre"),
             "devise": meta.get("devise"), "tentative_utc": maintenant,

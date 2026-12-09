@@ -60,7 +60,7 @@ def description(page: str) -> str:
     return next((d for _, pages in GROUPES for p, d in pages if p == page), "")
 
 
-def valider(groupe, page) -> tuple[str, str]:
+def valider(groupe: object, page: object) -> tuple[str, str]:
     """Renvoie un couple (groupe, page) toujours valide.
 
     * groupe et page cohérents : inchangés ;
@@ -68,8 +68,8 @@ def valider(groupe, page) -> tuple[str, str]:
     * page inconnue, groupe connu : première page du groupe ;
     * tout est inconnu : Signal › Prix.
     """
-    if isinstance(page, str) and groupe_de(page):
-        return groupe_de(page), page
+    if isinstance(page, str) and (g := groupe_de(page)):
+        return g, page
     if isinstance(groupe, str) and pages_du_groupe(groupe):
         return groupe, pages_du_groupe(groupe)[0]
     return GROUPE_DEFAUT, PAGE_DEFAUT

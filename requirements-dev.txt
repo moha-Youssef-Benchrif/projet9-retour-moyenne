@@ -1,0 +1,15 @@
+# Développement, tests et génération des documents (carnet, rapport PDF, diaporama).
+-r requirements.txt
+pytest>=9.0
+pytest-cov>=7.0
+hypothesis>=6.100
+ruff>=0.15
+mypy>=1.10
+pandas-stubs
+pre-commit>=4.0
+pypdf
+pillow
+markdown
+nbformat
+nbclient
+ipykernel

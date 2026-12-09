@@ -44,9 +44,11 @@ def _section(texte: str, debut: str, fin: str) -> list[str]:
 
 
 def _parser_jury(lignes: list[str]) -> list[Question]:
-    out, theme, courant, corps = [], "", None, []
+    out: list[Question] = []
+    corps: list[str] = []
+    theme, courant = "", None
 
-    def clore():
+    def clore() -> None:
         if courant is not None:
             reponse = "\n".join(corps).strip()
             if reponse:

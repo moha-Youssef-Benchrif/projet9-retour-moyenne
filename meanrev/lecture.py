@@ -147,12 +147,14 @@ def lecture_trace(trace: pd.DataFrame) -> list[str]:
     n = len(trace)
     cnt = trace["statut"].value_counts()
     out = [f"**{fmt.entier(n)}** tentative(s) consignée(s) : {fmt.entier(cnt.get('a_jour', 0))} téléchargement(s) réussi(s) "
-           f"(`a_jour`), {fmt.entier(cnt.get('cache', 0))} lecture(s) du cache après échec, "
+           f"(`a_jour`), {fmt.entier(cnt.get('cache', 0))} lecture(s) du cache après échec, {fmt.entier(cnt.get('secours', 0))} repli(s) sur la source de secours, "
            f"{fmt.entier(cnt.get('aucune', 0))} sans aucune donnée."]
     der = trace.iloc[-1]
     out.append(f"Dernière tentative : **{der['actif']}**, statut `{der['statut']}`, dernière barre {der['derniere_barre']}.")
     if cnt.get("cache", 0) or cnt.get("aucune", 0):
         out.append("Une ligne `cache` signifie que le téléchargement a échoué et que les données affichées datent d'une collecte précédente.")
+    if cnt.get("secours", 0):
+        out.append("Une ligne `secours` signifie que Yahoo a échoué et que les prix viennent de Stooq, **non ajustés des dividendes** : à ne pas comparer à la série Yahoo.")
     return out
 
 

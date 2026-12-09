@@ -21,10 +21,14 @@ import pandas as pd
 
 RACINE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE))
-from meanrev import config  # noqa: E402
+from meanrev import (  # noqa: E402
+    config,  # noqa: E402
+    diagnostic,
+    robustesse,
+    statistiques,
+)
 from meanrev.config import Params  # noqa: E402
 from meanrev.engine import backtest  # noqa: E402
-from meanrev import diagnostic, robustesse, statistiques  # noqa: E402
 from meanrev.metrics import evaluer_reglage_test, reference_achat_conserve  # noqa: E402
 
 SCENARIOS = {
@@ -175,7 +179,7 @@ def main() -> None:
             print(f"  {per:8s} trades={m['nb_transactions']:3d} net={pc(m['rendement_total'])} brut={pc(m['rendement_brut_total'])} "
                   f"sharpe={nb(m['sharpe'])} maxDD={pc(m['max_drawdown'])} gain={m['taux_gain'] * 100:.0f} % expo={m['exposition_temps'] * 100:.0f} %")
         print(f"  achat-conservation Test : {pc(r['achat_conservation_test']['rendement_total'])}")
-    print(f"\nSignificativité (Test ; 5 000 tirages, graine 0 ; walk-forward 1 260 / 252 jours) :")
+    print("\nSignificativité (Test ; 5 000 tirages, graine 0 ; walk-forward 1 260 / 252 jours) :")
     for t, r in sortie["significativite"].items():
         h, b, w, e = r["hasard"], r["bootstrap"], r["walk_forward"], r["exposition_egale"]
         if not (h and b and w):

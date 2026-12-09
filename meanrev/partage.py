@@ -5,6 +5,7 @@ Seules les valeurs qui diffèrent des valeurs par défaut sont écrites, pour ga
 """
 from __future__ import annotations
 
+from typing import Any
 from urllib.parse import urlencode
 
 import pandas as pd
@@ -29,7 +30,7 @@ def libelle_decalage(x: int) -> str:
     return f"{x} barre" + ("" if x == 1 else "s (sensibilité)")
 
 
-def valeur_widget(champ: str, valeur):
+def valeur_widget(champ: str, valeur: Any) -> Any:
     """Valeur telle que la barre latérale la saisit (le stop de perte se saisit en pourcentage entier, pas en fraction)."""
     if champ == "stop_perte_pct":
         return round(valeur * 100)
@@ -40,7 +41,7 @@ def valeur_widget(champ: str, valeur):
     return valeur
 
 
-def _texte(v) -> str:
+def _texte(v: object) -> str:
     return f"{v:g}" if isinstance(v, float) else str(v)
 
 
@@ -60,10 +61,11 @@ def parametres_url(p: Params, ticker: str | None = None, defauts: Params | None 
     return out
 
 
-def lien(base: str, p: Params, ticker: str | None = None, **kw) -> str:
+def lien(base: str, p: Params, ticker: str | None = None, *, defauts: Params | None = None, ticker_defaut: str = "SPY",
+         groupe: str | None = None, page: str | None = None) -> str:
     """Lien complet : `base` (adresse de l'application, sans paramètres) puis les paramètres du scénario."""
     base = (base or "").split("?")[0]
-    q = parametres_url(p, ticker, **kw)
+    q = parametres_url(p, ticker, defauts, ticker_defaut, groupe, page)
     return base + ("?" + urlencode(q) if q else "")
 
 

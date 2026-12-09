@@ -129,9 +129,9 @@ def fig_regimes(perf) -> go.Figure:
     fig = _base("Rendement net cumulé par régime (régime observé à la clôture précédente)", "Rendement net cumulé (%)", 360)
     fig.update_layout(xaxis_title="Régime : volatilité / tendance", hovermode="closest")
     if not perf.empty:
-        couleurs = [(VERT if x > 0 else ROUGE) if f else GRIS for x, f in zip(perf["rendement_net_cumule"], perf["fiable"])]
+        couleurs = [(VERT if x > 0 else ROUGE) if f else GRIS for x, f in zip(perf["rendement_net_cumule"], perf["fiable"], strict=True)]
         fig.add_trace(go.Bar(x=perf["regime"], y=perf["rendement_net_cumule"] * 100, marker_color=couleurs,
-                             text=[f"{j} j · {e} exposés" for j, e in zip(perf["jours"], perf["jours_exposes"])],
+                             text=[f"{j} j · {e} exposés" for j, e in zip(perf["jours"], perf["jours_exposes"], strict=True)],
                              textposition="outside", name="Rendement net cumulé"))
     fig.update_layout(showlegend=False)
     return fig

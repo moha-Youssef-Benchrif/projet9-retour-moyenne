@@ -7,6 +7,7 @@ Tout part de séries déjà produites par le moteur (`Backtest.df`, `Backtest.tr
 from __future__ import annotations
 
 import math
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
@@ -30,12 +31,13 @@ def rendements_mensuels(ret: pd.Series) -> tuple[pd.DataFrame, pd.DataFrame]:
     ret = ret.dropna()
     if ret.empty:
         return pd.DataFrame(), pd.DataFrame()
-    cles = [ret.index.year, ret.index.month]
+    idx = pd.DatetimeIndex(ret.index)
+    cles = [idx.year, idx.month]
     rend = ((1.0 + ret).groupby(cles).prod() - 1.0).unstack().reindex(columns=range(1, 13))
     jours = ret.groupby(cles).size().unstack().reindex(columns=range(1, 13))
-    annee = (1.0 + ret).groupby(ret.index.year).prod() - 1.0
+    annee = (1.0 + ret).groupby(idx.year).prod() - 1.0
     rend["Année"] = annee
-    jours["Année"] = ret.groupby(ret.index.year).size()
+    jours["Année"] = ret.groupby(idx.year).size()
     return rend, jours
 
 
@@ -108,9 +110,9 @@ def fenetre_transaction(df: pd.DataFrame, trade: pd.Series, marge: int = 20) -> 
     entree = pd.Timestamp(trade["date_entree"])
     if entree not in df.index:
         return df.iloc[0:0]
-    a = df.index.get_loc(entree)
+    a = cast(int, df.index.get_loc(entree))   # index de dates uniques : un entier
     sortie = trade["date_sortie"]
-    b = df.index.get_loc(pd.Timestamp(sortie)) if pd.notna(sortie) and pd.Timestamp(sortie) in df.index else len(df) - 1
+    b = cast(int, df.index.get_loc(pd.Timestamp(sortie))) if pd.notna(sortie) and pd.Timestamp(sortie) in df.index else len(df) - 1
     return df.iloc[max(0, a - marge): min(len(df), b + marge + 1)]
 
 
@@ -138,7 +140,7 @@ MESURES_SCENARIOS = [
 ]
 
 
-def _diff(a, b):
+def _diff(a: float | None, b: float | None) -> float:
     return NAN if (a is None or b is None or a != a or b != b) else float(b - a)
 
 
@@ -151,7 +153,7 @@ def comparer_scenarios(prix: pd.Series, pa: Params, pb: Params) -> dict:
     ev_a, ev_b = evaluer_reglage_test(prix, pa), evaluer_reglage_test(prix, pb)
     lignes = []
     for cle, libelle, nature in MESURES_SCENARIOS:
-        ligne = {"cle": cle, "libelle": libelle, "nature": nature}
+        ligne: dict[str, Any] = {"cle": cle, "libelle": libelle, "nature": nature}
         for periode, mk in (("reglage", "m_reglage"), ("test", "m_test")):
             a, b = ev_a[mk][cle], ev_b[mk][cle]
             ligne.update({f"a_{periode}": a, f"b_{periode}": b, f"ecart_{periode}": _diff(a, b)})

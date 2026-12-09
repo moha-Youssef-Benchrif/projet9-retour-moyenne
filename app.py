@@ -2,12 +2,30 @@
 import pandas as pd
 import streamlit as st
 
-from meanrev import (aide, analyse, config, controles, data, diagnostic, fiche, fmt, lecture, navigation, onboarding, partage, quiz, regimes,
-                     robustesse, statistiques, ui, viz)
+from meanrev import (
+    __version__,
+    aide,
+    analyse,
+    config,
+    controles,
+    data,
+    diagnostic,
+    fiche,
+    fmt,
+    lecture,
+    navigation,
+    onboarding,
+    partage,
+    quiz,
+    regimes,
+    robustesse,
+    statistiques,
+    ui,
+    viz,
+)
 from meanrev.config import Params
 from meanrev.engine import backtest
-from meanrev.metrics import (GRILLE_DEFAUT, evaluer_reglage_test, metriques, optimiser_sur_reglage,
-                             reference_achat_conserve)
+from meanrev.metrics import GRILLE_DEFAUT, evaluer_reglage_test, optimiser_sur_reglage, reference_achat_conserve
 
 st.set_page_config(page_title="Retour à la moyenne", page_icon=":material/show_chart:", layout="wide")
 ui.injecter_css()   # habillage : voir .streamlit/config.toml (thème) et meanrev/ui.py (CSS, cartes, tableaux)
@@ -133,7 +151,8 @@ def afficher_onboarding(res, resultat, ticker, params):
                 st.button("Passer l'introduction", on_click=passer_onboarding, key="onb_skip_1")
         elif etape == 2:
             if donnees_ok:
-                etat = "à jour" if res.statut == data.A_JOUR else "issues du cache local (non rafraîchies)"
+                etat = ("de SECOURS (Stooq, prix non ajustés des dividendes)" if res.source == data.SOURCE_STOOQ
+                        else "à jour" if res.statut == data.A_JOUR else "issues du cache local (non rafraîchies)")
                 st.markdown(f"**{fmt.entier(len(res.prix))} barres** chargées, dernière barre le "
                             f"{res.prix.index[-1].date()} : données {etat}.")
             else:
@@ -251,7 +270,7 @@ with slot_hero:
 
 # --------------------------------------------------------------------- données
 if maj:
-    with st.spinner(f"Téléchargement de {ticker} sur Yahoo Finance…"):
+    with st.spinner(f"Téléchargement de {ticker} sur Yahoo Finance (source de secours : Stooq si Yahoo échoue et qu'aucun cache n'existe)…"):
         st.session_state.resultats[ticker] = data.mettre_a_jour(ticker, str(debut_tel))
 res = st.session_state.resultats.get(ticker)
 if res is None:  # première visite : lecture du cache local, SANS prétendre qu'il est à jour
@@ -271,7 +290,14 @@ if res is None or res.prix is None:
 
 # bandeau d'état
 m = res.meta
-if res.statut == data.A_JOUR:
+if res.source == data.SOURCE_STOOQ:   # source de secours : une autre convention de prix, jamais présentée comme équivalente
+    st.warning("Données de SECOURS (Stooq) : Yahoo Finance était indisponible. Ces prix ne sont PAS ajustés des dividendes : les rendements "
+               "sont des rendements de prix, plus faibles que les rendements totaux. Ne comparez pas ces résultats à ceux d'une série Yahoo. "
+               "Un téléchargement Yahoo réussi remplacera ces données.", icon=":material/warning:")
+    if res.erreur:
+        with st.expander("Détail technique de l'erreur Yahoo"):
+            st.code(res.erreur, language="text")
+elif res.statut == data.A_JOUR:
     st.success(f"Données à jour : téléchargées avec succès à {m.get('recuperation_utc')} (UTC).", icon=":material/check_circle:")
 elif res.erreur:   # un téléchargement a échoué : on explique, on garde le détail technique à part, on propose de réessayer
     st.warning(f"Données issues du CACHE (non rafraîchies). {res.erreur_clair or res.erreur}", icon=":material/warning:")
@@ -283,9 +309,13 @@ else:              # simple lecture du cache, aucune tentative de mise à jour d
                "Cliquez sur « Mettre à jour les données ».", icon=":material/warning:")
 with st.expander("Données : provenance, horodatages et nettoyage", icon=":material/database:"):
     c = st.columns(3)
-    ui.kpi(c[0], "Série de prix", config.SERIE_PRIX, contexte="Dividendes et splits intégrés",
-           aide="Prix ajusté dividendes + splits (auto_adjust=False, colonne Adj Close).")
-    ui.kpi(c[1], "Devise", m.get("devise") or "non disponible", contexte="Fournie par Yahoo Finance")
+    if res.source == data.SOURCE_STOOQ:
+        ui.kpi(c[0], "Série de prix", "Close (secours)", contexte="NON ajusté des dividendes",
+               aide="Source de secours Stooq : prix de clôture non ajustés. Les rendements ne contiennent pas les dividendes.")
+    else:
+        ui.kpi(c[0], "Série de prix", config.SERIE_PRIX, contexte="Dividendes et splits intégrés",
+               aide="Prix ajusté dividendes + splits (auto_adjust=False, colonne Adj Close).")
+    ui.kpi(c[1], "Devise", m.get("devise") or "non disponible", contexte="Fournie par la source" if m.get("devise") else "Non fournie par cette source")
     ui.kpi(c[2], "Nombre de barres", fmt.entier(len(res.prix)), contexte="Barres quotidiennes retenues après nettoyage")
     c = st.columns(3)
     ui.kpi(c[0], "Dernière barre", str(res.prix.index[-1].date()), contexte="Jour de bourse, pas du temps réel",
@@ -591,7 +621,7 @@ if page == "Scénarios":
     def copier_a_dans_b():
         """Callback : B reprend les valeurs courantes de A (la barre latérale)."""
         for cle, val in zip(DB, (params.mode, params.fenetre, params.seuil_entree, params.seuil_sortie, params.stop_z,
-                                 int(round(params.stop_perte_pct * 100)), params.duree_max, params.frais_bps, params.slippage_bps)):
+                                 int(round(params.stop_perte_pct * 100)), params.duree_max, params.frais_bps, params.slippage_bps), strict=True):
             st.session_state[cle] = val
 
     st.button("Copier A dans B", icon=":material/content_copy:", on_click=copier_a_dans_b, key="btn_copie_ab",
@@ -1074,7 +1104,7 @@ if page == "Traçabilité":
         ui.tableau(trace, alt="Journal des téléchargements", pastilles=["statut"])
     ui.puces_lecture("Ce que montre le journal", lecture.lecture_trace(trace))
     ui.lecture("Chaque tentative est consignée : actif, période demandée, fréquence, lignes, dernière barre, devise, "
-               "horodatages UTC, statut (a_jour / cache / aucune) et erreur éventuelle.")
+               "horodatages UTC, statut (a_jour / cache / secours / aucune) et erreur éventuelle.")
 
 if page == "Hypothèses":
     tab_hyp = pd.DataFrame(config.tableau_parametres(params))
@@ -1149,7 +1179,10 @@ if page == "Contrôles":
     st.subheader("Suite de tests pytest")
     st.caption("Lance réellement `python -m pytest -q` dans un sous-processus (données synthétiques, réseau simulé). "
                "Compter quelques secondes.")
-    if st.button("Lancer la suite pytest", icon=":material/play_arrow:", key="btn_pytest"):
+    if not controles.suite_disponible():
+        st.info("La suite de tests n'est pas installée dans cet environnement (image Docker d'exécution : application seule). "
+                "Elle s'exécute depuis le dépôt : `python -m pytest`.", icon=":material/info:")
+    elif st.button("Lancer la suite pytest", icon=":material/play_arrow:", key="btn_pytest"):
         with st.spinner("pytest en cours…"):
             st.session_state["pytest"] = controles.lancer_pytest()
     pt = st.session_state.get("pytest")
@@ -1183,6 +1216,7 @@ if page == "Aide et sources":
             st.markdown(f"- {lim}")
         st.subheader("Sources")
         st.markdown(aide.texte_sources())
+        st.caption(f"Version {__version__} · licence MIT · projet éducatif, pas un conseil en investissement.")
 
     with t_quiz:
         questions = quiz.charger()
@@ -1250,7 +1284,8 @@ def _fiche_octets() -> bytes:
     """Fiche PDF d'une page, générée seulement au clic (fonction appelée par le bouton de téléchargement)."""
     return fiche.fiche_pdf(ticker, config.UNIVERS[ticker], params, dts, m_r, m_t, ref_r, ref_t, ev["reglage"].df["capital"], ev["test"].df["capital"],
                            lecture.lecture_reglage_test(m_r, m_t, ref_r, ref_t), str(prix.index[-1].date()),
-                           "données à jour" if res.statut == data.A_JOUR else "données issues du cache, non rafraîchies", str(pd.Timestamp.today().date()))
+                           "données de secours Stooq, prix non ajustés des dividendes" if res.source == data.SOURCE_STOOQ
+                           else "données à jour" if res.statut == data.A_JOUR else "données issues du cache, non rafraîchies", str(pd.Timestamp.today().date()))
 
 
 with slot_export:

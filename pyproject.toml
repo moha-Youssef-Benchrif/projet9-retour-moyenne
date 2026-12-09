@@ -1,0 +1,51 @@
+[project]
+name = "meanrev"
+version = "1.0.0"
+description = "Trading par retour à la moyenne : projet éducatif d'analyse historique (Python, Streamlit)"
+requires-python = ">=3.11"
+readme = "README.md"
+license = { file = "LICENSE" }
+
+[tool.ruff]
+line-length = 160
+target-version = "py311"
+extend-exclude = ["*.ipynb", "presentation/node_modules", "dossier/tools/node_modules", "rapport/build", "dossier/build"]
+
+[tool.ruff.lint]
+# E/W : style pycodestyle ; F : erreurs réelles (noms inconnus, imports inutiles) ; I : imports triés ;
+# B : pièges courants ; UP : syntaxe moderne ; BLE : pas d'« except Exception » muet sans justification (noqa explicite).
+select = ["E", "W", "F", "I", "B", "UP", "BLE"]
+# E501 : les phrases françaises des lectures et des info-bulles dépassent 160 caractères ; les couper les rendrait moins lisibles dans le code.
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["BLE001", "B011"]
+# scripts de génération des documents : `l` y désigne une ligne dans des compréhensions de trois mots
+"dossier/*.py" = ["E741"]
+"rapport/*.py" = ["E741"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["meanrev"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 88   # mesuré : 92 % (branches comprises) le 2026-12-09 ; le seuil laisse de la marge sans autoriser un recul net
+show_missing = true
+skip_empty = true
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+follow_imports = "silent"
+# Les neuf modules de calcul et de données sont typés strictement et vérifiés à chaque envoi.
+# Les modules d'affichage et d'analyse (viz, ui, lecture, robustesse, statistiques, diagnostic, regimes…) ne sont PAS vérifiés :
+# `pandas-stubs` y produit surtout des faux positifs sur l'indexation ; les annotations y existent en partie, sans garantie.
+files = [
+  "meanrev/config.py", "meanrev/data.py", "meanrev/engine.py", "meanrev/metrics.py", "meanrev/partage.py",
+  "meanrev/analyse.py", "meanrev/quiz.py", "meanrev/navigation.py", "meanrev/fmt.py",
+]
+disallow_untyped_defs = true
+warn_unused_ignores = true

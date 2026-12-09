@@ -34,7 +34,8 @@
 - Une page *Diagnostic* : exposant de Hurst, test de Dickey-Fuller augmenté et demi-vie par actif et par période, rendement après un signal, taille de position par cible de volatilité, paires et cointégration (QQQ / SPY).
 - Une introduction guidée en quatre étapes, qui mène à un premier résultat hors échantillon (passable à tout moment, sans donnée personnelle).
 - Une exploration des résultats (phase 4) : zoom sur une transaction cliquée, rendements mensuels, Sharpe glissant, cinq pires pertes avec dates et durées, histogramme des résultats par transaction, page *Scénarios* (deux jeux d'hypothèses A et B côte à côte, écarts en points sur le Réglage et le Test), lien partageable (hypothèses dans l'URL), exports CSV et fiche PDF d'une page, quiz de révision tiré de `REVISION.md`.
-- 273 tests pytest, tous passés le 2026-12-09 ; un carnet exécuté sans erreur.
+- Une chaîne d'ingénierie (phase 5) : intégration continue (`ruff`, `mypy`, `pytest` avec couverture), tests par propriétés sur la causalité, dépendances épinglées, `Dockerfile`, source de secours Stooq (prix non ajustés), version 1.0.0 et journal des modifications.
+- 301 tests pytest, tous passés le 2026-12-09 ; un carnet exécuté sans erreur.
 
 **Résultats observés** (paramètres par défaut, long seulement, exécutés le 2026-12-05 sur des données réelles Yahoo allant jusqu'au 2026-12-04) <span class="b fait">Fait</span>
 
@@ -118,6 +119,8 @@ La page *Comparaison actifs* n'était pas prévue dans la consigne ; elle a ét�
 **Diagnostic** <span class="b fait">Fait</span> : page *Diagnostic* (module `meanrev/diagnostic.py`), trois onglets. Sur les 10 séries (5 actifs × Réglage et Test), le test de racine unitaire n'est rejeté pour aucune, l'exposant de Hurst ne sort jamais de l'intervalle d'une marche aléatoire, la demi-vie médiane est de 599 jours (fenêtre : 20 jours) ; SPY et TLT reçoivent le même verdict. Cible de volatilité : SPY, Test, 84,1 % en taille fixe contre 66,3 % à 15 % de cible (Sharpe 0,86 contre 0,88, perte maximale −10,5 % contre −7,5 %). Paire QQQ / SPY : cointégration non établie (Engle-Granger −1,56 pour un seuil de −3,34), 0 paire sur 10 cointégrée. Limites : estimations bruitées sur des séries courtes, descriptives et non prédictives ; valeurs critiques de MacKinnon (2010) recopiées dans le code et vérifiées par simulation.
 
 **Exploration des résultats (phase 4)** <span class="b fait">Fait</span> : zoom sur une transaction (clic sur la case d'une ligne), rendements mensuels, Sharpe glissant, cinq pires pertes, histogramme, page *Scénarios*, lien partageable, exports CSV et PDF, quiz. Mesure `AppTest` sur les données réelles de SPY (deux passages) : un changement de page passe d'une médiane de 0,38 s à environ 0,24 s grâce au cache des backtests ; le premier chargement (~2,6 s) ne change pas. Un défaut de la phase 3 a été corrigé au passage : cinq formules LaTeX du glossaire contenaient des caractères de contrôle (échappements mal interprétés) et s'affichaient mal. Audit d'accessibilité partiel <span class="b fait">Fait</span> : navigation au clavier, focus, langue de la page, contrastes (trois couleurs corrigées : pastille « ouverte », courbe de référence, contour des champs), textes alternatifs ; <span class="b non">Non implémenté</span> : test avec un lecteur d'écran et audit WCAG complet.
+
+**Ingénierie et livraison (phase 5)** <span class="b fait">Fait</span> : `ruff` et `mypy` (neuf modules de calcul) sans erreur, 301 tests dont six par propriétés (`hypothesis`) sur la causalité, couverture de 92 % de `meanrev/`, `requirements.lock` testé dans un environnement propre, CI GitHub Actions, `Dockerfile`, version 1.0.0. <span class="b non">Non implémenté</span> en pratique : la source de secours Stooq (une vérification de navigateur JavaScript est servie aux clients automatiques le 2026-12-09 ; elle n'est pas contournée). <span class="b av">À vérifier</span> : la construction de l'image Docker (Docker absent de la machine de développement) et la première exécution de la CI.
 
 {{pb}}
 
@@ -375,8 +378,7 @@ Les formules sont celles du code (`meanrev/engine.py` et `meanrev/metrics.py`) s
 ## 9.1 Dépendances et commandes
 
 ```
-pip install -r requirements.txt           # yfinance, pandas, numpy, plotly, streamlit, pytest, ...
-pip install matplotlib markdown           # figures et assemblage
+pip install -r requirements-dev.txt      # exécution + tests + génération des documents (matplotlib, markdown, ...)
 cd dossier/tools && npm install @mermaid-js/mermaid-cli@11.12.0   # fournit mmdc (Node requis)
 python dossier/build_dossier.py           # figures, diagrammes, PDF
 ```

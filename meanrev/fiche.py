@@ -41,7 +41,7 @@ def fiche_pdf(ticker: str, libelle_actif: str, p, dates: dict, m_r: dict, m_t: d
     import matplotlib.pyplot as plt
     from matplotlib.backends.backend_pdf import PdfPages
 
-    encre, gris, ardoise, vert = "#111111", "#4A4A4A", "#64748B", "#2F6F4F"
+    encre, gris, ardoise = "#111111", "#4A4A4A", "#64748B"
     fig = plt.figure(figsize=(8.27, 11.69))   # A4 portrait
     fig.patch.set_facecolor("#FFFFFF")
     plt.rcParams["font.family"] = "DejaVu Sans"
@@ -77,7 +77,7 @@ def fiche_pdf(ticker: str, libelle_actif: str, p, dates: dict, m_r: dict, m_t: d
         poids = "bold" if i == 0 else "normal"
         couleur = gris if i == 0 else encre
         texte(x0, y, a, 8.3, gris, poids)
-        for dx, v in zip((0.17, 0.25, 0.33), (b, c, d)):
+        for dx, v in zip((0.17, 0.25, 0.33), (b, c, d), strict=True):
             texte(x0 + dx + 0.07, y, v, 8.3, couleur, poids, ha="right")
         y -= 0.0185
     texte(x0, y - 0.004, f"Réglage {dates['debut_reglage'].date()} → {dates['fin_reglage'].date()}", 7.3, gris)

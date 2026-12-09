@@ -1,6 +1,5 @@
 """Lectures automatiques, formats signés et cartes KPI : les phrases doivent refléter les chiffres, sans sur-promesse."""
 import pandas as pd
-import pytest
 from streamlit.testing.v1 import AppTest
 
 from meanrev import fmt, lecture

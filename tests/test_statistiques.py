@@ -6,7 +6,8 @@ import pandas as pd
 import pytest
 from aides_nav import appli
 
-from meanrev import lecture, statistiques as st
+from meanrev import lecture
+from meanrev import statistiques as st
 from meanrev.config import Params
 from meanrev.engine import backtest
 from meanrev.metrics import evaluer_reglage_test
@@ -121,9 +122,9 @@ def test_walk_forward_fenetres_disjointes_et_chronologiques(wf):
     prix, (tab, synth) = wf
     assert len(tab) == synth["n_fenetres"] >= 4
     tests = [tuple(pd.Timestamp(x) for x in t.split(" → ")) for t in tab["Test"]]
-    for (d0, f0), (d1, f1) in zip(tests, tests[1:]):
+    for (_d0, f0), (d1, _f1) in zip(tests, tests[1:], strict=False):
         assert f0 < d1                                                                # aucune fenêtre de test ne chevauche la suivante
-    for (_, tr_fin), (te_deb, _) in zip((tuple(pd.Timestamp(x) for x in t.split(" → ")) for t in tab["Entraînement"]), tests):
+    for (_, tr_fin), (te_deb, _) in zip((tuple(pd.Timestamp(x) for x in t.split(" → ")) for t in tab["Entraînement"]), tests, strict=True):
         assert tr_fin < te_deb                                                        # l'entraînement précède toujours son test
 
 
@@ -145,7 +146,7 @@ def test_walk_forward_serie_trop_courte():
 
 def test_walk_forward_reglages_choisis_dans_la_grille(wf):
     _, (tab, synth) = wf
-    assert set(tab["fenetre"]) <= {10, 20} and set(tab["seuil_entree"]) <= {1.5, 2.0, 2.0}
+    assert set(tab["fenetre"]) <= {10, 20} and set(tab["seuil_entree"]) <= {1.5, 2.0}
     assert synth["reglages_distincts"] >= 1 and synth["fenetres_positives"] <= synth["n_fenetres"]
 
 

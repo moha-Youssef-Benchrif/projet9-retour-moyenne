@@ -182,7 +182,7 @@ def walk_forward(prix: pd.Series, p: Params, train: int = 1260, test: int = 252,
         vu = prix.iloc[i:i + train]
         meilleur, m_best = None, None
         for valeurs in itertools.product(*grille.values()):
-            kw = dict(zip(grille.keys(), valeurs))
+            kw = dict(zip(grille.keys(), valeurs, strict=True))
             try:
                 q = Params(**{**p.dict(), **kw})
                 q.valider()

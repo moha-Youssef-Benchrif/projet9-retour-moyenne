@@ -287,11 +287,21 @@ Une fois les résultats affichés, plusieurs outils aident à comprendre *pourqu
 
 **Accessibilité.** L'audit est partiel : navigation au clavier vérifiée, anneaux de focus conservés, langue de la page déclarée en français, contrastes mesurés (texte ≥ 4,5:1 ; graphiques et contours de champs ≥ 3:1). Trois couleurs échouaient et ont été corrigées : la pastille « ouverte » (3,9 → 5,65:1), la courbe de référence des graphiques (2,15 → 3,46:1) et le contour des champs de saisie (1,2 → 3,5:1). Non fait : test avec un lecteur d'écran, mode contraste élevé, audit WCAG complet. Un défaut de la phase précédente a aussi été trouvé et corrigé : cinq formules du glossaire contenaient des caractères de contrôle et s'affichaient mal.
 
+## 4.7 Ingénierie et livraison
+
+La version 1.0.0 ajoute une chaîne d'ingénierie autour du code existant, sans changer la méthode.
+
+- **Intégration continue.** À chaque envoi, GitHub Actions exécute `ruff` (erreurs et style), `mypy` (types des neuf modules de calcul) et `pytest` avec couverture (seuil 88 % ; 92 % mesurés en local sur `meanrev/`, branches comprises, le 2026-12-09).
+- **Tests par propriétés.** La bibliothèque `hypothesis` génère des séries de prix et des hypothèses pour vérifier que changer le futur ne change jamais le passé (backtest, indicateurs, régimes, Sharpe glissant), que le décalage d'exécution n'est appliqué qu'une fois et que les frais n'améliorent jamais le résultat. Pour s'assurer que ces tests détectent bien une fuite, deux fuites ont été injectées volontairement (z décalé d'une barre vers le futur ; décalage oublié) : toutes deux sont détectées.
+- **Dépendances.** `requirements.lock` donne les versions exactes ; la suite a été passée dans un environnement propre installé depuis ce fichier (290 tests à ce moment-là).
+- **Source de secours.** Si Yahoo échoue et qu'aucun cache Yahoo n'existe, l'application tente Stooq. Ses prix ne sont pas ajustés des dividendes : le statut `secours` est tracé, un bandeau l'indique et ces prix ne sont jamais mélangés à ceux de Yahoo. **Limite constatée** : le 2026-12-09, Stooq renvoie aux clients automatiques une vérification de navigateur JavaScript ; elle n'est pas contournée, de sorte que ce secours est en pratique indisponible. Le mécanisme est testé avec des réponses simulées.
+- **Docker.** Une image d'exécution (application seule, utilisateur sans privilèges, volume de données, contrôle de santé) est décrite par le `Dockerfile`. Elle n'a pas été construite, Docker étant absent de la machine de développement ; son contenu a été vérifié en lançant l'application depuis un dossier ne contenant que les fichiers copiés.
+
 # Chapitre 5 — Validation et résultats
 
 ## 5.1 Tests automatiques
 
-La suite compte 273 tests, tous passés le 2026-12-09 ({{ref:tests}}). Ils utilisent des données synthétiques ou un réseau simulé et ne contactent pas Yahoo Finance. L'interface est testée avec `AppTest`, c'est-à-dire sans navigateur automatisé.
+La suite compte 301 tests, tous passés le 2026-12-09 ({{ref:tests}}). Ils utilisent des données synthétiques ou un réseau simulé et ne contactent pas Yahoo Finance. L'interface est testée avec `AppTest`, c'est-à-dire sans navigateur automatisé.
 
 {{tab:tests|Répartition des tests automatiques}}
 
@@ -306,12 +316,15 @@ La suite compte 273 tests, tous passés le 2026-12-09 ({{ref:tests}}). Ils utili
 | `test_engine.py` | 18 | Décalage unique, signal en *t* sans effet en *t*, frais qui n'améliorent jamais le net, alignement, cas sans transaction, drawdown sur le capital net, séparation Réglage/Test |
 | `test_onboarding.py` | 17 | Parcours complet de l'introduction, « Passer », rejouer, liens vers les pages, absence de données sans faux résultat |
 | `test_ux.py` | 15 | Formats français, messages d'erreur lisibles, réinitialisation, bandeau d'erreur avec « Réessayer » |
+| `test_secours.py` | 13 | Source de secours : repli seulement sans cache Yahoo, jamais de mélange des séries, page de vérification non contournée, double erreur tracée, avertissement dans l'interface |
 | `test_analyse.py` | 11 | Rendements mensuels composés, Sharpe glissant égal à la formule des métriques, pires pertes sur courbe construite à la main (dont non regagnée), zoom, scénarios identiques sans écart |
 | `test_controles.py` | 11 | Seize contrôles OK sur données saines ; chacun détecte une erreur injectée |
+| `test_livraison.py` | 9 | Version identique partout, journal avec ses limites, verrou en versions exactes, CI et Dockerfile cohérents avec le dépôt |
 | `test_lecture.py` | 9 | Formats signés, phrases de lecture calculées, cartes KPI, résumé de méthode qui suit les curseurs |
 | `test_data.py` | 8 | Nettoyage, cache conservé après échec, réponse vide, devise inattendue, heure de cotation non inventée |
 | `test_app.py` | 7 | Démarrage, pages, contrôles au clic, résultats obsolètes, glossaire |
 | `test_regimes.py` | 7 | Causalité, alignement sur la veille, indicateur de fiabilité, séries courtes |
+| `test_causalite.py` | 6 | Propriétés `hypothesis` : le futur ne change jamais le passé, décalage appliqué une fois, les frais n'améliorent jamais le net |
 | `test_partage.py` | 6 | Lien sans paramètre par défaut, CSV (BOM, « ; », virgule décimale), fiche PDF d'une page |
 | `test_quiz.py` | 5 | Lecture de `REVISION.md` (46 + 10 questions, identifiants uniques), ordre reproductible, décompte |
 
@@ -438,7 +451,7 @@ La validité *interne* est protégée par le décalage unique, les tests de non-
 
 # Conclusion générale et perspectives
 
-Les quatre objectifs sont atteints sur le plan de l'outil : le projet fournit une chaîne reproductible et testée (273 tests), qui rend les hypothèses visibles et empêche les erreurs classiques du backtest. Sur le plan scientifique, il ne permet pas de conclure à l'efficacité de la stratégie : sur le Test, elle rapporte moins que l'achat-conservation sur quatre actifs sur cinq, avec des pertes maximales plus faibles, et sur trop peu de transactions pour conclure.
+Les quatre objectifs sont atteints sur le plan de l'outil : le projet fournit une chaîne reproductible et testée (301 tests), qui rend les hypothèses visibles et empêche les erreurs classiques du backtest. Sur le plan scientifique, il ne permet pas de conclure à l'efficacité de la stratégie : sur le Test, elle rapporte moins que l'achat-conservation sur quatre actifs sur cinq, avec des pertes maximales plus faibles, et sur trop peu de transactions pour conclure.
 
 Le projet a aussi montré la valeur des contrôles : un test a révélé un défaut de robustesse des contrôles eux-mêmes, et une capture réelle a révélé des horodatages tronqués, tous deux corrigés.
 
@@ -507,7 +520,7 @@ Les références marquées d'une dague (†) n'ont pas été lues en texte inté
 ## Annexe B — Installation et exécution
 
 ```
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 python -m pytest -q                  # tests (réseau simulé, aucun accès Yahoo requis)
 python -m streamlit run app.py       # interface ; cliquer sur « Mettre à jour les données »
 ```
@@ -519,9 +532,9 @@ python -m streamlit run app.py       # interface ; cliquer sur « Mettre à jour
 | Livrable | Emplacement | Remarque |
 | --- | --- | --- |
 | Application et modules | `app.py`, `meanrev/` | Modules de calcul et d'affichage, régimes, contrôles, aide, introduction guidée |
-| Tests | `tests/` | 273 tests automatiques |
+| Tests | `tests/` | 301 tests automatiques |
 | Carnet exécuté | `Projet9_RetourMoyenne.ipynb` | Exécuté de bout en bout sans erreur |
-| Diaporama | `Projet9_Presentation.pptx` | 16 diapositives et 8 d'annexes (révision), avec notes de l'orateur |
+| Diaporama | `Projet9_Presentation.pptx` | 17 diapositives et 8 d'annexes (révision), avec notes de l'orateur |
 | Rapport court | `RAPPORT.md` | Résultats observés et limites |
 | Sources | `Sources.md` | Statuts et dates de vérification |
 | Présent rapport | `rapport/` | Régénérable avec `python rapport/build_rapport.py` |

@@ -136,7 +136,7 @@ def fig_regimes(prix, bt, dossier):
     """Rendement net cumulé par régime, via le MÊME module que l'application (meanrev.regimes)."""
     perf = rg.performance_par_regime(bt, rg.classer_regimes(prix))
     fig, ax = plt.subplots(figsize=(9, 3.8))
-    couleurs = [(VERT if v > 0 else ROUGE) if f else GRIS for v, f in zip(perf["rendement_net_cumule"], perf["fiable"])]
+    couleurs = [(VERT if v > 0 else ROUGE) if f else GRIS for v, f in zip(perf["rendement_net_cumule"], perf["fiable"], strict=True)]
     etiquettes = [r.replace(" / ", "\n") for r in perf["regime"]]
     ax.bar(etiquettes, perf["rendement_net_cumule"] * 100, color=couleurs)
     for i, lig in perf.iterrows():

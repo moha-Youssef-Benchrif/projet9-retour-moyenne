@@ -5,8 +5,7 @@ import pytest
 
 from meanrev.config import Params
 from meanrev.engine import appliquer_decalage, backtest, drawdown, indicateurs
-from meanrev.metrics import (dates_separation, evaluer_reglage_test, metriques, optimiser_sur_reglage,
-                             reference_achat_conserve)
+from meanrev.metrics import dates_separation, evaluer_reglage_test, metriques, optimiser_sur_reglage, reference_achat_conserve
 
 
 def ou(n=1500, seed=0, theta=0.1, sigma=1.0):

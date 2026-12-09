@@ -2,11 +2,11 @@
 import numpy as np
 import pandas as pd
 import pytest
+from test_engine import ou
 
 from meanrev import regimes
 from meanrev.config import Params
 from meanrev.engine import backtest
-from test_engine import ou
 
 P0 = Params(frais_bps=0, slippage_bps=0)
 

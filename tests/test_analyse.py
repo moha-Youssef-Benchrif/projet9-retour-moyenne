@@ -121,6 +121,6 @@ def test_scenarios_identiques_donnent_des_ecarts_nuls():
 def test_scenarios_differents_ecart_egal_b_moins_a():
     prix = _prix()
     comp = analyse.comparer_scenarios(prix, Params(), Params(fenetre=40))
-    ligne = next(l for l in comp["lignes"] if l["cle"] == "nb_transactions")
+    ligne = next(x for x in comp["lignes"] if x["cle"] == "nb_transactions")
     assert ligne["ecart_test"] == ligne["b_test"] - ligne["a_test"]
-    assert any(l["ecart_test"] != 0 for l in comp["lignes"] if not math.isnan(l["ecart_test"]))     # un autre réglage change au moins une mesure
+    assert any(x["ecart_test"] != 0 for x in comp["lignes"] if not math.isnan(x["ecart_test"]))     # un autre réglage change au moins une mesure

@@ -1,5 +1,5 @@
 /* Diaporama explicatif — Projet 9 : trading par retour à la moyenne.
- * Destinataire : l'enseignant (présentation orale, environ 25 minutes pour 16 diapositives, suivies de 8 diapositives d'annexes pour la révision et les questions).
+ * Destinataire : l'enseignant (présentation orale, environ 25 minutes pour 17 diapositives, suivies de 8 diapositives d'annexes pour la révision et les questions).
  *
  * Sources des chiffres : résultats RÉELS exécutés le 2026-12-05 (données jusqu'au 2026-12-04) (paramètres par défaut, long seulement),
  * voir RAPPORT.md. Les figures « prix » et « z-score » viennent de DONNÉES FICTIVES de démonstration
@@ -150,7 +150,7 @@ async function preparerFlux() {
   s = pres.addSlide({ masterName: "CONTENU", sectionTitle: "Introduction" });
   s.addText("Ce que nous avons construit", { placeholder: "title" });
   texte(s, "Un prix qui s'écarte fortement de sa moyenne revient-il vers elle, après coûts et hors échantillon ?", { x: 0.6, y: 1.5, w: 12.1, h: 0.9, fontSize: 24, italic: true, color: C.text2, fontFace: "Cambria" });
-  const stats = [["5", "ETF liquides cotés en USD : SPY, QQQ, IWM, GLD, TLT"], ["5 516", "barres quotidiennes par actif, de 2005 à 2026"], ["17", "pages en 5 groupes dans l'application Streamlit"], ["273", "tests automatiques, tous passés"]];
+  const stats = [["5", "ETF liquides cotés en USD : SPY, QQQ, IWM, GLD, TLT"], ["5 516", "barres quotidiennes par actif, de 2005 à 2026"], ["17", "pages en 5 groupes dans l'application Streamlit"], ["301", "tests automatiques, tous passés"]];
   stats.forEach(([n, l], i) => {
     const x = 0.6 + i * 3.1;
     carte(s, x, 2.7, 2.9, 2.5);
@@ -162,7 +162,7 @@ async function preparerFlux() {
   pastille(s, "Choix méthodologique", 2.65, 6.05, 2.6, C.accent6);
   pastille(s, "Hypothèse saisie", 5.4, 6.05, 2.1, C.accent2);
   pastille(s, "À vérifier", 7.65, 6.05, 1.5, C.accent5);
-  s.addNotes("Quatre chiffres suffisent : cinq actifs, plus de cinq mille barres par actif, dix-sept pages en cinq groupes, deux cent soixante-treize tests. La légende des statuts est importante : on distingue toujours ce qui a été exécuté, ce qui est un choix de méthode et ce qui est une hypothèse saisie.");
+  s.addNotes("Quatre chiffres suffisent : cinq actifs, plus de cinq mille barres par actif, dix-sept pages en cinq groupes, trois cent un tests. La légende des statuts est importante : on distingue toujours ce qui a été exécuté, ce qui est un choix de méthode et ce qui est une hypothèse saisie.");
 
   // ============================================================ 3. L'idée
   pres.addSection({ title: "Méthode" });
@@ -381,6 +381,17 @@ async function preparerFlux() {
   texte(s, puces(["Cinq pires pertes : dates, profondeur, durée, reprise", "Sharpe glissant ; histogramme des résultats par transaction", "Scénarios A/B : écarts en points, Réglage et Test", "Lien partageable, CSV et fiche PDF d'une page", "Backtests en cache : changement de page environ 37 % plus rapide (mesure sur notre machine)", "Quiz de révision tiré de REVISION.md"], { paraSpaceAfter: 4 }), { x: 7.15, y: y12b + 0.15, w: 5.4, h: 6.85 - y12b - 0.25, fontSize: 14, color: C.text1, valign: "middle" });
   s.addNotes("Une fois le résultat affiché, on peut l'explorer sans changer la méthode. À gauche : un clic sur une ligne du tableau des transactions zoome sur cette transaction, avec les bandes, le z-score, l'entrée et la sortie. À droite : les rendements mensuels du Test ; un mois à zéro signifie que la stratégie n'était pas en position, pas qu'elle a tenu. La page Scénarios compare deux jeux d'hypothèses sur le Réglage et sur le Test, avec un rappel : choisir B parce qu'il fait mieux sur le Test contamine le Test. Les hypothèses sont dans l'URL, ce qui permet de partager un scénario ; les exports CSV et la fiche PDF reprennent les mêmes chiffres. Les changements de page sont plus rapides depuis la mise en cache des backtests : médiane de 0,38 s à environ 0,24 s dans notre mesure, sur une machine donnée. Limite : l'audit d'accessibilité est partiel, sans test avec un lecteur d'écran.");
 
+  // ============================================================ 12 ter. Ingénierie et livraison
+  s = pres.addSlide({ masterName: "CONTENU", sectionTitle: "L'outil" });
+  s.addText("Ingénierie : vérifié, et non vérifié", { placeholder: "title" });
+  carte(s, 0.6, 1.5, 6.0, 5.3);
+  texte(s, "Vérifié", { x: 0.85, y: 1.65, w: 5.5, h: 0.4, fontSize: 20, bold: true, color: C.accent4 });
+  texte(s, puces(["301 tests, dont 6 par propriétés (hypothesis) : changer le futur ne change jamais le passé", "Deux fuites injectées volontairement : détectées", "ruff et mypy (9 modules de calcul) sans erreur", "Couverture de meanrev/ : 92 % (mesure locale)", "Versions exactes (requirements.lock) : suite passée dans un environnement propre", "Version 1.0.0 et journal des modifications"], { paraSpaceAfter: 5 }), { x: 0.85, y: 2.15, w: 5.5, h: 4.5, fontSize: 17, color: C.text1 });
+  carte(s, 6.75, 1.5, 6.0, 5.3);
+  texte(s, "Non vérifié ou indisponible", { x: 7.0, y: 1.65, w: 5.5, h: 0.4, fontSize: 20, bold: true, color: C.accent3 });
+  texte(s, puces(["Source de secours Stooq : une vérification de navigateur est servie aux clients automatiques ; non contournée, donc indisponible en pratique", "Image Docker : écrite, jamais construite (Docker absent de la machine)", "Première exécution de l'intégration continue sur GitHub", "Accessibilité : pas de test avec un lecteur d'écran", "mypy ne couvre pas les modules d'affichage"], { paraSpaceAfter: 5 }), { x: 7.0, y: 2.15, w: 5.5, h: 4.5, fontSize: 17, color: C.text1 });
+  s.addNotes("Cette diapositive sépare ce qui a été constaté de ce qui a seulement été écrit. Constaté : 301 tests, dont six par propriétés qui cherchent des séries de prix où le futur changerait le passé, et qui détectent bien deux fuites injectées volontairement ; ruff et mypy sans erreur sur les neuf modules de calcul ; 92 % de couverture ; la suite passée dans un environnement propre aux versions exactes du fichier de verrou. Non constaté : la source de secours Stooq, car le site sert une vérification de navigateur aux programmes, que nous ne contournons pas, et ses prix ne seraient de toute façon pas ajustés des dividendes ; l'image Docker, écrite mais jamais construite faute de Docker sur la machine ; la première exécution de l'intégration continue. Si le jury demande si le projet tourne sous Docker : on ne l'a pas vérifié, et on le dit.");
+
   // ============================================================ 13. Régimes et contrôles
   s = pres.addSlide({ masterName: "CONTENU", sectionTitle: "L'outil" });
   s.addText("Régimes et contrôles intégrés", { placeholder: "title" });
@@ -393,7 +404,7 @@ async function preparerFlux() {
   texte(s, puces(["Volatilité haute ou basse × tendance ou range", "Seuils réglables ; régime de la veille (sans fuite)", "Gris : moins de 30 jours exposés, trop fragile"], { paraSpaceAfter: 2 }), { x: 0.85, y: y13 + 0.88, w: 5.55, h: 1.0, fontSize: 14, color: C.text1 });
   carte(s, 6.75, y13 + 0.4, 6.0, 1.5);
   texte(s, "Contrôles", { x: 7.0, y: y13 + 0.48, w: 5.5, h: 0.36, fontSize: 18, bold: true, color: C.accent1 });
-  texte(s, puces(["16 contrôles à la demande : rien n'est vérifié avant le clic", "Chacun détecte une erreur injectée (testé)", "Bouton pytest : 273 tests, environ deux minutes"], { paraSpaceAfter: 2 }), { x: 7.0, y: y13 + 0.88, w: 5.55, h: 1.0, fontSize: 14, color: C.text1 });
+  texte(s, puces(["16 contrôles à la demande : rien n'est vérifié avant le clic", "Chacun détecte une erreur injectée (testé)", "Bouton pytest : 301 tests, environ deux minutes"], { paraSpaceAfter: 2 }), { x: 7.0, y: y13 + 0.88, w: 5.55, h: 1.0, fontSize: 14, color: C.text1 });
   s.addNotes("Deux pages d'auto-vérification. Les régimes montrent dans quel contexte la stratégie fonctionne, avec un garde-fou : un régime peu exposé est grisé. Les contrôles vérifient la cohérence de la configuration courante, par exemple le décalage ou les coûts, seulement quand on clique. Chaque contrôle a été éprouvé en lui injectant volontairement une erreur. Les seuils des régimes restent arbitraires.");
 
   // ============================================================ 14. Limites

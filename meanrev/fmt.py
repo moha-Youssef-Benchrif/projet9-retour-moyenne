@@ -9,40 +9,40 @@ import math
 ESPACE = "\u202f"  # espace fine insécable
 
 
-def _inconnu(x) -> bool:
+def _inconnu(x: float | None) -> bool:
     return x is None or (isinstance(x, float) and math.isnan(x))
 
 
-def entier(n) -> str:
+def entier(n: float | None) -> str:
     """5513 -> « 5 513 »."""
-    return "n/d" if _inconnu(n) else f"{int(n):,}".replace(",", ESPACE)
+    return "n/d" if n is None or _inconnu(n) else f"{int(n):,}".replace(",", ESPACE)
 
 
-def nombre(x, decimales: int = 2) -> str:
+def nombre(x: float | None, decimales: int = 2) -> str:
     """1234.5 -> « 1 234,50 »."""
-    if _inconnu(x):
+    if x is None or _inconnu(x):    # `x is None` rend le rétrécissement de type explicite pour mypy
         return "n/d"
     return f"{x:,.{decimales}f}".replace(",", ESPACE).replace(".", ",")
 
 
-def pct(x, decimales: int = 1) -> str:
+def pct(x: float | None, decimales: int = 1) -> str:
     """0.725 -> « 72,5 % » (la valeur est une fraction)."""
-    if _inconnu(x):
+    if x is None or _inconnu(x):    # `x is None` rend le rétrécissement de type explicite pour mypy
         return "n/d"
     return nombre(x * 100, decimales) + ESPACE + "%"
 
 
-def points(x, decimales: int = 1) -> str:
+def points(x: float | None, decimales: int = 1) -> str:
     """Écart signé en points de pourcentage : 0.141 -> « +14,1 pts » (la valeur est une différence de fractions)."""
-    if _inconnu(x):
+    if x is None or _inconnu(x):    # `x is None` rend le rétrécissement de type explicite pour mypy
         return "n/d"
     signe = "+" if x >= 0 else "−"
     return f"{signe}{nombre(abs(x) * 100, decimales)}{ESPACE}pts"
 
 
-def ecart(x, decimales: int = 2) -> str:
+def ecart(x: float | None, decimales: int = 2) -> str:
     """Écart signé d'une grandeur sans unité (par ex. un Sharpe) : « +0,35 » ou « −0,35 »."""
-    if _inconnu(x):
+    if x is None or _inconnu(x):    # `x is None` rend le rétrécissement de type explicite pour mypy
         return "n/d"
     return ("+" if x >= 0 else "−") + nombre(abs(x), decimales)
 

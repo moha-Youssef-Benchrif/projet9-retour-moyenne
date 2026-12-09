@@ -4,9 +4,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+from aides_nav import appli, etat_nav
 from streamlit.testing.v1 import AppTest
 
-from aides_nav import appli, etat_nav
 from meanrev import aide, config, data
 
 APP = str(Path(__file__).resolve().parent.parent / "app.py")

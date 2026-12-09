@@ -5,7 +5,7 @@ Aucune valeur n'est modifiée silencieusement ailleurs dans le code.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, asdict
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
