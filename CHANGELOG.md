@@ -13,7 +13,7 @@ Première version stable : fonctionnalités des phases 1 à 4 et ingénierie de 
   Yahoo et ne remplacent jamais un cache Yahoo. La vérification de navigateur de Stooq n'est pas contournée (voir « Limites connues »).
 - **Tests par propriétés** (`hypothesis`) : changer le futur ne change jamais le passé (backtest, indicateurs, régimes, Sharpe glissant),
   le décalage est appliqué une seule fois, les frais n'améliorent jamais le résultat. Des fuites injectées volontairement sont détectées.
-- **Intégration continue** (GitHub Actions) : `ruff`, `mypy`, `pytest` avec couverture (seuil 88 %, mesuré 92 %).
+- **Intégration continue** (GitHub Actions) : `ruff`, `mypy`, `pytest` avec couverture (seuil 88 %, mesuré 92 %). Exécutée avec succès sur GitHub (Ubuntu, Python 3.11, 302 tests) le 2026-12-09.
 - **Docker** : image d'exécution (`Dockerfile`), utilisateur sans privilèges, volume pour les données, contrôle de santé.
 - **Qualité de code** : configuration `ruff` et `mypy` dans `pyproject.toml`, hooks `pre-commit`, annotations de types complètes sur les neuf modules de calcul.
 - **Dépendances** : `requirements.txt` (exécution), `requirements-dev.txt` (développement), `requirements.lock` (versions exactes testées).
