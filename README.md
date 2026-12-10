@@ -43,7 +43,8 @@ Carnet : `Projet9_RetourMoyenne.ipynb` (exécutable de haut en bas). Sources : [
 | `app.py` | Interface Streamlit |
 | `soutenance/` | Soutenance : captures de repli, génération de la fiche d'une page et du PDF de repli, répétition avec les questions du jury |
 | `identite.json` | Champs d'identité (auteur, établissement…) lus par les générateurs de documents |
-| `tests/` | 322 tests pytest (dont 6 tests par propriétés `hypothesis`) |
+| `guide/` | Guide d'utilisation du site (PDF) : texte, cartes mentales, captures réelles, génération |
+| `tests/` | 334 tests pytest (dont 6 tests par propriétés `hypothesis`) |
 
 ## Ingénierie et livraison (phase 5)
 
@@ -54,6 +55,10 @@ Carnet : `Projet9_RetourMoyenne.ipynb` (exécutable de haut en bas). Sources : [
 - **Source de secours** : si Yahoo échoue **et** qu'aucun cache Yahoo n'existe, l'application tente Stooq. Les prix de Stooq ne sont **pas ajustés des dividendes** : statut `secours` tracé, bandeau d'avertissement, jamais mélangés à une série Yahoo. **Limite constatée le 2026-12-09** : Stooq répond par une vérification de navigateur JavaScript aux clients automatiques ; elle n'est pas contournée, donc en conditions réelles ce secours est indisponible (l'échec est tracé avec les deux erreurs). Le repli est testé sur des réponses simulées.
 - **Docker** : `Dockerfile` d'exécution (application seule, utilisateur sans privilèges, volume `/app/data`, contrôle de santé). **Non construit** sur la machine de développement (Docker absent) ; vérifié seulement en lançant l'application depuis un dossier contenant exactement les fichiers copiés, avec un environnement propre aux versions du verrou (santé 200, polices servies). Dans l'image, la page *Contrôles* explique que la suite de tests n'y est pas installée.
 - **Version** : `1.0.0` (`meanrev.__version__`, `pyproject.toml`, première entrée de `CHANGELOG.md`, balise git `v1.0.0`).
+
+## Guide d'utilisation (PDF)
+
+`Projet9_Guide_utilisation.pdf` (45 pages) : comment interagir avec chacune des 17 pages, comment lire et interpréter les résultats, deux cartes mentales (usage du site, concepts), une méthode de jugement en sept questions, sept expériences guidées, un récapitulatif des concepts, un dépannage, et en annexes les hypothèses par défaut, les adresses directes, le glossaire et les limites. Source : `guide/guide.md` ; génération : `python guide/build_guide.py` (Edge requis ; les cartes sont rendues par `mmdc` et leurs PNG sont versionnés dans `guide/build/`). Captures : `node guide/capture_guide.js` (application lancée, `APP_URL`). Les chiffres du texte viennent de la collecte du 2026-12-05 (`REVISION.md` §5) ; les captures ont été prises avec le cache du 2026-12-09 (SPY jusqu'au 2026-12-09), d'où de petits écarts signalés dans le guide. Vérifications : `tests/test_guide.py` (12 tests).
 
 ## Soutenance (phase 6)
 

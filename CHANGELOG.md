@@ -3,6 +3,12 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versionnage [SemVer](https://semver.org/lang/fr/).
 Projet éducatif d'analyse historique : rien ici n'est un conseil en investissement.
 
+## [Non publié] — Guide d'utilisation
+
+### Ajouté
+- `Projet9_Guide_utilisation.pdf` (45 pages) et sa source `guide/` : guide page par page, deux cartes mentales, méthode de jugement, expériences guidées, récapitulatif des concepts, annexes générées depuis le code (pages, hypothèses, glossaire, limites).
+- `tests/test_guide.py` : 12 tests (17 pages couvertes, figures présentes, valeurs par défaut et paramètres d'adresse identiques au code, chiffres des expériences présents dans `REVISION.md`, PDF et signets). Total : 334 tests.
+
 ## [Non publié] — Phase 6 : soutenance
 
 Outils de préparation de l'oral ; aucune modification du calcul ni de l'interface.

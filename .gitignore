@@ -34,3 +34,7 @@ dossier/tools/package-lock.json
 .DS_Store
 Thumbs.db
 ~$*
+guide/build/*
+!guide/build/carte_usage.png
+!guide/build/carte_concepts.png
+!guide/build/decision.png

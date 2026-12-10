@@ -1,0 +1,30 @@
+%%{init: {'flowchart': {'nodeSpacing': 30, 'rankSpacing': 30}}}%%
+flowchart TD
+    A["Rendement net du Test<br/>(page Réglage vs Test)"] --> B("Au moins 30<br/>transactions ?")
+    B -- non --> B1["Trop peu pour conclure :<br/>lire comme une illustration"]
+    B -- oui --> C("Test proche<br/>du Réglage ?")
+    C -- non --> C1["Surajustement ou<br/>changement de régime"]
+    C -- oui --> D("Mieux que l'achat-conservation<br/>en risque (Sharpe, perte max.) ?")
+    D -- non --> D1["Pas d'avantage net :<br/>dire pourquoi on l'étudie"]
+    D -- oui --> E("Résiste à frais x4,<br/>exécution à l'ouverture ?")
+    E -- non --> E1["Résultat fragile<br/>(page Robustesse)"]
+    E -- oui --> F("Plateau sur la carte<br/>de sensibilité ?")
+    F -- non --> F1["Pic isolé :<br/>réglage dû au hasard ?"]
+    F -- oui --> G("Distinguable du hasard<br/>(valeur p, Bonferroni) ?")
+    G -- non --> G1["Le hasard suffit<br/>à l'expliquer"]
+    G -- oui --> H["Instructif, pas une preuve :<br/>une période, des hypothèses,<br/>un passé"]
+
+    style B1 fill:#f3ead7,stroke:#7a5416
+    style C1 fill:#f3ead7,stroke:#7a5416
+    style D1 fill:#f3ead7,stroke:#7a5416
+    style E1 fill:#f3ead7,stroke:#7a5416
+    style F1 fill:#f3ead7,stroke:#7a5416
+    style G1 fill:#f3ead7,stroke:#7a5416
+    style H fill:#dce9e0,stroke:#2f6b4f
+    style A fill:#e8eff5,stroke:#12456e
+    style B fill:#ffffff,stroke:#12456e
+    style C fill:#ffffff,stroke:#12456e
+    style D fill:#ffffff,stroke:#12456e
+    style E fill:#ffffff,stroke:#12456e
+    style F fill:#ffffff,stroke:#12456e
+    style G fill:#ffffff,stroke:#12456e
