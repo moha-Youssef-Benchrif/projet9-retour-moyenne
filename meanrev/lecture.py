@@ -360,6 +360,26 @@ def lecture_regles(tab: pd.DataFrame) -> list[str]:
     return out
 
 
+def lecture_portefeuille(res: dict | None) -> list[str]:
+    """Portefeuille multi-actifs : ce que montrent les chiffres, diversification et limites, sans conclure."""
+    if not res:
+        return []
+    t = res["tableau"].set_index("Ligne")
+    ps, pa = t.loc["Portefeuille de la stratégie"], t.loc["Portefeuille achat-conservation"]
+    seuls = t[t.index.str.endswith("seul (stratégie)")]
+    out = [f"Sur le Test commun ({res['debut'].date()} au {res['fin'].date()}, {fmt.entier(res['jours'])} jours, {len(res['actifs'])} actifs), le portefeuille de la stratégie a un "
+           f"rendement net de **{fmt.pct(ps['Rendement net'])}** (Sharpe {fmt.nombre(ps['Sharpe'], 2)}, perte maximale {fmt.pct(ps['Perte maximale'])}) ; "
+           f"le même mélange en achat-conservation : **{fmt.pct(pa['Rendement net'])}** (Sharpe {fmt.nombre(pa['Sharpe'], 2)}, perte maximale {fmt.pct(pa['Perte maximale'])})."]
+    pire = seuls["Perte maximale"].min()
+    out.append(f"La perte maximale du portefeuille de la stratégie ({fmt.pct(ps['Perte maximale'])}) se compare à celle de la plus mauvaise ligne individuelle ({fmt.pct(pire)}).")
+    out.append(f"Corrélation moyenne des rendements de la stratégie entre actifs : **{fmt.nombre(res['correlation_moyenne'], 2)}**. En moyenne **{fmt.nombre(res['actifs_exposes_moyen'], 2)}** "
+               f"actif(s) sur {len(res['actifs'])} sont en position ; au moins un actif est exposé **{fmt.pct(res['jours_au_moins_un_expose'], 0)}** des jours.")
+    out.append("Le portefeuille est exposé en moyenne à une petite fraction de son capital : il rapporte moins en valeur absolue, mais pas forcément moins par unité de risque. "
+               "Ces cinq ETF ne couvrent pas tous les marchés (quatre sur cinq sont des actifs américains cotés) : la diversification mesurée ici n'est pas générale. "
+               "Aucun coût de rééquilibrage du portefeuille n'est modélisé.")
+    return out
+
+
 def lecture_panorama(synth: dict) -> list[str]:
     """Univers élargi : combien d'actifs franchissent le seuil, combien le feraient par hasard, correction des essais multiples."""
     if not synth:

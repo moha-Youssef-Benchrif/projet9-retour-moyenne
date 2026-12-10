@@ -16,6 +16,7 @@ from meanrev import (
     navigation,
     onboarding,
     partage,
+    portefeuille,
     quiz,
     regimes,
     regles,
@@ -1095,28 +1096,55 @@ if page == "Diagnostic":
         ui.lecture("**Lecture** — Deux actifs très corrélés peuvent s'éloigner durablement : la **cointégration** demande que leur écart revienne, elle est testée sur le "
                    "Réglage puis vérifiée sur le Test avec le même β. Plusieurs paires sont testées : à 5 %, on en attend environ une sur vingt « cointégrée » par hasard.")
 
+@st.cache_data(show_spinner=False, max_entries=8)
+def _portefeuille(_series, cle):
+    return portefeuille.construire(_series, params)
+
+
 if page == "Comparaison actifs":
-    rows = []
-    for t in config.UNIVERS:
-        s_t, _ = data.lire_cache(t)
-        if s_t is None:
-            continue
-        try:
-            e = evaluer_reglage_test(s_t, params)
-            rows.append({"Actif": t, "Rendement net": e["m_test"]["rendement_total"], "Sharpe": e["m_test"]["sharpe"],
-                         "Perte maximale": e["m_test"]["max_drawdown"], "Transactions": e["m_test"]["nb_transactions"],
-                         "Temps exposé (%)": e["m_test"]["exposition_temps"] * 100, "Dernière barre (cache)": str(s_t.index[-1].date())})
-        except ValueError:
-            pass
-    if rows:
-        ui.tableau(pd.DataFrame(rows), alt="Comparaison des actifs en cache sur la période Test",
-                   formats={"Rendement net": pct, "Sharpe": num, "Perte maximale": pct, "Transactions": fmt.entier},
-                   signe=["Rendement net"],
-                   colonnes={"Temps exposé (%)": st.column_config.ProgressColumn("Temps exposé", format="%.0f %%",
-                                                                                 min_value=0, max_value=100)})
-    ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_comparaison(rows))
-    ui.lecture("Métriques de la période **Test**, calculées sur la totalité des données en cache de chaque actif "
-               "(pas sur le filtre de dates). Actifs absents du tableau : pas encore téléchargés.")
+    t_cote, t_port = st.tabs(["Actifs côte à côte", "Portefeuille"])
+    with t_cote:
+        rows = []
+        for t in config.UNIVERS:
+            s_t, _ = data.lire_cache(t)
+            if s_t is None:
+                continue
+            try:
+                e = evaluer_reglage_test(s_t, params)
+                rows.append({"Actif": t, "Rendement net": e["m_test"]["rendement_total"], "Sharpe": e["m_test"]["sharpe"],
+                             "Perte maximale": e["m_test"]["max_drawdown"], "Transactions": e["m_test"]["nb_transactions"],
+                             "Temps exposé (%)": e["m_test"]["exposition_temps"] * 100, "Dernière barre (cache)": str(s_t.index[-1].date())})
+            except ValueError:
+                pass
+        if rows:
+            ui.tableau(pd.DataFrame(rows), alt="Comparaison des actifs en cache sur la période Test",
+                       formats={"Rendement net": pct, "Sharpe": num, "Perte maximale": pct, "Transactions": fmt.entier},
+                       signe=["Rendement net"],
+                       colonnes={"Temps exposé (%)": st.column_config.ProgressColumn("Temps exposé", format="%.0f %%",
+                                                                                     min_value=0, max_value=100)})
+        ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_comparaison(rows))
+        ui.lecture("Métriques de la période **Test**, calculées sur la totalité des données en cache de chaque actif "
+                   "(pas sur le filtre de dates). Actifs absents du tableau : pas encore téléchargés.")
+
+    with t_port:
+        st.caption("La stratégie tourne sur chaque actif du cache **séparément** (mêmes hypothèses), puis on les combine à parts égales avec rééquilibrage quotidien, "
+                   "sur la période Test commune à tous les actifs. Comparé au même mélange en achat-conservation.")
+        series_p = {t: s_t for t in config.UNIVERS for s_t, _ in [data.lire_cache(t)] if s_t is not None}
+        res_p = _portefeuille(series_p, (tuple((t, str(s_t.index[-1].date()), len(s_t)) for t, s_t in series_p.items()), tuple(sorted(params.dict().items())))) \
+            if len(series_p) >= 2 else None
+        if res_p is None:
+            st.info("Il faut au moins deux actifs en cache et un historique assez long pour construire le portefeuille.")
+        else:
+            ui.graphique(viz.fig_portefeuille(res_p["capital"]), alt="Capital du portefeuille équipondéré, stratégie et achat-conservation")
+            ui.tableau(res_p["tableau"], alt="Mesures du portefeuille et de chaque actif sur le Test commun", pastilles=[],
+                       formats={"Rendement net": pct, "Rendement annualisé": pct, "Volatilité": pct, "Sharpe": num, "Perte maximale": pct},
+                       signe=["Rendement net"])
+            corr = res_p["correlation"].round(2).reset_index().rename(columns={"index": "Actif"})
+            ui.tableau(corr, alt="Corrélation des rendements de la stratégie entre actifs", pastilles=[],
+                       formats={c: (lambda x: fmt.nombre(x, 2)) for c in res_p["actifs"]})
+            ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_portefeuille(res_p))
+        ui.lecture("**Lecture** — La corrélation est celle des **rendements de la stratégie** (souvent nuls : un actif hors position ne rapporte rien), pas celle des prix. "
+                   "Un portefeuille moins volatil n'est pas pour autant meilleur : comparez le Sharpe et la perte maximale à ceux de la référence.")
 
 if page == "Traçabilité":
     trace = data.lire_trace()

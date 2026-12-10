@@ -449,3 +449,12 @@ def fig_regles(tab) -> go.Figure:
         fig.add_trace(go.Bar(x=t["Règle"], y=t["Rendement net"] * 100, name=periode, marker_color=c,
                              hovertemplate="%{y:.1f} %<extra>" + periode + "</extra>"))
     return fig
+
+
+def fig_portefeuille(capital) -> go.Figure:
+    """Capital du portefeuille équipondéré (stratégie et achat-conservation) sur la période Test commune."""
+    fig = _base("Portefeuille équipondéré : stratégie et achat-conservation", "Capital (USD)", 380)
+    fig.update_layout(hovermode="x unified")
+    for col, c, dash in (("Portefeuille de la stratégie", ENCRE, "solid"), ("Portefeuille achat-conservation", ARDOISE, "dot")):
+        fig.add_trace(go.Scatter(x=capital.index, y=capital[col], name=col, mode="lines", line=dict(color=c, width=2, dash=dash)))
+    return fig

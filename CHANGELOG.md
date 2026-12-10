@@ -3,6 +3,16 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versionnage [SemVer](https://semver.org/lang/fr/).
 Projet éducatif d'analyse historique : rien ici n'est un conseil en investissement.
 
+## [Non publié] — Phase 8 : portefeuille multi-actifs
+
+### Ajouté
+- `meanrev/portefeuille.py` : portefeuille équipondéré (rééquilibrage quotidien) de la stratégie sur les actifs du cache, période Test commune, comparé au même mélange en achat-conservation ; corrélations, expositions.
+- Onglet « Portefeuille » dans la page Comparaison actifs (graphique, tableau, matrice de corrélation, lecture prudente).
+- 8 tests (`tests/test_portefeuille.py`) : égalité avec un actif seul, moyenne exacte, période commune, causalité, cas limites, page. 352 au total ; `mypy` sur dix-huit modules.
+
+### Limites connues
+- Aucun coût de rééquilibrage du portefeuille ; cinq ETF dont quatre américains : la diversification mesurée n'est pas générale.
+
 ## [Non publié] — Phase 7 : règles de signal
 
 ### Ajouté
@@ -17,7 +27,7 @@ Projet éducatif d'analyse historique : rien ici n'est un conseil en investissem
 ## [Non publié] — Guide d'utilisation
 
 ### Ajouté
-- `Projet9_Catalogue_fonctionnalites.pdf` (30 pages) et sa source `fonctionnalites/` : catalogue illustré des fonctionnalités (cartes mentales, schémas, visualisations calculées, feuilles de route).
+- `Projet9_Catalogue_fonctionnalites.pdf` (31 pages) et sa source `fonctionnalites/` : catalogue illustré des fonctionnalités (cartes mentales, schémas, visualisations calculées, feuilles de route).
 - `Projet9_Guide_utilisation.pdf` (45 pages) et sa source `guide/` : guide page par page, deux cartes mentales, méthode de jugement, expériences guidées, récapitulatif des concepts, annexes générées depuis le code (pages, hypothèses, glossaire, limites).
 - `tests/test_guide.py` : 12 tests (17 pages couvertes, figures présentes, valeurs par défaut et paramètres d'adresse identiques au code, chiffres des expériences présents dans `REVISION.md`, PDF et signets). Total : 334 tests.
 

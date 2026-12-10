@@ -187,6 +187,7 @@ Page *Analyse › Diagnostic*. Ces mesures **décrivent le passé** ; elles ne c
 | Zoom sur une transaction | Transactions | Prix, bandes, z-score et position autour d'une transaction choisie |
 | Scénarios A et B | Scénarios | Comparer deux jeux d'hypothèses côte à côte ; les écarts sont listés |
 | Comparaison d'actifs | Comparaison actifs | Les cinq ETF avec les mêmes hypothèses |
+| Portefeuille multi-actifs | Comparaison actifs (onglet) | La stratégie sur chaque actif puis combinée à parts égales, comparée au même mélange en achat-conservation ; corrélations |
 
 ## 3.8 Interface : une application qui guide
 
@@ -248,7 +249,7 @@ Les champs d'identité (auteur, établissement, encadrant…) se renseignent dan
 | Tests | Suite `pytest` sur données synthétiques ou réseau simulé : aucun accès à Yahoo requis (inventaire en annexe D) |
 | Tests par propriétés | `hypothesis` cherche des séries où changer le futur modifierait le passé, où le décalage serait appliqué deux fois ou où les frais amélioreraient le résultat ; des fuites injectées volontairement sont bien détectées |
 | Intégration continue | GitHub Actions : `ruff`, `mypy`, `pytest` avec couverture (seuil 88 %, 92 % mesuré) |
-| Types | `mypy` vérifie dix-sept modules ; `ui`, `viz`, `fiche` et `lecture` ne le sont pas |
+| Types | `mypy` vérifie dix-huit modules ; `ui`, `viz`, `fiche` et `lecture` ne le sont pas |
 | Dépendances | `requirements.txt` (exécution), `requirements-dev.txt`, `requirements.lock` (versions exactes testées) |
 | Docker | `Dockerfile` d'exécution écrit, **jamais construit** sur la machine de développement |
 | Versionnement | Version 1.0.0, journal des modifications, balise git `v1.0.0` |
@@ -284,6 +285,7 @@ Le projet s'est construit par phases. Les dates et nombres de tests viennent du 
 | 6 · Soutenance | Démo de 5 minutes, repli, fiche, répétition, identité | — | 322 |
 | Guide d'utilisation | PDF d'utilisation et d'interprétation | — | 334 |
 | 7 · Règles de signal | Onglet « Règles de signal » (Robustesse), `regles.py`, option `score` du moteur | Robustesse | 344 |
+| 8 · Portefeuille | Onglet « Portefeuille » (Comparaison actifs), `portefeuille.py` | Comparaison actifs | 352 |
 
 ## 5.2 Ce qui reste, honnêtement
 
@@ -300,9 +302,8 @@ Cette feuille de route sépare **trois choses** : ce qui attend une décision de
 | Typage | Limite connue | `mypy` exclut `ui`, `viz`, `fiche`, `lecture` |
 | Accessibilité | Limite connue | Pas de test avec un lecteur d'écran |
 | Soutenance | Limite connue | Démonstration et répétition jamais jouées devant un public : le minutage est une cible |
-| Phase 7 | Réalisée en partie | Règles de signal (« acheter la baisse », z robuste) ; reste à décider si d'autres analyses sont voulues |
+| Phases 7 et 8 | Réalisées en partie | Règles de signal et portefeuille ; reste à décider si d'autres analyses sont voulues |
 | Coûts plus réalistes | Piste proposée | Modèle de coûts moins simple que frais + glissement fixes |
-| Portefeuille multi-actifs | Piste proposée | Combiner plusieurs actifs |
 
 # 6. Récapitulatif : où trouver chaque fonctionnalité
 
@@ -316,6 +317,7 @@ Cette feuille de route sépare **trois choses** : ce qui attend une décision de
 | Robustesse et règles de signal | Analyse › Robustesse | `robustesse.py`, `regles.py` | `test_robustesse`, `test_regles` |
 | Diagnostic | Analyse › Diagnostic | `diagnostic.py` | `test_diagnostic` |
 | Régimes | Analyse › Régimes | `regimes.py` | `test_regimes` |
+| Portefeuille multi-actifs | Analyse › Comparaison actifs | `portefeuille.py` | `test_portefeuille` |
 | Exploration et scénarios | Résultat, Analyse › Scénarios | `analyse.py` | `test_analyse`, `test_phase4_ui` |
 | Navigation | toutes | `navigation.py` | `test_navigation` |
 | Introduction guidée | première visite | `onboarding.py` | `test_onboarding` |

@@ -451,6 +451,8 @@ Une section « **Que fait le prix après un signal ?** » donne le rendement moy
 
 **Comment l'interpréter.** Les chiffres suivent vos hypothèses courantes et portent sur le **Test propre à chaque actif**, calculé sur la totalité de ses données en cache (pas sur le filtre de dates). Comparez les actifs **entre eux**, pas à un objectif de rendement. Par défaut, TLT (obligations longues) est le seul à perdre sur le Test : le retour à la moyenne n'est pas une loi.
 
+**Onglet « Portefeuille ».** La stratégie tourne sur chaque actif du cache **séparément**, puis les rendements sont combinés **à parts égales avec rééquilibrage quotidien**, sur la période Test commune à tous les actifs. Un graphique compare le capital du portefeuille de la stratégie à celui du même mélange en achat-conservation ; un tableau donne rendement, volatilité, Sharpe et perte maximale du portefeuille et de chaque actif ; une matrice donne la corrélation des rendements de la stratégie. **Comment l'interpréter :** un portefeuille moins volatil n'est pas forcément meilleur, comparez le Sharpe et la perte maximale à la référence. La corrélation porte sur les rendements de la stratégie (souvent nuls hors position), pas sur les prix. Aucun coût de rééquilibrage n'est modélisé.
+
 **Pièges.** Regardez la colonne **Dernière barre (cache)** : dans la capture, SPY va jusqu'au 2026-12-09 et les autres actifs jusqu'au 2026-12-04, car seul SPY a été mis à jour. Comparer des actifs qui n'ont pas la même date de fin décale un peu leurs Tests. Un actif absent du tableau n'a pas encore été téléchargé. Cinq actifs ne font pas un échantillon statistique : voir l'« Univers élargi » (4.11).
 
 ## 4.14 Données › Traçabilité
