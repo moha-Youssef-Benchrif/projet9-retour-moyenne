@@ -1002,6 +1002,19 @@ if page == "Robustesse":
         ui.lecture("**Lecture** — Le filtre cherche à éviter d'acheter une baisse qui s'installe. Mais en retirant des entrées, il réduit aussi le nombre de transactions, "
                    "donc la fiabilité de la comparaison. Les trois fenêtres sont fixées d'avance : le Test n'a servi à en choisir aucune.")
 
+    with t_sortie:
+        st.caption("Mêmes entrées, mêmes coûts : chaque variante ne modifie **qu'un réglage de sortie** (durée maximale, stop de perte, stop sur z) par rapport à la barre latérale. "
+                   "Les valeurs testées sont fixées d'avance.")
+        tab_s = _sorties(prix, cle_rob)
+        ui.graphique(viz.fig_sorties(tab_s), alt="Rendement net du Réglage et du Test pour sept variantes de règles de sortie")
+        ui.tableau(tab_s, alt="Réglage et Test pour sept variantes de règles de sortie", pastilles=[], hauteur=min(36 * (len(tab_s) + 1) + 3, 400),
+                   formats={"Rendement net": pct, "Sharpe": lambda x: fmt.nombre(x, 2), "Perte maximale": pct, "Taux de gain": lambda x: pct(x, 0),
+                            "Sorties par retour à la moyenne": lambda x: pct(x, 0), "Valeur p (hasard)": lambda x: fmt.nombre(x, 3)},
+                   signe=["Rendement net"])
+        ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_sorties(tab_s))
+        ui.lecture("**Lecture** — Un garde-fou qui ne se déclenche jamais ne change aucun chiffre : l'échantillon n'en dit alors rien. Les stops servent surtout les cas rares "
+                   "(krach, tendance qui s'installe) ; l'absence d'effet sur le Test ne prouve pas qu'on peut s'en passer.")
+
 if page == "Diagnostic":
     st.caption("Question posée : la série de prix revient-elle vraiment vers sa moyenne, et la stratégie en tire-t-elle parti ? "
                "Les mesures ci-dessous **décrivent** le passé ; elles ne choisissent aucun paramètre.")
