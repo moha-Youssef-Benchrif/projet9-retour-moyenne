@@ -32,6 +32,7 @@ Carnet : `Projet9_RetourMoyenne.ipynb` (exécutable de haut en bas). Sources : [
 | `meanrev/statistiques.py` | Significativité : entrées au hasard (Monte Carlo), bootstrap par blocs, walk-forward, exposition égale |
 | `meanrev/regles.py` | Règles de signal alternatives (z-score, « acheter la baisse », z robuste) comparées avec le même moteur |
 | `meanrev/portefeuille.py` | Portefeuille équipondéré de la stratégie sur plusieurs actifs, corrélations, comparaison à l'achat-conservation |
+| `meanrev/couts.py` | Coût d'exécution qui dépend de la volatilité (scénarios) |
 | `meanrev/robustesse.py` | Robustesse : carte de sensibilité, coût d'équilibre, exécution à l'ouverture, sous-périodes, univers élargi, coût d'emprunt |
 | `meanrev/diagnostic.py` | Diagnostic : exposant de Hurst, test ADF, demi-vie, rendement après signal, taille de position par cible de volatilité, paires et cointégration |
 | `meanrev/analyse.py` | Analyse des résultats : rendements mensuels, Sharpe glissant, pires pertes avec dates et durées, fenêtre de zoom d'une transaction, comparaison de deux jeux d'hypothèses (A/B) |
@@ -47,12 +48,12 @@ Carnet : `Projet9_RetourMoyenne.ipynb` (exécutable de haut en bas). Sources : [
 | `identite.json` | Champs d'identité (auteur, établissement…) lus par les générateurs de documents |
 | `fonctionnalites/` | Catalogue illustré des fonctionnalités (PDF) : cartes mentales, schémas, visualisations, feuilles de route |
 | `guide/` | Guide d'utilisation du site (PDF) : texte, cartes mentales, captures réelles, génération |
-| `tests/` | 352 tests pytest (dont 6 tests par propriétés `hypothesis`) |
+| `tests/` | 359 tests pytest (dont 6 tests par propriétés `hypothesis`) |
 
 ## Ingénierie et livraison (phase 5)
 
 - **Intégration continue** (`.github/workflows/ci.yml`) : à chaque envoi, `ruff check .`, `mypy` et `pytest --cov` (seuil 88 %). Exécutée avec succès sur GitHub (Ubuntu, Python 3.11) le 2026-12-09 après correction d'une erreur de syntaxe du premier envoi ; la CI et la suite locale (Windows) donnent le même résultat. Couverture mesurée en local le 2026-12-09 : **92 %** des lignes et branches de `meanrev/` (l'interface `app.py` est exercée par `AppTest` mais n'est pas dans la mesure).
-- **Qualité de code** : `ruff` (E, W, F, I, B, UP, BLE ; la règle E501 sur la longueur des lignes est désactivée : les phrases françaises des lectures dépassent 160 caractères), `pre-commit`, annotations de types complètes sur dix-huit modules (`config`, `data`, `engine`, `metrics`, `partage`, `analyse`, `quiz`, `navigation`, `fmt`, `statistiques`, `regimes`, `robustesse`, `diagnostic`, `controles`, `onboarding`, `aide`, `regles`, `portefeuille`) vérifiées par `mypy`. Les modules d'affichage (`ui`, `viz`, `fiche`) et de lecture (`lecture`) **ne sont pas** vérifiés par `mypy` (nombreuses fonctions de tracé non annotées et faux positifs de `pandas-stubs`).
+- **Qualité de code** : `ruff` (E, W, F, I, B, UP, BLE ; la règle E501 sur la longueur des lignes est désactivée : les phrases françaises des lectures dépassent 160 caractères), `pre-commit`, annotations de types complètes sur dix-neuf modules (`config`, `data`, `engine`, `metrics`, `partage`, `analyse`, `quiz`, `navigation`, `fmt`, `statistiques`, `regimes`, `robustesse`, `diagnostic`, `controles`, `onboarding`, `aide`, `regles`, `portefeuille`, `couts`) vérifiées par `mypy`. Les modules d'affichage (`ui`, `viz`, `fiche`) et de lecture (`lecture`) **ne sont pas** vérifiés par `mypy` (nombreuses fonctions de tracé non annotées et faux positifs de `pandas-stubs`).
 - **Dépendances** : `requirements.lock` donne les versions exactes ; la suite complète (290 tests à ce moment-là) a été passée dans un environnement propre installé depuis ce fichier.
 - **Tests par propriétés** (`tests/test_causalite.py`) : `hypothesis` cherche des séries de prix et des hypothèses où changer le futur modifierait le passé (backtest, indicateurs, régimes, Sharpe glissant), où le décalage serait appliqué deux fois ou où les frais amélioreraient le résultat. Contrôle de sensibilité : une fuite injectée volontairement (z décalé d'une barre vers le futur, décalage oublié) est bien détectée.
 - **Source de secours** : si Yahoo échoue **et** qu'aucun cache Yahoo n'existe, l'application tente Stooq. Les prix de Stooq ne sont **pas ajustés des dividendes** : statut `secours` tracé, bandeau d'avertissement, jamais mélangés à une série Yahoo. **Limite constatée le 2026-12-09** : Stooq répond par une vérification de navigateur JavaScript aux clients automatiques ; elle n'est pas contournée, donc en conditions réelles ce secours est indisponible (l'échec est tracé avec les deux erreurs). Le repli est testé sur des réponses simulées.
@@ -66,6 +67,10 @@ Onglet **Règles de signal** de la page *Robustesse* : le z-score est comparé �
 ## Portefeuille multi-actifs (phase 8)
 
 Onglet **Portefeuille** de la page *Comparaison actifs* : la stratégie tourne sur chaque ETF du cache séparément (mêmes hypothèses), puis les rendements nets sont combinés à parts égales avec rééquilibrage quotidien, sur la période Test commune à tous les actifs, et comparés au même mélange en achat-conservation (`meanrev/portefeuille.py`). Corrélation des rendements de la stratégie entre actifs, nombre moyen d'actifs en position. Limites : aucun coût de rééquilibrage du portefeuille n'est modélisé, et ces cinq ETF ne couvrent pas tous les marchés.
+
+## Coût dépendant de la volatilité (phase 9)
+
+Sous-section de l'onglet **Coûts** (page *Robustesse*) : le coût par unité échangée devient frais + slippage de base + **facteur × volatilité quotidienne connue la veille** (`meanrev/couts.py`). Cinq facteurs en scénario (0 à 0,20) ; les positions ne changent pas ; le facteur 0 redonne exactement le résultat de base (vérifié par un test). Le facteur est un **scénario**, jamais mesuré : le projet n'a aucune donnée d'écart acheteur-vendeur.
 
 ## Guide d'utilisation (PDF)
 

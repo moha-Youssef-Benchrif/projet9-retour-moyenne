@@ -8,6 +8,7 @@ from meanrev import (
     analyse,
     config,
     controles,
+    couts,
     data,
     diagnostic,
     fiche,
@@ -845,6 +846,18 @@ if page == "Robustesse":
             ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_cout(eq0, eqbh, cout_courant, tour, m_t["rendement_total"]))
         ui.lecture("**Lecture** — La courbe recalcule le rendement net du Test pour d'autres coûts, avec exactement les mêmes positions : seul le prix "
                    "payé à chaque échange change. Plus le coût d'équilibre est loin du coût courant, plus le résultat est robuste aux frais.")
+        st.subheader("Un coût qui monte avec la volatilité")
+        st.caption("Le coût réel d'un ordre monte quand le marché s'agite. Scénarios : coût = frais + slippage de base + **facteur × volatilité quotidienne** connue la veille. "
+                   "Les positions sont inchangées ; le facteur est une **valeur de scénario**, jamais mesurée.")
+        tab_cv = couts.comparer_facteurs(bt_test, prix)
+        if tab_cv.empty:
+            st.info("Période de Test trop courte.")
+        else:
+            ui.graphique(viz.fig_cout_variable(tab_cv), alt="Rendement net du Test selon le facteur de volatilité du coût d'exécution")
+            ui.tableau(tab_cv, alt="Réglage du coût variable : coût moyen, rendement net, Sharpe et perte maximale", pastilles=[],
+                       formats={"Facteur de volatilité": lambda x: fmt.nombre(x, 2), "Coût moyen (bps)": lambda x: fmt.nombre(x, 1),
+                                "Rendement net": pct, "Sharpe": num, "Perte maximale": pct}, signe=["Rendement net"])
+            ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_cout_variable(tab_cv, couts.volatilite_aux_echanges(bt_test, prix)))
         st.subheader("Long/short : et le coût d'emprunt du short ?")
         st.caption("Scénarios : la stratégie long/short sur le Test, pour plusieurs taux d'emprunt annuels. Ces taux sont des **valeurs de scénario**, "
                    "jamais mesurées. Indépendant du mode choisi dans la barre latérale.")

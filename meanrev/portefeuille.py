@@ -19,7 +19,7 @@ from .engine import backtest, drawdown
 from .metrics import dates_separation
 
 
-def _mesures(ret: pd.Series, p: Params) -> dict[str, float]:
+def mesures(ret: pd.Series, p: Params) -> dict[str, float]:
     """Rendement total, annualisé, volatilité, Sharpe et perte maximale d'une série de rendements quotidiens (NaN si incalculable)."""
     nan = float("nan")
     n = len(ret)
@@ -61,8 +61,8 @@ def construire(series: dict[str, pd.Series], p: Params) -> dict | None:
     strat = pd.DataFrame(rets)
     achat = pd.DataFrame(bh)
     port, ref = strat.mean(axis=1), achat.mean(axis=1)
-    lignes = [{"Ligne": "Portefeuille de la stratégie", **_mesures(port, p)}, {"Ligne": "Portefeuille achat-conservation", **_mesures(ref, p)}]
-    lignes += [{"Ligne": f"{t} seul (stratégie)", **_mesures(strat[t], p)} for t in strat.columns]
+    lignes = [{"Ligne": "Portefeuille de la stratégie", **mesures(port, p)}, {"Ligne": "Portefeuille achat-conservation", **mesures(ref, p)}]
+    lignes += [{"Ligne": f"{t} seul (stratégie)", **mesures(strat[t], p)} for t in strat.columns]
     expose = pd.DataFrame({t: (backtest(communes[t], p, debut=d["debut_test"], fin=d["fin_test"]).df["exposition"] != 0) for t in strat.columns})
     capital = pd.DataFrame({"Portefeuille de la stratégie": p.capital * (1 + port).cumprod(),
                             "Portefeuille achat-conservation": p.capital * (1 + ref).cumprod()})

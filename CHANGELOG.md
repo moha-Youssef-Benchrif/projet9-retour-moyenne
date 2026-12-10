@@ -3,6 +3,16 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versionnage [SemVer](https://semver.org/lang/fr/).
 Projet éducatif d'analyse historique : rien ici n'est un conseil en investissement.
 
+## [Non publié] — Phase 9 : coût dépendant de la volatilité
+
+### Ajouté
+- `meanrev/couts.py` : coût d'exécution = frais + slippage de base + facteur × volatilité quotidienne connue la veille ; cinq facteurs en scénario, coût moyen payé, rendement net, Sharpe, perte maximale ; volatilité aux jours d'échange.
+- Sous-section « Un coût qui monte avec la volatilité » dans l'onglet Coûts de la page Robustesse (graphique, tableau, lecture prudente).
+- 7 tests (`tests/test_couts.py`) : facteur 0 identique au résultat de base, monotonie, causalité de la volatilité, positions inchangées, page. 359 au total ; `mypy` sur dix-neuf modules.
+
+### Limites connues
+- Le facteur est un scénario : aucun écart acheteur-vendeur, aucune profondeur de carnet ni donnée intrajournalière n'est disponible.
+
 ## [Non publié] — Phase 8 : portefeuille multi-actifs
 
 ### Ajouté

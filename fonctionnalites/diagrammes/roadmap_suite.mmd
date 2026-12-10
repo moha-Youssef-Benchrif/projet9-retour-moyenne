@@ -2,7 +2,9 @@
 flowchart LR
     N["Aujourd'hui<br/>v1.0.0 + outils de soutenance et guides"] --> A["À finaliser<br/>(décisions de l'auteur)"]
     N --> B["Limites connues<br/>à lever si possible"]
-    N --> C["Pistes d'analyse<br/>proposées, non décidées"]
+    N --> C["Pistes restantes<br/>proposées, non décidées"]
+    C --> C1["Mesurer les coûts réels<br/>(données intrajournalières)"]
+    C --> C2["Autres classes d'actifs<br/>ou marchés hors États-Unis"]
     A --> A1["Renseigner identite.json<br/>(auteur, établissement…)"]
     A --> A2["Versionner ou non<br/>le PDF du dossier"]
     B --> B1["Image Docker jamais construite"]
@@ -10,7 +12,6 @@ flowchart LR
     B --> B3["mypy exclut ui, viz,<br/>fiche, lecture"]
     B --> B4["Accessibilité :<br/>pas de test avec lecteur d'écran"]
     B --> B5["Démo et répétition<br/>jamais jouées devant un public"]
-    C --> C3["Modèle de coûts plus réaliste"]
     style A fill:#fff3e0,stroke:#c0652b
     style B fill:#fbe9e7,stroke:#b23a3a
     style C fill:#eef1f4,stroke:#5b7083,stroke-dasharray: 5 3

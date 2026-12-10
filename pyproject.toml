@@ -47,7 +47,7 @@ files = [
   "meanrev/config.py", "meanrev/data.py", "meanrev/engine.py", "meanrev/metrics.py", "meanrev/partage.py",
   "meanrev/analyse.py", "meanrev/quiz.py", "meanrev/navigation.py", "meanrev/fmt.py",
   "meanrev/statistiques.py", "meanrev/regimes.py", "meanrev/robustesse.py", "meanrev/diagnostic.py",
-  "meanrev/controles.py", "meanrev/onboarding.py", "meanrev/aide.py", "meanrev/regles.py", "meanrev/portefeuille.py",
+  "meanrev/controles.py", "meanrev/onboarding.py", "meanrev/aide.py", "meanrev/regles.py", "meanrev/portefeuille.py", "meanrev/couts.py",
 ]
 disallow_untyped_defs = true
 warn_unused_ignores = true

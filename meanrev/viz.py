@@ -458,3 +458,14 @@ def fig_portefeuille(capital) -> go.Figure:
     for col, c, dash in (("Portefeuille de la stratégie", ENCRE, "solid"), ("Portefeuille achat-conservation", ARDOISE, "dot")):
         fig.add_trace(go.Scatter(x=capital.index, y=capital[col], name=col, mode="lines", line=dict(color=c, width=2, dash=dash)))
     return fig
+
+
+def fig_cout_variable(tab) -> go.Figure:
+    """Rendement net du Test selon le facteur de volatilité du coût d'exécution (le facteur 0 est le modèle de base)."""
+    fig = _base("Rendement net quand le coût dépend de la volatilité", "Rendement net (%)", 340)
+    fig.update_layout(xaxis_title="Facteur de volatilité (coût supplémentaire = facteur × volatilité quotidienne)", hovermode="x unified")
+    x = [f"{f:g}".replace(".", ",") for f in tab["Facteur de volatilité"]]
+    fig.update_xaxes(type="category")
+    fig.add_trace(go.Bar(x=x, y=tab["Rendement net"] * 100, marker_color=ENCRE,
+                         customdata=tab["Coût moyen (bps)"], hovertemplate="%{y:.1f} % — coût moyen %{customdata:.1f} bps<extra></extra>"))
+    return fig

@@ -147,12 +147,13 @@ Quatre outils, tous sur la page *Analyse › Significativité*.
 
 ## 3.5 Robustesse : le résultat résiste-t-il aux changements ?
 
-Sept contrôles, tous sur la page *Analyse › Robustesse*.
+Huit contrôles, tous sur la page *Analyse › Robustesse*.
 
 | Contrôle | Idée |
 |---|---|
 | Carte de sensibilité | Refaire le calcul pour chaque couple (fenêtre, seuil) **sur le Réglage seul** : on cherche un plateau, pas un pic isolé |
 | Coût d'équilibre | À partir de quel coût par échange le rendement net disparaît-il ? |
+| Coût variable | Le coût monte avec la volatilité de la veille (cinq scénarios, jamais mesurés) ; le facteur 0 redonne le modèle de base |
 | Exécution | Prix de clôture contre ouverture de la barre suivante |
 | Sous-périodes | Performance année par année |
 | Univers élargi | 20 ETF : si on teste beaucoup d'actifs, certains « réussissent » par chance ; correction de Bonferroni |
@@ -249,7 +250,7 @@ Les champs d'identité (auteur, établissement, encadrant…) se renseignent dan
 | Tests | Suite `pytest` sur données synthétiques ou réseau simulé : aucun accès à Yahoo requis (inventaire en annexe D) |
 | Tests par propriétés | `hypothesis` cherche des séries où changer le futur modifierait le passé, où le décalage serait appliqué deux fois ou où les frais amélioreraient le résultat ; des fuites injectées volontairement sont bien détectées |
 | Intégration continue | GitHub Actions : `ruff`, `mypy`, `pytest` avec couverture (seuil 88 %, 92 % mesuré) |
-| Types | `mypy` vérifie dix-huit modules ; `ui`, `viz`, `fiche` et `lecture` ne le sont pas |
+| Types | `mypy` vérifie dix-neuf modules ; `ui`, `viz`, `fiche` et `lecture` ne le sont pas |
 | Dépendances | `requirements.txt` (exécution), `requirements-dev.txt`, `requirements.lock` (versions exactes testées) |
 | Docker | `Dockerfile` d'exécution écrit, **jamais construit** sur la machine de développement |
 | Versionnement | Version 1.0.0, journal des modifications, balise git `v1.0.0` |
@@ -286,6 +287,7 @@ Le projet s'est construit par phases. Les dates et nombres de tests viennent du 
 | Guide d'utilisation | PDF d'utilisation et d'interprétation | — | 334 |
 | 7 · Règles de signal | Onglet « Règles de signal » (Robustesse), `regles.py`, option `score` du moteur | Robustesse | 344 |
 | 8 · Portefeuille | Onglet « Portefeuille » (Comparaison actifs), `portefeuille.py` | Comparaison actifs | 352 |
+| 9 · Coût variable | Sous-section de l'onglet Coûts (Robustesse), `couts.py` | Robustesse | 359 |
 
 ## 5.2 Ce qui reste, honnêtement
 
@@ -302,8 +304,9 @@ Cette feuille de route sépare **trois choses** : ce qui attend une décision de
 | Typage | Limite connue | `mypy` exclut `ui`, `viz`, `fiche`, `lecture` |
 | Accessibilité | Limite connue | Pas de test avec un lecteur d'écran |
 | Soutenance | Limite connue | Démonstration et répétition jamais jouées devant un public : le minutage est une cible |
-| Phases 7 et 8 | Réalisées en partie | Règles de signal et portefeuille ; reste à décider si d'autres analyses sont voulues |
-| Coûts plus réalistes | Piste proposée | Modèle de coûts moins simple que frais + glissement fixes |
+| Mesure des coûts réels | Piste proposée | Nécessite des données intrajournalières ou d'écart acheteur-vendeur, absentes du projet |
+| Autres marchés | Piste proposée | Actifs hors États-Unis ou autres classes d'actifs |
+| Phases 7 à 9 | Réalisées en partie | Règles de signal, portefeuille, coût variable ; reste à décider si d'autres analyses sont voulues |
 
 # 6. Récapitulatif : où trouver chaque fonctionnalité
 
@@ -314,7 +317,7 @@ Cette feuille de route sépare **trois choses** : ce qui attend une décision de
 | Capital, drawdown, transactions | Résultat | `engine.py`, `metrics.py` | `test_engine` |
 | Réglage / Test | Analyse › Réglage vs Test | `metrics.py` | `test_engine` |
 | Significativité | Analyse › Significativité | `statistiques.py` | `test_statistiques` |
-| Robustesse et règles de signal | Analyse › Robustesse | `robustesse.py`, `regles.py` | `test_robustesse`, `test_regles` |
+| Robustesse, règles de signal, coût variable | Analyse › Robustesse | `robustesse.py`, `regles.py`, `couts.py` | `test_robustesse`, `test_regles`, `test_couts` |
 | Diagnostic | Analyse › Diagnostic | `diagnostic.py` | `test_diagnostic` |
 | Régimes | Analyse › Régimes | `regimes.py` | `test_regimes` |
 | Portefeuille multi-actifs | Analyse › Comparaison actifs | `portefeuille.py` | `test_portefeuille` |

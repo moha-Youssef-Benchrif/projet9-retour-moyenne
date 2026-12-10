@@ -4,7 +4,7 @@ flowchart TD
     B --> C["git push"]
     C --> D["GitHub Actions<br/>Ubuntu · Python 3.11"]
     D --> E["ruff check"]
-    E --> F["mypy<br/>18 modules"]
+    E --> F["mypy<br/>19 modules"]
     F --> G["pytest + couverture<br/>seuil 88 %"]
     G --> H["Rapport de couverture<br/>(92 % mesuré)"]
     G -.-> I["Tests par propriétés<br/>hypothesis : le futur ne change pas le passé"]

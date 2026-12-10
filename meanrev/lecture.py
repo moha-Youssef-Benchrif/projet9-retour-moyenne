@@ -380,6 +380,23 @@ def lecture_portefeuille(res: dict | None) -> list[str]:
     return out
 
 
+def lecture_cout_variable(tab: pd.DataFrame, vol: dict) -> list[str]:
+    """Coût dépendant de la volatilité : ce que le facteur coûte au rendement, et si les ordres tombent dans les périodes agitées."""
+    if tab.empty:
+        return []
+    base, fort = tab.iloc[0], tab.iloc[-1]
+    out = [f"Sans supplément (facteur 0), le coût moyen est de **{fmt.nombre(base['Coût moyen (bps)'], 1)} bps** par unité échangée et le rendement net du Test de "
+           f"**{fmt.pct(base['Rendement net'])}**. Avec un facteur de {fmt.nombre(fort['Facteur de volatilité'], 2)}, le coût moyen monte à "
+           f"**{fmt.nombre(fort['Coût moyen (bps)'], 1)} bps** et le rendement net à **{fmt.pct(fort['Rendement net'])}**."]
+    if not (pd.isna(vol.get("aux_echanges")) or pd.isna(vol.get("tous_jours"))):
+        sens = "plus agitée" if vol["aux_echanges"] > vol["tous_jours"] else "pas plus agitée"
+        out.append(f"Les jours d'échange, la volatilité quotidienne moyenne est de {fmt.nombre(vol['aux_echanges'], 2)} % contre {fmt.nombre(vol['tous_jours'], 2)} % "
+                   f"sur l'ensemble du Test : la stratégie échange dans une période {sens} que la moyenne.")
+    out.append("Le facteur est un **scénario** : aucun écart acheteur-vendeur ni carnet d'ordres n'est mesuré dans le projet. Ce tableau montre jusqu'où un coût "
+               "d'exécution plus réaliste peut entamer le résultat, il ne dit pas quel coût vous paieriez.")
+    return out
+
+
 def lecture_panorama(synth: dict) -> list[str]:
     """Univers élargi : combien d'actifs franchissent le seuil, combien le feraient par hasard, correction des essais multiples."""
     if not synth:
