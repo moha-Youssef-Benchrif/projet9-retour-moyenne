@@ -361,6 +361,31 @@ def lecture_regles(tab: pd.DataFrame) -> list[str]:
     return out
 
 
+def lecture_filtres(tab: pd.DataFrame) -> list[str]:
+    """Filtre de tendance : ce que montrent les chiffres, sans recommander de fenêtre."""
+    if tab.empty:
+        return []
+    test = tab[tab["Période"] == "Test"]
+    reg = tab[tab["Période"] == "Réglage"]
+    base = test.iloc[0]
+    out = [f"Sur le Test, sans filtre : **{fmt.pct(base['Rendement net'])}** net, **{int(base['Transactions'])}** transaction(s)."]
+    for _, r in test.iloc[1:].iterrows():
+        evites = int(base["Transactions"]) - int(r["Transactions"])
+        out.append(f"**{r['Filtre']}** : {fmt.pct(r['Rendement net'])} net, {int(r['Transactions'])} transaction(s) "
+                   f"({evites} de moins qu'en base), valeur p {fmt.nombre(r['Valeur p (hasard)'], 3)}.")
+    meilleur_reglage = cast(Any, reg).loc[reg["Rendement net"].idxmax(), "Filtre"]
+    meilleur_test = cast(Any, test).loc[test["Rendement net"].idxmax(), "Filtre"]
+    if meilleur_reglage != meilleur_test:
+        out.append(f"Le classement change entre les deux périodes (premier sur le Réglage : {meilleur_reglage} ; sur le Test : {meilleur_test}) : "
+                   "un filtre qui aide sur une période n'est pas garanti d'aider sur l'autre.")
+    peu = [r["Filtre"] for _, r in test.iterrows() if r["Transactions"] < 30]
+    if peu:
+        out.append("Moins de 30 transactions sur le Test pour : " + ", ".join(peu) + " ; un filtre retire des transactions, ce qui rend l'écart encore plus fragile.")
+    out.append("Les fenêtres (50, 100, 200 jours) sont fixées d'avance et non optimisées. Un filtre qui retire surtout des entrées perdantes peut aussi retirer des "
+               "entrées gagnantes : comparer le nombre de transactions et la valeur p, pas seulement le rendement.")
+    return out
+
+
 def lecture_portefeuille(res: dict | None) -> list[str]:
     """Portefeuille multi-actifs : ce que montrent les chiffres, diversification et limites, sans conclure."""
     if not res:

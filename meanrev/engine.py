@@ -56,7 +56,7 @@ def indicateurs(prix: pd.Series, fenetre: int, k_bandes: float = 2.0) -> pd.Data
 # ----------------------------------------------------------------------------------------
 # Machine à états des signaux
 # ----------------------------------------------------------------------------------------
-def generer_etats(z: np.ndarray, prix: np.ndarray, p: Params, premier_trade: int = 0) -> tuple[np.ndarray, np.ndarray]:
+def generer_etats(z: np.ndarray, prix: np.ndarray, p: Params, premier_trade: int = 0, tendance: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
     """Calcule l'état voulu à la clôture de chaque barre : +1 long, -1 short, 0 flat.
 
     Règles :
@@ -67,6 +67,8 @@ def generer_etats(z: np.ndarray, prix: np.ndarray, p: Params, premier_trade: int
     * Une barre de sortie ne peut pas être aussi une barre d'entrée : pas de retournement direct,
       une position inverse nécessite d'abord un état flat.
     * Aucune entrée avant l'indice `premier_trade` (début de la période évaluée).
+    * `tendance` (facultatif, phase 14) : +1 haussière, -1 baissière, 0 inconnue ; un long n'est ouvert qu'en tendance haussière, un short qu'en
+      tendance baissière. Le filtre ne porte que sur les ENTRÉES : une position ouverte suit ses règles de sortie habituelles.
     """
     n = len(z)
     etat = np.zeros(n, dtype=int)
@@ -89,9 +91,10 @@ def generer_etats(z: np.ndarray, prix: np.ndarray, p: Params, premier_trade: int
                 elif duree:
                     cur, raison[i] = 0, "durée maximale"
         elif i >= max(premier_trade, 1) and not np.isnan(zi) and not np.isnan(z[i - 1]):
-            if zi <= -p.seuil_entree and z[i - 1] > -p.seuil_entree:
+            tend = 0 if tendance is None else tendance[i]
+            if zi <= -p.seuil_entree and z[i - 1] > -p.seuil_entree and (tendance is None or tend > 0):
                 cur = 1
-            elif p.mode == "long_short" and zi >= p.seuil_entree and z[i - 1] < p.seuil_entree:
+            elif p.mode == "long_short" and zi >= p.seuil_entree and z[i - 1] < p.seuil_entree and (tendance is None or tend < 0):
                 cur = -1
             if cur != 0:
                 i_entree, p_entree = i, prix[i]
@@ -144,7 +147,7 @@ class Backtest:
     avertissements: list = field(default_factory=list)
 
 
-def backtest(prix: pd.Series, p: Params, debut: pd.Timestamp | str | None = None, fin: pd.Timestamp | str | None = None, ouverture: pd.Series | None = None, score: pd.Series | None = None) -> Backtest:
+def backtest(prix: pd.Series, p: Params, debut: pd.Timestamp | str | None = None, fin: pd.Timestamp | str | None = None, ouverture: pd.Series | None = None, score: pd.Series | None = None, tendance: pd.Series | None = None) -> Backtest:
     """Backtest causal sur [debut, fin].
 
     Les observations AVANT `debut` initialisent seulement les fenêtres glissantes : aucune position
@@ -152,6 +155,7 @@ def backtest(prix: pd.Series, p: Params, debut: pd.Timestamp | str | None = None
     le passé (tout est causal), ce qui permet d'optimiser sur le Réglage sans voir le Test.
     `score` : série CAUSALE de remplacement du z-score (même convention : négatif = survendu), fournie par `regles` ; le moteur, les stops, les coûts
     et les transactions sont inchangés. Sans `score`, le z-score classique est utilisé.
+    `tendance` : série CAUSALE (+1 haussière, -1 baissière, 0 inconnue), fournie par `filtre` : elle ne conditionne que les entrées (phase 14).
     `ouverture` : prix d'ouverture ajustés (même échelle que `prix`), obligatoires si `p.execution == "ouverture"`.
     """
     p.valider()
@@ -171,7 +175,8 @@ def backtest(prix: pd.Series, p: Params, debut: pd.Timestamp | str | None = None
     if score is not None:
         ind["z"] = score.reindex(prix.index)
     i0 = int(prix.index.searchsorted(pd.Timestamp(debut))) if debut is not None else 0
-    etat_arr, raison = generer_etats(ind["z"].to_numpy(), prix.to_numpy(), p, premier_trade=i0)
+    tend_arr = None if tendance is None else tendance.reindex(prix.index).fillna(0).to_numpy()
+    etat_arr, raison = generer_etats(ind["z"].to_numpy(), prix.to_numpy(), p, premier_trade=i0, tendance=tend_arr)
     etat = pd.Series(etat_arr, index=prix.index)
     tailles, sans_vol = tailles_positions(etat_arr, prix, p)
     if sans_vol:

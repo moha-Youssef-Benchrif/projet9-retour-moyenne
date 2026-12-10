@@ -12,6 +12,7 @@ from meanrev import (
     data,
     diagnostic,
     fiche,
+    filtre,
     fmt,
     lecture,
     navigation,
@@ -400,6 +401,11 @@ def _emprunt(_prix, cle):
 @st.cache_data(show_spinner=False, max_entries=8)
 def _regles(_prix, cle):
     return regles.comparer_regles(_prix, params)
+
+
+@st.cache_data(show_spinner=False, max_entries=8)
+def _filtres(_prix, cle):
+    return filtre.comparer_filtres(_prix, params)
 
 
 @st.cache_data(show_spinner=False, max_entries=8)
@@ -798,7 +804,7 @@ if page == "Robustesse":
     st.caption("Question posée : le résultat tient-il quand on change un peu les réglages, les coûts, le moment d'exécution, la période ou l'actif ? "
                "Aucun outil ne choisit un paramètre : ils mesurent la **fragilité** du résultat.")
     cle_rob = (ticker, str(periode), tuple(sorted(params.dict().items())), str(prix.index[-1].date()), len(prix))
-    t_sens, t_cout, t_exec, t_ann, t_univ, t_regle = st.tabs(["Sensibilité", "Coûts", "Exécution", "Sous-périodes", "Univers élargi", "Règles de signal"])
+    t_sens, t_cout, t_exec, t_ann, t_univ, t_regle, t_filtre = st.tabs(["Sensibilité", "Coûts", "Exécution", "Sous-périodes", "Univers élargi", "Règles de signal", "Filtre de tendance"])
 
     with t_sens:
         carte = _carte(prix, cle_rob)
@@ -976,6 +982,19 @@ if page == "Robustesse":
         ui.lecture("**Lecture** — Si une règle plus simple fait presque aussi bien, la complexité du z-score n'apporte pas grand-chose ; si elle fait nettement moins bien, "
                    "l'écart à la moyenne porte une information que le simple recul récent n'a pas. Avec 500 tirages, la plus petite valeur p possible est environ 0,002 ; "
                    "une valeur p ne prouve pas qu'une règle « marche ».")
+
+    with t_filtre:
+        st.caption("Même stratégie, mêmes seuils, mêmes stops, mêmes coûts : seules les **entrées autorisées** changent. Un long n'est ouvert que si le prix de clôture "
+                   "est au-dessus de sa moyenne mobile (un short, en mode long/short, que s'il est en dessous). Les positions déjà ouvertes suivent leurs règles de sortie habituelles.")
+        tab_f = _filtres(prix, cle_rob)
+        ui.graphique(viz.fig_filtres(tab_f), alt="Rendement net du Réglage et du Test sans filtre et avec trois filtres de tendance")
+        ui.tableau(tab_f, alt="Réglage et Test sans filtre et avec trois filtres de tendance", pastilles=[], hauteur=min(36 * (len(tab_f) + 1) + 3, 400),
+                   formats={"Rendement net": pct, "Sharpe": lambda x: fmt.nombre(x, 2), "Perte maximale": pct, "Taux de gain": lambda x: pct(x, 0),
+                            "Temps exposé": lambda x: pct(x, 0), "Valeur p (hasard)": lambda x: fmt.nombre(x, 3)},
+                   signe=["Rendement net"])
+        ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_filtres(tab_f))
+        ui.lecture("**Lecture** — Le filtre cherche à éviter d'acheter une baisse qui s'installe. Mais en retirant des entrées, il réduit aussi le nombre de transactions, "
+                   "donc la fiabilité de la comparaison. Les trois fenêtres sont fixées d'avance : le Test n'a servi à en choisir aucune.")
 
 if page == "Diagnostic":
     st.caption("Question posée : la série de prix revient-elle vraiment vers sa moyenne, et la stratégie en tire-t-elle parti ? "

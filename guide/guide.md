@@ -419,6 +419,8 @@ Chaque fiche suit le même plan : **À quoi sert-elle ?** · **Ce que vous voyez
 
 **Onglet « Règles de signal ».** Trois détecteurs d'écart avec **les mêmes seuils, stops et coûts** : le z-score (base), « acheter la baisse » (rendement sur 5 jours rapporté à la volatilité, sans moyenne) et un z robuste fondé sur la médiane. Le graphique et le tableau donnent, pour le Réglage et le Test, le rendement net, le Sharpe, la perte maximale, le nombre de transactions et la valeur p face au hasard. **Comment l'interpréter :** si une règle plus simple fait presque aussi bien, le z-score n'apporte pas grand-chose ; un classement qui change entre Réglage et Test ne se transporte pas. Les seuils ont été pensés pour le z-score : la comparaison peut désavantager les autres règles et ne désigne aucune règle gagnante.
 
+**Onglet « Filtre de tendance ».** La même stratégie, mais un achat n'est permis que si le prix est au-dessus de sa moyenne mobile (50, 100 ou 200 jours, fixées d'avance). Le filtre ne touche que les **entrées** : sorties, stops et coûts sont inchangés. Le tableau donne, pour le Réglage et le Test, le rendement net, le Sharpe, la perte maximale, le nombre de transactions et la valeur p. **Comment l'interpréter :** un filtre retire des transactions, perdantes comme gagnantes, et réduit la fiabilité de la comparaison ; regardez le nombre de transactions avant le rendement.
+
 **Pièges.** Ces outils **ne choisissent aucun paramètre** : ils mesurent la fragilité. Les actifs d'un même marché sont **corrélés** : leurs résultats ne sont pas indépendants.
 
 ## 4.12 Analyse › Diagnostic

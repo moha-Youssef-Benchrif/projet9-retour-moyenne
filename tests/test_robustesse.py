@@ -343,10 +343,10 @@ def test_tableau_des_hypotheses_mentionne_execution_et_emprunt():
 
 
 # ------------------------------------------------------------------------------------------ page Robustesse
-def test_page_robustesse_s_affiche_avec_ses_six_onglets(cache_synthetique):
+def test_page_robustesse_s_affiche_avec_ses_sept_onglets(cache_synthetique):
     at = appli("Robustesse", termine=True).run()
     assert not at.exception
-    assert [t.label for t in at.tabs] == ["Sensibilité", "Coûts", "Exécution", "Sous-périodes", "Univers élargi", "Règles de signal"]
+    assert [t.label for t in at.tabs] == ["Sensibilité", "Coûts", "Exécution", "Sous-périodes", "Univers élargi", "Règles de signal", "Filtre de tendance"]
     libelles = " ".join(m.label for m in at.metric)
     for attendu in ("Cellules fiables", "Coût courant", "Rendement nul à", "Équilibre vs réf.", "Rotation annuelle"):
         assert attendu in libelles
@@ -394,3 +394,17 @@ def test_glossaire_et_limites_couvrent_les_phases_7_a_9():
     assert {"Règle de signal", "Z robuste (médiane)", "Portefeuille équipondéré", "Coût dépendant de la volatilité"} <= termes
     assert any("Règles de signal et portefeuille" in lim for lim in aide.LIMITES)
     assert any("Coût dépendant de la volatilité" in lim for lim in aide.LIMITES)
+
+
+def test_l_onglet_filtre_de_tendance_affiche_les_quatre_variantes_et_une_lecture_prudente(cache_synthetique):
+    at = appli("Robustesse", termine=True).run()
+    assert not at.exception
+    textes = " ".join(m.value for m in at.markdown)
+    assert any("entrées autorisées" in c.value for c in at.caption)
+    assert "fixées d'avance" in textes
+
+
+def test_glossaire_et_limites_couvrent_le_filtre_de_tendance():
+    from meanrev import aide
+    assert "Filtre de tendance" in {g[0] for g in aide.GLOSSAIRE}
+    assert any("Filtre de tendance" in lim for lim in aide.LIMITES)

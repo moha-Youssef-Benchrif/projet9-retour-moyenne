@@ -453,6 +453,17 @@ def fig_regles(tab: Any) -> go.Figure:
     return fig
 
 
+def fig_filtres(tab: Any) -> go.Figure:
+    """Rendement net par filtre de tendance sur les entrées, Réglage et Test (mêmes hypothèses, seules les entrées autorisées changent)."""
+    fig = _base("Rendement net selon le filtre de tendance", "Rendement net (%)", 360)
+    fig.update_layout(xaxis_title="Filtre sur les entrées", barmode="group", hovermode="x unified")
+    for periode, c in (("Réglage", ARDOISE), ("Test", ENCRE)):
+        t = tab[tab["Période"] == periode]
+        fig.add_trace(go.Bar(x=t["Filtre"], y=t["Rendement net"] * 100, name=periode, marker_color=c,
+                             hovertemplate="%{y:.1f} %<extra>" + periode + "</extra>"))
+    return fig
+
+
 def fig_portefeuille(capital: Any) -> go.Figure:
     """Capital du portefeuille équipondéré (stratégie et achat-conservation) sur la période Test commune."""
     fig = _base("Portefeuille équipondéré : stratégie et achat-conservation", "Capital (USD)", 380)

@@ -158,6 +158,7 @@ Huit contrôles, tous sur la page *Analyse › Robustesse*.
 | Sous-périodes | Performance année par année |
 | Univers élargi | 20 ETF : si on teste beaucoup d'actifs, certains « réussissent » par chance ; correction de Bonferroni |
 | Coût d'emprunt | Effet de plusieurs taux sur les positions short |
+| Filtre de tendance | N'autorise un achat que si le prix est au-dessus de sa moyenne mobile (50, 100, 200 jours) ; ne touche que les entrées ; aucun filtre gagnant désigné |
 | Règles de signal | Le z-score face à « acheter la baisse » et à un z robuste (médiane), avec les mêmes seuils et coûts ; aucune règle gagnante désignée |
 
 <figure><img src="build/v_sensibilite.png" alt="Carte de sensibilité"><figcaption>Figure 3.3. Carte de sensibilité du Sharpe net sur le Réglage (SPY, hypothèses par défaut hors fenêtre et seuil). Une cellule isolée au milieu de cases médiocres est suspecte ; une zone de cases voisines proches est rassurante.</figcaption></figure>
@@ -293,6 +294,7 @@ Le projet s'est construit par phases. Les dates et nombres de tests viennent du 
 | 11 · Typage complet | `mypy` sur les 23 modules de `meanrev/` | — | 360 |
 | 12 · Garde-fou d'honnêteté | Test qui refuse toute promesse de gain dans les textes ; seuil de couverture à 90 % | — | 371 |
 | 13 · Couverture des figures et lectures | Tests des figures walk-forward, panorama, paires ; lectures sur entrées vides | — | 375 |
+| 14 · Filtre de tendance | Onglet « Filtre de tendance » (Robustesse), `filtre.py`, option `tendance` du moteur | Robustesse | 387 |
 
 ## 5.2 Ce qui reste, honnêtement
 

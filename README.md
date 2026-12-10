@@ -48,7 +48,7 @@ Carnet : `Projet9_RetourMoyenne.ipynb` (exécutable de haut en bas). Sources : [
 | `identite.json` | Champs d'identité (auteur, établissement…) lus par les générateurs de documents |
 | `fonctionnalites/` | Catalogue illustré des fonctionnalités (PDF) : cartes mentales, schémas, visualisations, feuilles de route |
 | `guide/` | Guide d'utilisation du site (PDF) : texte, cartes mentales, captures réelles, génération |
-| `tests/` | 375 tests pytest (dont 6 tests par propriétés `hypothesis`) |
+| `tests/` | 387 tests pytest (dont 6 tests par propriétés `hypothesis`) |
 
 ## Ingénierie et livraison (phase 5)
 
@@ -67,6 +67,10 @@ Onglet **Règles de signal** de la page *Robustesse* : le z-score est comparé �
 ## Portefeuille multi-actifs (phase 8)
 
 Onglet **Portefeuille** de la page *Comparaison actifs* : la stratégie tourne sur chaque ETF du cache séparément (mêmes hypothèses), puis les rendements nets sont combinés à parts égales avec rééquilibrage quotidien, sur la période Test commune à tous les actifs, et comparés au même mélange en achat-conservation (`meanrev/portefeuille.py`). Corrélation des rendements de la stratégie entre actifs, nombre moyen d'actifs en position. Limites : aucun coût de rééquilibrage du portefeuille n'est modélisé, et ces cinq ETF ne couvrent pas tous les marchés.
+
+## Filtre de tendance (phase 14)
+
+Onglet **Filtre de tendance** de la page *Robustesse* : un achat n'est permis que si le prix de clôture est au-dessus de sa moyenne mobile (50, 100 ou 200 jours, fixées d'avance et non optimisées) ; en mode long/short, un short seulement en dessous. Le filtre ne porte que sur les entrées ; sorties, stops, durée maximale, décalage et coûts sont inchangés (`meanrev/filtre.py`, option `tendance` du moteur, causale). Sur le cache SPY (Test, réglages par défaut), le filtre retire des transactions : 36 en base contre 25 (200 jours), 17 (100 jours) et 5 (50 jours), avec un rendement net de 84,1 % en base contre 44,5 %, 34,7 % et 10,4 %. Ces chiffres décrivent le passé de cet actif ; ils ne disent pas qu'un filtre est « meilleur ». La valeur p est ≈ 0,002 sauf pour 50 jours (0,008, 5 transactions seulement).
 
 ## Coût dépendant de la volatilité (phase 9)
 

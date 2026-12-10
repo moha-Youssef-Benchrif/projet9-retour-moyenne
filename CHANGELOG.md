@@ -3,6 +3,19 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versionnage [SemVer](https://semver.org/lang/fr/).
 Projet éducatif d'analyse historique : rien ici n'est un conseil en investissement.
 
+## [Non publié] — Phase 14 : filtre de tendance sur les entrées
+
+Demandée par l'utilisateur après la clôture de la phase 13 ; le contenu a été choisi par l'assistant (aucune définition fournie). Le calcul de base est inchangé : sans filtre, le moteur est identique (testé).
+
+### Ajouté
+- `meanrev/filtre.py` : `tendance(prix, fen)` (+1/−1/0, causale) et `comparer_filtres` (sans filtre, 50, 100, 200 jours ; Réglage et Test ; valeur p par entrées au hasard sur le Test).
+- `engine.backtest(..., tendance=...)` et `generer_etats(..., tendance=...)` : un long n'est ouvert qu'en tendance haussière, un short qu'en tendance baissière ; les sorties ne sont pas touchées.
+- Onglet « Filtre de tendance » (page Robustesse, 7 onglets), `viz.fig_filtres`, `lecture.lecture_filtres`, terme de glossaire et limite associés.
+- `tests/test_filtre.py` (10 tests : causalité, neutralité d'un filtre toujours haussier, sous-ensemble des transactions de base, modes long/short) et 2 tests d'interface. 387 tests ; `mypy` sur 24 modules.
+
+### Constat sur données réelles (SPY, Test, réglages par défaut, mesuré le 2026-12-10)
+- Base : 84,1 % net, 36 transactions. Tendance 200 j : 44,5 % (25) ; 100 j : 34,7 % (17) ; 50 j : 10,4 % (5). Sur cet actif, les écarts extrêmes surviennent surtout sous la moyenne mobile : le filtre retire surtout des entrées. Ce n'est pas une recommandation.
+
 ## [Non publié] — Phase 13 : couverture des figures et des lectures
 
 Aucune modification du calcul ni de l'interface.
