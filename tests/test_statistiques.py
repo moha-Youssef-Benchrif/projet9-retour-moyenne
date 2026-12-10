@@ -188,3 +188,11 @@ def test_walk_forward_non_execute_puis_execute_au_clic(cache_synthetique):
     at.button(key="btn_wf").click().run()
     assert not at.exception
     assert any("Période trop courte" in w.value for w in at.warning) or "wf" in at.session_state   # 1 200 barres : trop court ou calculé
+
+
+def test_l_onglet_ordre_des_transactions_s_affiche_sans_erreur_et_previent_que_ce_n_est_pas_une_prevision(cache_synthetique):
+    at = appli("Significativité", termine=True).run()
+    assert not at.exception
+    assert "Ordre des transactions" in [t.label for t in at.tabs]
+    assert any("ne dépend pas de l'ordre" in c.value for c in at.caption)
+    assert "ne dit rien de transactions futures" in " ".join(m.value for m in at.markdown)

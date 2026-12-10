@@ -3,6 +3,18 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versionnage [SemVer](https://semver.org/lang/fr/).
 Projet éducatif d'analyse historique : rien ici n'est un conseil en investissement.
 
+## [Non publié] — Phase 17 : ordre des transactions
+
+Demandée par l'utilisateur ; contenu choisi par l'assistant. Aucun changement du calcul de base.
+
+### Ajouté
+- `meanrev/sequences.py` : `melanger_transactions` (permutations de l'ordre des transactions clôturées, graine fixe ; perte maximale à la clôture des transactions et plus longue série perdante ; `None` sous 10 transactions).
+- Onglet « Ordre des transactions » (page Significativité, 5 onglets), `viz.fig_ordre`, `lecture.lecture_ordre`, terme de glossaire et limite associés.
+- `tests/test_sequences.py` (8 tests) et 3 tests d'interface/aide : 411 tests ; `mypy` sur 27 modules.
+
+### Constat sur données réelles (SPY, Test, réglages par défaut, mesuré le 2026-12-10)
+- 36 transactions : perte maximale −2,4 % dans l'ordre réel, −4,1 % pour le cas défavorable (5 %), 17,9 % des ordres aléatoires plus sévères ; plus longue série perdante 1 (médiane 1, 95 % jusqu'à 2, maximum 3). La perte maximale journalière du Test est de −10,5 % (la courbe à la clôture des transactions ignore les mouvements pendant la détention).
+
 ## [Non publié] — Phase 16 : sensibilité à la coupure Réglage / Test
 
 Demandée par l'utilisateur ; contenu choisi par l'assistant. Aucun changement du calcul de base (la ligne à 70 % reproduit le Test actuel, testé).

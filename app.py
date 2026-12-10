@@ -24,6 +24,7 @@ from meanrev import (
     regimes,
     regles,
     robustesse,
+    sequences,
     sorties,
     statistiques,
     ui,
@@ -385,6 +386,11 @@ def _bootstrap(_bt, cle, bloc):
 
 
 @st.cache_data(show_spinner=False, max_entries=16)
+def _ordre(_bt, cle, n_tirages):
+    return sequences.melanger_transactions(_bt.trades, n_tirages)
+
+
+@st.cache_data(show_spinner=False, max_entries=16)
 def _scenarios(_prix, cle, _params_b):
     """Scénarios A (barre latérale) et B évalués de la même façon ; `cle` contient les deux jeux d'hypothèses."""
     return analyse.comparer_scenarios(_prix, params, _params_b)
@@ -716,7 +722,7 @@ if page == "Significativité":
                "reproductibles (graine fixe) et calculés **sur le Test seulement**. Aucun ne prouve qu'une stratégie « marche ».")
     bt_test = ev["test"]
     cle_sig = (ticker, str(periode), tuple(sorted(params.dict().items())), str(prix.index[-1].date()), len(prix))
-    t_hasard, t_incert, t_expo, t_wf = st.tabs(["Face au hasard", "Incertitude", "Exposition égale", "Walk-forward"])
+    t_hasard, t_incert, t_expo, t_wf, t_ordre = st.tabs(["Face au hasard", "Incertitude", "Exposition égale", "Walk-forward", "Ordre des transactions"])
 
     with t_hasard:
         n_tir = st.select_slider("Nombre de tirages", [500, 1000, 2000, 5000], value=1000, key="sig_tirages",
@@ -811,6 +817,24 @@ if page == "Significativité":
             ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_walk_forward(sw, tw))
         ui.lecture("**Lecture** — Contrairement à la coupure unique 70/30, le walk-forward répète l'exercice « choisir sur le passé, "
                    "évaluer sur la suite » sur plusieurs périodes : il montre si un résultat hors échantillon est stable ou dû à une seule période.")
+
+    with t_ordre:
+        st.caption("Le rendement total ne dépend pas de l'ordre des transactions ; la **perte maximale** et la **série de pertes** en dépendent. "
+                   f"On permute au hasard l'ordre des transactions clôturées du Test (graine fixe) ; il en faut au moins {sequences.MIN_TRANSACTIONS}.")
+        n_ord = st.select_slider("Nombre de tirages", [500, 1000, 2000, 5000], value=2000, key="ord_tirages",
+                                 help="Plus il y a de tirages, plus la distribution est précise ; la graine est fixe (0).")
+        res_o = _ordre(bt_test, cle_sig, n_ord)
+        if res_o is None:
+            st.info(f"Moins de {sequences.MIN_TRANSACTIONS} transactions clôturées sur le Test : un réarrangement d'ordre n'aurait pas de sens.")
+        else:
+            k = st.columns(3)
+            ui.kpi(k[0], "Perte maximale (ordre réel)", pct(res_o.perte_observee), contexte="À la clôture des transactions", synthese=True)
+            ui.kpi(k[1], "Cas défavorable (5 %)", pct(res_o.perte_quantiles[0]), contexte="Ordre aléatoire", synthese=True)
+            ui.kpi(k[2], "Pire série perdante", f"{res_o.serie_observee}", contexte=f"95 % des tirages : jusqu'à {res_o.serie_quantiles[1]:.0f}", synthese=True)
+            ui.graphique(viz.fig_ordre(res_o), alt="Distribution de la perte maximale pour des ordres aléatoires des mêmes transactions")
+            ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_ordre(res_o))
+        ui.lecture("**Lecture** — Le même historique de transactions aurait pu se dérouler dans un autre ordre, avec des pertes groupées. La distribution dit si la perte "
+                   "maximale observée est typique ou favorable. Ce n'est pas une prévision : elle ne dit rien de transactions futures.")
 
 if page == "Robustesse":
     st.caption("Question posée : le résultat tient-il quand on change un peu les réglages, les coûts, le moment d'exécution, la période ou l'actif ? "

@@ -391,6 +391,8 @@ Chaque fiche suit le même plan : **À quoi sert-elle ?** · **Ce que vous voyez
 
 **Onglet « Walk-forward ».** Le bouton **Lancer le walk-forward** répète « choisir sur 5 ans, évaluer sur l'année suivante, avancer d'un an » sur toute la période (il faut au moins 6 ans de données). Il montre si un résultat hors échantillon est **stable** ou dû à une seule période. Si vous changez d'actif, de période ou d'hypothèse, un avertissement « résultats **obsolètes** » vous invite à relancer.
 
+**Onglet « Ordre des transactions ».** Les transactions clôturées du Test sont réarrangées au hasard : le rendement total ne change pas, mais la **perte maximale** et la **série de pertes consécutives** changent. **Comment l'interpréter :** si beaucoup d'ordres aléatoires sont plus sévères que l'ordre réel, l'historique observé a été clément. La courbe n'est construite qu'à la clôture des transactions, donc ses pertes sont plus faibles que celles de la page Drawdown ; et ce réarrangement ne borne pas le risque futur.
+
 **Comment l'interpréter.** Une valeur p basse dit « ce n'est probablement pas *que* de la chance de date ». Elle ne dit **pas** que la stratégie marche : le test ne distingue pas le retour à la moyenne de l'effet « acheter une baisse dans un marché haussier ».
 
 **Pièges.** Un seul actif, une seule période. Et la valeur p ne tient pas compte du nombre d'essais que **vous** avez faits.

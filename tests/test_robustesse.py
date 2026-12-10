@@ -434,3 +434,9 @@ def test_glossaire_et_limites_couvrent_la_coupure():
     from meanrev import aide
     assert "Coupure Réglage / Test" in {g[0] for g in aide.GLOSSAIRE}
     assert any("Coupure Réglage / Test" in lim for lim in aide.LIMITES)
+
+
+def test_glossaire_et_limites_couvrent_l_ordre_des_transactions():
+    from meanrev import aide
+    assert "Ordre des transactions" in {g[0] for g in aide.GLOSSAIRE}
+    assert any("Ordre des transactions" in lim for lim in aide.LIMITES)

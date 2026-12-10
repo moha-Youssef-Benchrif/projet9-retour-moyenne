@@ -140,6 +140,7 @@ Quatre outils, tous sur la page *Analyse › Significativité*.
 |---|---|---|
 | Face au hasard | Des entrées placées au hasard, avec les mêmes durées et les mêmes coûts, feraient-elles aussi bien ? | Monte Carlo : 1 000 tirages par défaut ; le rendement propre de l'actif est neutralisé |
 | Incertitude | Quelle marge d'erreur autour du résultat ? | Bootstrap par blocs (blocs de 20 jours, 2 000 tirages) pour conserver l'autocorrélation |
+| Ordre des transactions | Mêmes transactions permutées au hasard : perte maximale et série perdante selon l'ordre ; le rendement total ne change pas ; ne borne pas le risque futur |
 | Walk-forward | Un réglage choisi dans le passé tient-il dans l'avenir ? | On règle sur 1 260 barres, on évalue sur les 252 suivantes, puis on avance |
 | Exposition égale | La stratégie fait-elle mieux qu'un achat-conservation *aussi peu exposé* ? | Référence ramenée à la même exposition |
 
@@ -299,6 +300,7 @@ Le projet s'est construit par phases. Les dates et nombres de tests viennent du 
 | 14 · Filtre de tendance | Onglet « Filtre de tendance » (Robustesse), `filtre.py`, option `tendance` du moteur | Robustesse | 387 |
 | 15 · Règles de sortie | Onglet « Règles de sortie » (Robustesse), `sorties.py` | Robustesse | 394 |
 | 16 · Coupure Réglage / Test | Onglet « Coupure Réglage / Test » (Robustesse), `coupure.py` | Robustesse | 401 |
+| 17 · Ordre des transactions | Onglet « Ordre des transactions » (Significativité), `sequences.py` | Significativité | 411 |
 
 ## 5.2 Ce qui reste, honnêtement
 

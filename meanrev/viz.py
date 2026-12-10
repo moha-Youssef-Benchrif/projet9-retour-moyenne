@@ -487,6 +487,15 @@ def fig_coupures(tab: Any) -> go.Figure:
     return fig
 
 
+def fig_ordre(res: Any) -> go.Figure:
+    """Perte maximale (à la clôture des transactions) pour des ordres aléatoires des mêmes transactions ; la perte observée est en trait plein."""
+    fig = _base("Perte maximale si les mêmes transactions arrivaient dans un autre ordre", "Nombre de tirages", 340)
+    fig.update_layout(xaxis_title="Perte maximale à la clôture des transactions (%)", hovermode="closest", showlegend=False, bargap=0.04)
+    fig.add_trace(go.Histogram(x=res.pertes * 100, nbinsx=40, marker_color=ARDOISE, hovertemplate="%{x:.1f} % : %{y} tirages<extra></extra>"))
+    fig.add_vline(x=res.perte_observee * 100, line_color=ENCRE, annotation_text="ordre réel", annotation_font_color=GRIS)
+    return fig
+
+
 def fig_portefeuille(capital: Any) -> go.Figure:
     """Capital du portefeuille équipondéré (stratégie et achat-conservation) sur la période Test commune."""
     fig = _base("Portefeuille équipondéré : stratégie et achat-conservation", "Capital (USD)", 380)

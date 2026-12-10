@@ -361,6 +361,25 @@ def lecture_regles(tab: pd.DataFrame) -> list[str]:
     return out
 
 
+def lecture_ordre(res: Any) -> list[str]:
+    """Ordre des transactions : ce que montrent les chiffres, sans promettre de borne sur le risque futur."""
+    if res is None:
+        return []
+    lo, med, hi = res.perte_quantiles
+    s50, s95, smax = res.serie_quantiles
+    out = [f"Les **{res.n_transactions}** transactions clôturées du Test donnent le même rendement total (**{fmt.pct(res.rendement_total)}**) dans n'importe quel ordre ; "
+           "seul le chemin change."]
+    out.append(f"Dans l'ordre réel, la perte maximale à la clôture des transactions est de **{fmt.pct(res.perte_observee)}**. Sur les tirages d'ordre : "
+               f"médiane {fmt.pct(med)}, cas défavorable (5 % des tirages) {fmt.pct(lo)} ; **{fmt.pct(res.part_plus_severe, 0)}** des tirages sont plus sévères que l'ordre réel.")
+    out.append(f"Plus longue série de transactions perdantes : **{res.serie_observee}** dans l'ordre réel ; sur les tirages, médiane {s50:.0f}, "
+               f"95 % des tirages jusqu'à {s95:.0f}, maximum {smax:.0f}.")
+    if res.part_plus_severe > 0.5:
+        out.append("Plus de la moitié des ordres alternatifs sont plus sévères que l'ordre réel : l'historique observé a été relativement clément.")
+    out.append("La courbe ne tient compte que de la clôture des transactions : la perte maximale journalière de la page Drawdown est plus profonde. "
+               "Les tirages réarrangent les transactions passées ; ils ne bornent pas le risque futur.")
+    return out
+
+
 def lecture_coupures(tab: pd.DataFrame) -> list[str]:
     """Sensibilité à la coupure Réglage/Test : ce que montrent les chiffres, sans désigner de « bonne » coupure."""
     if tab.empty:
