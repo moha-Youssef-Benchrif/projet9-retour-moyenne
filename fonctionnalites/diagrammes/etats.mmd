@@ -1,0 +1,15 @@
+stateDiagram-v2
+    state "Hors marché" as HM
+    direction LR
+    [*] --> HM
+    HM --> Long: z franchit −seuil d'entrée vers le bas
+    HM --> Short: z franchit +seuil d'entrée (mode long/short)
+    Long --> HM: retour à la moyenne (z ≥ −seuil de sortie)
+    Long --> HM: stop sur z ou perte maximale
+    Long --> HM: durée maximale atteinte
+    Long --> HM: z indisponible
+    Short --> HM: retour à la moyenne ou stop ou durée
+    note right of HM
+      Pas de retournement direct :
+      une position inverse passe par hors marché
+    end note

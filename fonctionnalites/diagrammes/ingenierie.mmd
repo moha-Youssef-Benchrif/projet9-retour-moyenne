@@ -1,0 +1,11 @@
+%%{init: {'flowchart': {'nodeSpacing': 24, 'rankSpacing': 30}}}%%
+flowchart TD
+    A["Modification du code"] --> B["pre-commit<br/>contrôles avant commit"]
+    B --> C["git push"]
+    C --> D["GitHub Actions<br/>Ubuntu · Python 3.11"]
+    D --> E["ruff check"]
+    E --> F["mypy<br/>16 modules"]
+    F --> G["pytest + couverture<br/>seuil 88 %"]
+    G --> H["Rapport de couverture<br/>(92 % mesuré)"]
+    G -.-> I["Tests par propriétés<br/>hypothesis : le futur ne change pas le passé"]
+    style G fill:#e6f3ec,stroke:#2e7d5b,stroke-width:2px

@@ -1,0 +1,33 @@
+%%{init: {'flowchart': {'nodeSpacing': 22, 'rankSpacing': 38}}}%%
+flowchart TD
+    Y["Yahoo Finance<br/>(prix ajustés, ouvertures)"] --> D
+    S["Stooq<br/>(secours, non ajusté)"] -.->|"si Yahoo échoue<br/>et aucun cache"| D
+    D["data.py<br/>collecte · nettoyage · cache · trace"] --> C[("data/cache/*.csv<br/>data/trace.csv")]
+    CFG["config.py<br/>Params · univers · hypothèses"] --> E
+    D --> E["engine.py<br/>indicateurs · états · décalage · coûts · transactions"]
+    E --> M["metrics.py<br/>métriques · Réglage/Test · référence"]
+    M --> ST["statistiques.py<br/>hasard · bootstrap · walk-forward"]
+    M --> RB["robustesse.py<br/>sensibilité · coûts · exécution · univers"]
+    M --> DG["diagnostic.py<br/>Hurst · ADF · demi-vie · paires"]
+    M --> RG["regimes.py"]
+    M --> AN["analyse.py<br/>mensuel · Sharpe glissant · A/B"]
+    ST --> L["lecture.py<br/>phrases calculées"]
+    RB --> L
+    DG --> L
+    AN --> L
+    RG --> L
+    M --> L
+    L --> APP
+    ST --> VZ["viz.py (Plotly)<br/>ui.py (CSS, cartes KPI)"]
+    RB --> VZ
+    DG --> VZ
+    AN --> VZ
+    VZ --> APP["app.py : interface Streamlit<br/>navigation.py · onboarding.py · aide.py"]
+    APP --> P["partage.py · fiche.py<br/>lien · CSV · fiche PDF"]
+    APP --> CT["controles.py · quiz.py"]
+    classDef src fill:#fff3e0,stroke:#c0652b
+    classDef calc fill:#e3f0fa,stroke:#1f77b4
+    classDef ui fill:#e6f3ec,stroke:#2e7d5b
+    class Y,S src
+    class D,E,M,ST,RB,DG,RG,AN,CFG calc
+    class L,VZ,APP,P,CT ui

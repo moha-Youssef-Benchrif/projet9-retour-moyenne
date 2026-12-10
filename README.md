@@ -43,6 +43,7 @@ Carnet : `Projet9_RetourMoyenne.ipynb` (exécutable de haut en bas). Sources : [
 | `app.py` | Interface Streamlit |
 | `soutenance/` | Soutenance : captures de repli, génération de la fiche d'une page et du PDF de repli, répétition avec les questions du jury |
 | `identite.json` | Champs d'identité (auteur, établissement…) lus par les générateurs de documents |
+| `fonctionnalites/` | Catalogue illustré des fonctionnalités (PDF) : cartes mentales, schémas, visualisations, feuilles de route |
 | `guide/` | Guide d'utilisation du site (PDF) : texte, cartes mentales, captures réelles, génération |
 | `tests/` | 334 tests pytest (dont 6 tests par propriétés `hypothesis`) |
 
@@ -59,6 +60,10 @@ Carnet : `Projet9_RetourMoyenne.ipynb` (exécutable de haut en bas). Sources : [
 ## Guide d'utilisation (PDF)
 
 `Projet9_Guide_utilisation.pdf` (45 pages) : comment interagir avec chacune des 17 pages, comment lire et interpréter les résultats, deux cartes mentales (usage du site, concepts), une méthode de jugement en sept questions, sept expériences guidées, un récapitulatif des concepts, un dépannage, et en annexes les hypothèses par défaut, les adresses directes, le glossaire et les limites. Source : `guide/guide.md` ; génération : `python guide/build_guide.py` (Edge requis ; les cartes sont rendues par `mmdc` et leurs PNG sont versionnés dans `guide/build/`). Captures : `node guide/capture_guide.js` (application lancée, `APP_URL`). Les chiffres du texte viennent de la collecte du 2026-12-05 (`REVISION.md` §5) ; les captures ont été prises avec le cache du 2026-12-09 (SPY jusqu'au 2026-12-09), d'où de petits écarts signalés dans le guide. Vérifications : `tests/test_guide.py` (12 tests).
+
+## Catalogue des fonctionnalités (PDF)
+
+`Projet9_Catalogue_fonctionnalites.pdf` (30 pages) : toutes les fonctionnalités famille par famille, avec carte mentale, schéma d'architecture, flux de calcul, machine à états, schéma de validation, visualisations calculées avec le code du projet (SPY, hypothèses par défaut, cache local), galerie d'écrans réels, feuilles de route (réalisée, décisions en attente, limites, pistes non décidées) et annexes générées depuis le code. Génération : `python fonctionnalites/build_fonctionnalites.py` (Edge et `mmdc` requis).
 
 ## Soutenance (phase 6)
 

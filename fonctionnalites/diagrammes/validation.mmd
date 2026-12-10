@@ -1,0 +1,18 @@
+%%{init: {'flowchart': {'nodeSpacing': 24, 'rankSpacing': 34}}}%%
+flowchart LR
+    H["Historique complet (≈ 5 500 barres)"] --> R["Réglage<br/>70 % le plus ancien<br/>on examine et on règle ici"]
+    H --> T["Test<br/>30 % le plus récent<br/>on évalue, sans retoucher"]
+    R --> Q1["Carte de sensibilité<br/>(Réglage seul)"]
+    R --> Q2["Optimisation sur le Réglage<br/>≥ 10 transactions"]
+    T --> V1["Face au hasard<br/>(Monte Carlo)"]
+    T --> V2["Incertitude<br/>(bootstrap par blocs)"]
+    T --> V3["Walk-forward<br/>(fenêtres glissantes)"]
+    T --> V4["Coûts · exécution à l'ouverture<br/>sous-périodes"]
+    T --> V5["Univers élargi<br/>correction de Bonferroni"]
+    V1 --> J["Jugement :<br/>sept questions"]
+    V2 --> J
+    V3 --> J
+    V4 --> J
+    V5 --> J
+    style R fill:#e3f0fa,stroke:#1f77b4
+    style T fill:#fff3e0,stroke:#c0652b

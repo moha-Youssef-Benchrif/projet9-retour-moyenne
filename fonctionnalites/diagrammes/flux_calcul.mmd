@@ -1,0 +1,12 @@
+%%{init: {'flowchart': {'nodeSpacing': 26, 'rankSpacing': 20}}}%%
+flowchart TD
+    A["Prix ajusté<br/>(clôture t)"] --> B["Moyenne et écart-type<br/>sur N jours"]
+    B --> C["z = (prix − moyenne)<br/>÷ écart-type"]
+    C --> D["Machine à états<br/>entrée · sortie · stops"]
+    D --> E["Décalage<br/>signal t → position t+1"]
+    E --> F["Rendement brut<br/>= position × rendement"]
+    F --> G["Coûts<br/>= turnover × (frais + slippage)"]
+    G --> H["Rendement net<br/>→ capital composé"]
+    H --> I["Métriques · drawdown<br/>transactions"]
+    style E fill:#fff3e0,stroke:#c0652b,stroke-width:2px
+    style G fill:#fbe9e7,stroke:#b23a3a
