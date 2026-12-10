@@ -361,6 +361,27 @@ def lecture_regles(tab: pd.DataFrame) -> list[str]:
     return out
 
 
+def lecture_coupures(tab: pd.DataFrame) -> list[str]:
+    """Sensibilité à la coupure Réglage/Test : ce que montrent les chiffres, sans désigner de « bonne » coupure."""
+    if tab.empty:
+        return []
+    lignes: list[dict[str, Any]] = cast(Any, tab).to_dict("records")
+    sous = [r for r in lignes if r["Rendement net"] < r["Achat-conservation"]]
+    pos = [r for r in lignes if r["Rendement net"] > 0]
+    mini, maxi = min(lignes, key=lambda r: float(r["Rendement net"])), max(lignes, key=lambda r: float(r["Rendement net"]))
+    out = [f"Sur {len(lignes)} dates de coupure, le rendement net du Test va de **{fmt.pct(mini['Rendement net'])}** "
+           f"(part de Réglage {fmt.pct(mini['Part Réglage'], 0)}) à **{fmt.pct(maxi['Rendement net'])}** (part {fmt.pct(maxi['Part Réglage'], 0)}). "
+           f"Il est positif pour {len(pos)} coupure(s) sur {len(lignes)}."]
+    out.append(f"Face à l'achat-conservation sur la même période, la stratégie fait moins bien pour {len(sous)} coupure(s) sur {len(lignes)} ; "
+               "elle est exposée peu de temps, donc elle ne capte qu'une partie des hausses.")
+    peu = [fmt.pct(r["Part Réglage"], 0) for r in lignes if r["Transactions"] < 30]
+    if peu:
+        out.append("Moins de 30 transactions pour les parts de Réglage : " + ", ".join(peu) + " ; ces lignes sont fragiles.")
+    out.append("Les rendements portent sur des périodes de longueurs différentes : on ne les compare pas entre eux, on regarde le signe et l'écart à l'achat-conservation de la même ligne. "
+               "Les Tests se chevauchent : ce n'est pas de la confirmation indépendante.")
+    return out
+
+
 def lecture_sorties(tab: pd.DataFrame) -> list[str]:
     """Règles de sortie : ce que montrent les chiffres, y compris quand un garde-fou ne s'est jamais déclenché."""
     if tab.empty:

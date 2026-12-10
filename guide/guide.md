@@ -423,6 +423,8 @@ Chaque fiche suit le même plan : **À quoi sert-elle ?** · **Ce que vous voyez
 
 **Onglet « Règles de sortie ».** Sept variantes qui ne changent chacune qu'**un** garde-fou de sortie (durée maximale, stop de perte, stop sur z), entrées et coûts identiques. La colonne « Sorties par retour à la moyenne » dit quelle part des sorties est une sortie normale. **Comment l'interpréter :** si une variante donne exactement le même résultat que la base, le garde-fou ne s'est jamais déclenché sur cet échantillon ; cela ne prouve pas qu'il est inutile, car il sert aux cas rares.
 
+**Onglet « Coupure Réglage / Test ».** Les réglages restent les mêmes ; seule la date qui sépare Réglage et Test change (parts de Réglage de 50 à 80 %). Chaque ligne compare la stratégie à l'achat-conservation **de la même période**. **Comment l'interpréter :** un résultat qui garde le même signe quelle que soit la coupure est plus rassurant qu'un résultat qui n'existe que pour une date ; mais les Tests se chevauchent et utilisent les mêmes données, donc ce n'est pas une confirmation indépendante. Les rendements de lignes différentes portent sur des durées différentes : ne les comparez pas entre eux.
+
 **Pièges.** Ces outils **ne choisissent aucun paramètre** : ils mesurent la fragilité. Les actifs d'un même marché sont **corrélés** : leurs résultats ne sont pas indépendants.
 
 ## 4.12 Analyse › Diagnostic

@@ -8,6 +8,7 @@ from meanrev import (
     analyse,
     config,
     controles,
+    coupure,
     couts,
     data,
     diagnostic,
@@ -415,6 +416,11 @@ def _sorties(_prix, cle):
 
 
 @st.cache_data(show_spinner=False, max_entries=8)
+def _coupures(_prix, cle):
+    return coupure.comparer_coupures(_prix, params)
+
+
+@st.cache_data(show_spinner=False, max_entries=8)
 def _panorama(_series, _libelles, cle, n_tirages):
     return robustesse.panorama(_series, _libelles, params, n_tirages)
 
@@ -810,7 +816,7 @@ if page == "Robustesse":
     st.caption("Question posée : le résultat tient-il quand on change un peu les réglages, les coûts, le moment d'exécution, la période ou l'actif ? "
                "Aucun outil ne choisit un paramètre : ils mesurent la **fragilité** du résultat.")
     cle_rob = (ticker, str(periode), tuple(sorted(params.dict().items())), str(prix.index[-1].date()), len(prix))
-    t_sens, t_cout, t_exec, t_ann, t_univ, t_regle, t_filtre, t_sortie = st.tabs(["Sensibilité", "Coûts", "Exécution", "Sous-périodes", "Univers élargi", "Règles de signal", "Filtre de tendance", "Règles de sortie"])
+    t_sens, t_cout, t_exec, t_ann, t_univ, t_regle, t_filtre, t_sortie, t_coupure = st.tabs(["Sensibilité", "Coûts", "Exécution", "Sous-périodes", "Univers élargi", "Règles de signal", "Filtre de tendance", "Règles de sortie", "Coupure Réglage / Test"])
 
     with t_sens:
         carte = _carte(prix, cle_rob)
@@ -1014,6 +1020,19 @@ if page == "Robustesse":
         ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_sorties(tab_s))
         ui.lecture("**Lecture** — Un garde-fou qui ne se déclenche jamais ne change aucun chiffre : l'échantillon n'en dit alors rien. Les stops servent surtout les cas rares "
                    "(krach, tendance qui s'installe) ; l'absence d'effet sur le Test ne prouve pas qu'on peut s'en passer.")
+
+    with t_coupure:
+        st.caption("Mêmes réglages partout : seule la **date de coupure** change, donc la période appelée « Test ». Les parts de Réglage (50, 60, 70 et 80 %) sont fixées d'avance. "
+                   "Les Tests se chevauchent : ce n'est pas de la confirmation indépendante.")
+        tab_c = _coupures(prix, cle_rob)
+        ui.graphique(viz.fig_coupures(tab_c), alt="Rendement net du Test et achat-conservation pour quatre dates de coupure")
+        ui.tableau(tab_c, alt="Test pour quatre dates de coupure", pastilles=[], hauteur=min(36 * (len(tab_c) + 1) + 3, 300),
+                   formats={"Part Réglage": lambda x: pct(x, 0), "Début du Test": lambda d: d.strftime("%d/%m/%Y"), "Rendement net": pct, "Achat-conservation": pct,
+                            "Sharpe": lambda x: fmt.nombre(x, 2), "Perte maximale": pct, "Valeur p (hasard)": lambda x: fmt.nombre(x, 3)},
+                   signe=["Rendement net"])
+        ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_coupures(tab_c))
+        ui.lecture("**Lecture** — Si le résultat ne se maintient que pour une coupure, c'est la date choisie qui parle plus que la stratégie. Un résultat qui garde le même signe "
+                   "quelle que soit la coupure est plus rassurant, sans être une preuve : toutes les coupures utilisent les mêmes données.")
 
 if page == "Diagnostic":
     st.caption("Question posée : la série de prix revient-elle vraiment vers sa moyenne, et la stratégie en tire-t-elle parti ? "

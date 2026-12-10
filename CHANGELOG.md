@@ -3,6 +3,18 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versionnage [SemVer](https://semver.org/lang/fr/).
 Projet éducatif d'analyse historique : rien ici n'est un conseil en investissement.
 
+## [Non publié] — Phase 16 : sensibilité à la coupure Réglage / Test
+
+Demandée par l'utilisateur ; contenu choisi par l'assistant. Aucun changement du calcul de base (la ligne à 70 % reproduit le Test actuel, testé).
+
+### Ajouté
+- `meanrev/coupure.py` : `comparer_coupures` (parts de Réglage 50, 60, 70, 80 % fixées d'avance, indépendantes de la barre latérale ; Test, achat-conservation de la même période, valeur p).
+- Onglet « Coupure Réglage / Test » (page Robustesse, 9 onglets), `viz.fig_coupures`, `lecture.lecture_coupures`, terme de glossaire et limite associés.
+- `tests/test_coupure.py` (5 tests) et 2 tests d'interface : 401 tests ; `mypy` sur 26 modules.
+
+### Constat sur données réelles (SPY, réglages par défaut, mesuré le 2026-12-10)
+- Rendement net du Test : 92,9 % (50 %), 68,6 % (60 %), 84,1 % (70 %), 40,7 % (80 %) ; achat-conservation de la même période : 322,9 %, 204,4 %, 170,8 %, 95,3 %. Valeurs p de 0,002 à 0,004.
+
 ## [Non publié] — Phase 15 : règles de sortie
 
 Demandée par l'utilisateur ; contenu choisi par l'assistant. Le calcul de base est inchangé (la première variante reproduit le backtest actuel, testé).

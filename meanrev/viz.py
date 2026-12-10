@@ -475,6 +475,18 @@ def fig_sorties(tab: Any) -> go.Figure:
     return fig
 
 
+def fig_coupures(tab: Any) -> go.Figure:
+    """Rendement net du Test pour plusieurs dates de coupure, stratégie et achat-conservation sur la MÊME période."""
+    fig = _base("Rendement net du Test selon la date de coupure", "Rendement net (%)", 360)
+    fig.update_layout(xaxis_title="Part de l'historique réservée au Réglage", barmode="group", hovermode="x unified")
+    x = [f"{p * 100:.0f} %" for p in tab["Part Réglage"]]
+    fig.update_xaxes(type="category")
+    for col, c in (("Rendement net", ENCRE), ("Achat-conservation", ARDOISE)):
+        fig.add_trace(go.Bar(x=x, y=tab[col] * 100, name="Stratégie" if col == "Rendement net" else col, marker_color=c,
+                             hovertemplate="%{y:.1f} %<extra></extra>"))
+    return fig
+
+
 def fig_portefeuille(capital: Any) -> go.Figure:
     """Capital du portefeuille équipondéré (stratégie et achat-conservation) sur la période Test commune."""
     fig = _base("Portefeuille équipondéré : stratégie et achat-conservation", "Capital (USD)", 380)

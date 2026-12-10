@@ -48,7 +48,7 @@ Carnet : `Projet9_RetourMoyenne.ipynb` (exécutable de haut en bas). Sources : [
 | `identite.json` | Champs d'identité (auteur, établissement…) lus par les générateurs de documents |
 | `fonctionnalites/` | Catalogue illustré des fonctionnalités (PDF) : cartes mentales, schémas, visualisations, feuilles de route |
 | `guide/` | Guide d'utilisation du site (PDF) : texte, cartes mentales, captures réelles, génération |
-| `tests/` | 394 tests pytest (dont 6 tests par propriétés `hypothesis`) |
+| `tests/` | 401 tests pytest (dont 6 tests par propriétés `hypothesis`) |
 
 ## Ingénierie et livraison (phase 5)
 
@@ -75,6 +75,10 @@ Onglet **Filtre de tendance** de la page *Robustesse* : un achat n'est permis qu
 ## Règles de sortie (phase 15)
 
 Onglet **Règles de sortie** de la page *Robustesse* : sept variantes fixées d'avance, qui ne modifient chacune qu'un réglage de sortie (sans durée maximale, 10 ou 40 jours, sans stop de perte, sans stop sur z, aucun garde-fou) ; entrées et coûts sont identiques (`meanrev/sorties.py`). Sur le cache SPY (Test, réglages par défaut, mesuré le 2026-12-10), les garde-fous ne se déclenchent jamais : 100 % des sorties sont des retours à la moyenne et seules la durée de 10 jours (75,5 % net) change le résultat (base : 84,1 %). Sur le Réglage, retirer le stop de perte fait passer le rendement de 72,5 % à 30,8 % et la perte maximale de −23,7 % à −30,9 %. Ces chiffres décrivent ces données ; un garde-fou jamais déclenché n'est pas pour autant inutile.
+
+## Coupure Réglage / Test (phase 16)
+
+Onglet **Coupure Réglage / Test** de la page *Robustesse* : les réglages ne bougent pas, seule la date qui sépare Réglage et Test change (parts de Réglage de 50, 60, 70 et 80 %, fixées d'avance ; `meanrev/coupure.py`). Chaque ligne donne le rendement net du Test, l'achat-conservation de la même période, le Sharpe, la perte maximale, le nombre de transactions et la valeur p. Sur le cache SPY (réglages par défaut, mesuré le 2026-12-10), le rendement net du Test reste positif pour les quatre coupures (de 40,7 % à 92,9 %, 25 à 56 transactions) mais reste inférieur à l'achat-conservation de la même période à chaque fois (de 95,3 % à 322,9 %) : la stratégie est exposée peu de temps. Les Tests se chevauchent et reposent sur les mêmes données : ce n'est pas de la confirmation indépendante.
 
 ## Coût dépendant de la volatilité (phase 9)
 
