@@ -250,7 +250,7 @@ Les champs d'identité (auteur, établissement, encadrant…) se renseignent dan
 | Tests | Suite `pytest` sur données synthétiques ou réseau simulé : aucun accès à Yahoo requis (inventaire en annexe D) |
 | Garde-fou d'honnêteté | Un test lit le code des textes affichés et refuse « rentable », « stratégie gagnante », « achetez »… sauf négation |
 | Tests par propriétés | `hypothesis` cherche des séries où changer le futur modifierait le passé, où le décalage serait appliqué deux fois ou où les frais amélioreraient le résultat ; des fuites injectées volontairement sont bien détectées |
-| Intégration continue | GitHub Actions : `ruff`, `mypy`, `pytest` avec couverture (seuil 90 %, 92,6 % mesuré) |
+| Intégration continue | GitHub Actions : `ruff`, `mypy`, `pytest` avec couverture (seuil 90 %, 94,4 % mesuré) |
 | Types | `mypy` vérifie les 23 modules de `meanrev/` ; dans l'affichage, les objets pandas et Plotly sont annotés `Any` |
 | Dépendances | `requirements.txt` (exécution), `requirements-dev.txt`, `requirements.lock` (versions exactes testées) |
 | Docker | `Dockerfile` d'exécution écrit, **jamais construit** sur la machine de développement |
@@ -292,6 +292,7 @@ Le projet s'est construit par phases. Les dates et nombres de tests viennent du 
 | 10 · Cohérence de l'aide | Glossaire (4 termes) et limites des phases 7 à 9 | Aide et sources | 360 |
 | 11 · Typage complet | `mypy` sur les 23 modules de `meanrev/` | — | 360 |
 | 12 · Garde-fou d'honnêteté | Test qui refuse toute promesse de gain dans les textes ; seuil de couverture à 90 % | — | 371 |
+| 13 · Couverture des figures et lectures | Tests des figures walk-forward, panorama, paires ; lectures sur entrées vides | — | 375 |
 
 ## 5.2 Ce qui reste, honnêtement
 

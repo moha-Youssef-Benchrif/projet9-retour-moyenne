@@ -87,3 +87,22 @@ def test_resume_de_methode_suit_les_curseurs(cache_synthetique):
     at.sidebar.slider(key="hyp_fenetre").set_value(30).run()
     assert not at.exception
     assert any("**30**" in m.value for m in at.markdown)
+
+
+def test_les_lectures_tolerent_des_entrees_vides_sans_lever_d_exception():
+    """Une page sans donnée exploitable doit afficher une liste vide (ou une phrase prudente), jamais planter."""
+    import pandas as pd
+
+    vide = pd.DataFrame()
+    appels = [
+        lambda: lecture.lecture_transactions(vide), lambda: lecture.lecture_regimes(vide), lambda: lecture.lecture_trace(vide),
+        lambda: lecture.lecture_hypotheses(vide), lambda: lecture.lecture_executions(vide), lambda: lecture.lecture_annees(vide),
+        lambda: lecture.lecture_regles(vide), lambda: lecture.lecture_portefeuille(None), lambda: lecture.lecture_cout_variable(vide, {}),
+        lambda: lecture.lecture_panorama({}), lambda: lecture.lecture_emprunt(vide), lambda: lecture.lecture_comparaison([]),
+        lambda: lecture.lecture_evenements(vide, "SPY", "Test"), lambda: lecture.lecture_tailles(vide, "SPY"),
+        lambda: lecture.lecture_drawdowns(vide, "Test"), lambda: lecture.lecture_distribution(vide),
+        lambda: lecture.lecture_sharpe_glissant(pd.Series(dtype=float), float("nan")),
+    ]
+    for appel in appels:
+        resultat = appel()
+        assert isinstance(resultat, list) and all(isinstance(x, str) for x in resultat)

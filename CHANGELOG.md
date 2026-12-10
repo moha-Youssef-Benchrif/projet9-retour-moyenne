@@ -3,6 +3,17 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versionnage [SemVer](https://semver.org/lang/fr/).
 Projet éducatif d'analyse historique : rien ici n'est un conseil en investissement.
 
+## [Non publié] — Phase 13 : couverture des figures et des lectures
+
+Aucune modification du calcul ni de l'interface.
+
+### Ajouté
+- `tests/test_viz.py` (3 tests) : figures du walk-forward, du panorama des actifs et de l'écart d'une paire, construites avec les vraies fonctions de calcul sur des séries synthétiques (jamais atteintes avant avec un seul actif en cache).
+- Un test dans `tests/test_lecture.py` : 17 lectures avec des entrées vides ou non calculables renvoient une liste de phrases sans lever d'exception. 375 tests au total.
+
+### Modifié
+- Couverture mesurée en local le 2026-12-10 : 94,4 % (lignes et branches de `meanrev/`), contre 92,6 % ; `viz` passe de 85 % à 94 %, `lecture` de 85 % à 89 %. Le seuil reste à 90 %.
+
 ## [Non publié] — Phase 12 : garde-fou d'honnêteté et seuil de couverture
 
 Aucune modification du calcul ni de l'interface.
