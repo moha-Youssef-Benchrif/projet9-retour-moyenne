@@ -48,7 +48,7 @@ Carnet : `Projet9_RetourMoyenne.ipynb` (exécutable de haut en bas). Sources : [
 | `identite.json` | Champs d'identité (auteur, établissement…) lus par les générateurs de documents |
 | `fonctionnalites/` | Catalogue illustré des fonctionnalités (PDF) : cartes mentales, schémas, visualisations, feuilles de route |
 | `guide/` | Guide d'utilisation du site (PDF) : texte, cartes mentales, captures réelles, génération |
-| `tests/` | 387 tests pytest (dont 6 tests par propriétés `hypothesis`) |
+| `tests/` | 394 tests pytest (dont 6 tests par propriétés `hypothesis`) |
 
 ## Ingénierie et livraison (phase 5)
 
@@ -71,6 +71,10 @@ Onglet **Portefeuille** de la page *Comparaison actifs* : la stratégie tourne s
 ## Filtre de tendance (phase 14)
 
 Onglet **Filtre de tendance** de la page *Robustesse* : un achat n'est permis que si le prix de clôture est au-dessus de sa moyenne mobile (50, 100 ou 200 jours, fixées d'avance et non optimisées) ; en mode long/short, un short seulement en dessous. Le filtre ne porte que sur les entrées ; sorties, stops, durée maximale, décalage et coûts sont inchangés (`meanrev/filtre.py`, option `tendance` du moteur, causale). Sur le cache SPY (Test, réglages par défaut), le filtre retire des transactions : 36 en base contre 25 (200 jours), 17 (100 jours) et 5 (50 jours), avec un rendement net de 84,1 % en base contre 44,5 %, 34,7 % et 10,4 %. Ces chiffres décrivent le passé de cet actif ; ils ne disent pas qu'un filtre est « meilleur ». La valeur p est ≈ 0,002 sauf pour 50 jours (0,008, 5 transactions seulement).
+
+## Règles de sortie (phase 15)
+
+Onglet **Règles de sortie** de la page *Robustesse* : sept variantes fixées d'avance, qui ne modifient chacune qu'un réglage de sortie (sans durée maximale, 10 ou 40 jours, sans stop de perte, sans stop sur z, aucun garde-fou) ; entrées et coûts sont identiques (`meanrev/sorties.py`). Sur le cache SPY (Test, réglages par défaut, mesuré le 2026-12-10), les garde-fous ne se déclenchent jamais : 100 % des sorties sont des retours à la moyenne et seules la durée de 10 jours (75,5 % net) change le résultat (base : 84,1 %). Sur le Réglage, retirer le stop de perte fait passer le rendement de 72,5 % à 30,8 % et la perte maximale de −23,7 % à −30,9 %. Ces chiffres décrivent ces données ; un garde-fou jamais déclenché n'est pas pour autant inutile.
 
 ## Coût dépendant de la volatilité (phase 9)
 

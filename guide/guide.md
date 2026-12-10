@@ -421,6 +421,8 @@ Chaque fiche suit le même plan : **À quoi sert-elle ?** · **Ce que vous voyez
 
 **Onglet « Filtre de tendance ».** La même stratégie, mais un achat n'est permis que si le prix est au-dessus de sa moyenne mobile (50, 100 ou 200 jours, fixées d'avance). Le filtre ne touche que les **entrées** : sorties, stops et coûts sont inchangés. Le tableau donne, pour le Réglage et le Test, le rendement net, le Sharpe, la perte maximale, le nombre de transactions et la valeur p. **Comment l'interpréter :** un filtre retire des transactions, perdantes comme gagnantes, et réduit la fiabilité de la comparaison ; regardez le nombre de transactions avant le rendement.
 
+**Onglet « Règles de sortie ».** Sept variantes qui ne changent chacune qu'**un** garde-fou de sortie (durée maximale, stop de perte, stop sur z), entrées et coûts identiques. La colonne « Sorties par retour à la moyenne » dit quelle part des sorties est une sortie normale. **Comment l'interpréter :** si une variante donne exactement le même résultat que la base, le garde-fou ne s'est jamais déclenché sur cet échantillon ; cela ne prouve pas qu'il est inutile, car il sert aux cas rares.
+
 **Pièges.** Ces outils **ne choisissent aucun paramètre** : ils mesurent la fragilité. Les actifs d'un même marché sont **corrélés** : leurs résultats ne sont pas indépendants.
 
 ## 4.12 Analyse › Diagnostic

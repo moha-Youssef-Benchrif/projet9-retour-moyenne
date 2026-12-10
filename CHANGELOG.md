@@ -3,6 +3,19 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versionnage [SemVer](https://semver.org/lang/fr/).
 Projet éducatif d'analyse historique : rien ici n'est un conseil en investissement.
 
+## [Non publié] — Phase 15 : règles de sortie
+
+Demandée par l'utilisateur ; contenu choisi par l'assistant. Le calcul de base est inchangé (la première variante reproduit le backtest actuel, testé).
+
+### Ajouté
+- `meanrev/sorties.py` : `comparer_sorties` (7 variantes fixées d'avance : sans durée maximale, 10 et 40 jours, sans stop de perte, sans stop sur z, aucun garde-fou) ; Réglage et Test, part des sorties par retour à la moyenne, valeur p sur le Test.
+- Onglet « Règles de sortie » (page Robustesse, 8 onglets), `viz.fig_sorties`, `lecture.lecture_sorties` (signale les garde-fous jamais déclenchés sans conclure), terme de glossaire et limite associés.
+- `tests/test_sorties.py` (5 tests) et 2 tests d'interface : 394 tests ; `mypy` sur 25 modules.
+
+### Constat sur données réelles (SPY, réglages par défaut, mesuré le 2026-12-10)
+- Test : tous les garde-fous retirés donnent le même résultat que la base (84,1 %, 36 transactions, 100 % de sorties par retour) ; seule la durée de 10 jours change (75,5 %).
+- Réglage : sans stop de perte, 30,8 % net contre 72,5 %, perte maximale −30,9 % contre −23,7 %. Le stop de perte a donc joué un rôle sur le Réglage, pas sur le Test.
+
 ## [Non publié] — Phase 14 : filtre de tendance sur les entrées
 
 Demandée par l'utilisateur après la clôture de la phase 13 ; le contenu a été choisi par l'assistant (aucune définition fournie). Le calcul de base est inchangé : sans filtre, le moteur est identique (testé).

@@ -361,6 +361,31 @@ def lecture_regles(tab: pd.DataFrame) -> list[str]:
     return out
 
 
+def lecture_sorties(tab: pd.DataFrame) -> list[str]:
+    """Règles de sortie : ce que montrent les chiffres, y compris quand un garde-fou ne s'est jamais déclenché."""
+    if tab.empty:
+        return []
+    lignes: list[dict[str, Any]] = cast(Any, tab).to_dict("records")
+    test = [r for r in lignes if r["Période"] == "Test"]
+    reg = [r for r in lignes if r["Période"] == "Réglage"]
+    base_t, base_r = test[0], reg[0]
+    out = [f"Réglages actuels : **{fmt.pct(base_r['Rendement net'])}** net sur le Réglage, **{fmt.pct(base_t['Rendement net'])}** sur le Test "
+           f"({int(base_t['Transactions'])} transaction(s)). Sur le Test, **{fmt.pct(base_t['Sorties par retour à la moyenne'], 0)}** des sorties sont des retours à la moyenne."]
+    inchanges = [str(r["Variante"]) for r in test[1:]
+                 if abs(r["Rendement net"] - base_t["Rendement net"]) < 1e-12 and int(r["Transactions"]) == int(base_t["Transactions"])]
+    if inchanges:
+        out.append("Sur le Test, ces variantes donnent exactement le même résultat que les réglages actuels : " + ", ".join(inchanges)
+                   + ". Le garde-fou retiré ne s'est jamais déclenché sur cet échantillon ; cela ne prouve pas qu'il est inutile (c'est une assurance contre les cas rares).")
+    changes = [r for r in reg[1:] if abs(r["Rendement net"] - base_r["Rendement net"]) > 1e-12]
+    if changes:
+        pire = min(changes, key=lambda r: float(r["Rendement net"]))
+        out.append(f"Sur le Réglage, la variante la plus défavorable est **{pire['Variante']}** ({fmt.pct(pire['Rendement net'])} net, "
+                   f"perte maximale {fmt.pct(pire['Perte maximale'])}).")
+    out.append("Chaque variante ne change qu'un réglage de sortie ; les valeurs (10 et 40 jours) sont fixées d'avance, non optimisées. "
+               "Les écarts mesurés décrivent ces données et ne désignent pas un réglage « à retenir ».")
+    return out
+
+
 def lecture_filtres(tab: pd.DataFrame) -> list[str]:
     """Filtre de tendance : ce que montrent les chiffres, sans recommander de fenêtre."""
     if tab.empty:

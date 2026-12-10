@@ -346,7 +346,7 @@ def test_tableau_des_hypotheses_mentionne_execution_et_emprunt():
 def test_page_robustesse_s_affiche_avec_ses_sept_onglets(cache_synthetique):
     at = appli("Robustesse", termine=True).run()
     assert not at.exception
-    assert [t.label for t in at.tabs] == ["Sensibilité", "Coûts", "Exécution", "Sous-périodes", "Univers élargi", "Règles de signal", "Filtre de tendance"]
+    assert [t.label for t in at.tabs] == ["Sensibilité", "Coûts", "Exécution", "Sous-périodes", "Univers élargi", "Règles de signal", "Filtre de tendance", "Règles de sortie"]
     libelles = " ".join(m.label for m in at.metric)
     for attendu in ("Cellules fiables", "Coût courant", "Rendement nul à", "Équilibre vs réf.", "Rotation annuelle"):
         assert attendu in libelles
@@ -408,3 +408,16 @@ def test_glossaire_et_limites_couvrent_le_filtre_de_tendance():
     from meanrev import aide
     assert "Filtre de tendance" in {g[0] for g in aide.GLOSSAIRE}
     assert any("Filtre de tendance" in lim for lim in aide.LIMITES)
+
+
+def test_l_onglet_regles_de_sortie_est_prudent_sur_les_garde_fous(cache_synthetique):
+    at = appli("Robustesse", termine=True).run()
+    assert not at.exception
+    assert any("qu'un réglage de sortie" in c.value for c in at.caption)
+    assert "fixées d'avance, non optimisées" in " ".join(m.value for m in at.markdown)
+
+
+def test_glossaire_et_limites_couvrent_les_regles_de_sortie():
+    from meanrev import aide
+    assert "Règle de sortie" in {g[0] for g in aide.GLOSSAIRE}
+    assert any("Règles de sortie" in lim for lim in aide.LIMITES)

@@ -23,6 +23,7 @@ from meanrev import (
     regimes,
     regles,
     robustesse,
+    sorties,
     statistiques,
     ui,
     viz,
@@ -406,6 +407,11 @@ def _regles(_prix, cle):
 @st.cache_data(show_spinner=False, max_entries=8)
 def _filtres(_prix, cle):
     return filtre.comparer_filtres(_prix, params)
+
+
+@st.cache_data(show_spinner=False, max_entries=8)
+def _sorties(_prix, cle):
+    return sorties.comparer_sorties(_prix, params)
 
 
 @st.cache_data(show_spinner=False, max_entries=8)
@@ -804,7 +810,7 @@ if page == "Robustesse":
     st.caption("Question posée : le résultat tient-il quand on change un peu les réglages, les coûts, le moment d'exécution, la période ou l'actif ? "
                "Aucun outil ne choisit un paramètre : ils mesurent la **fragilité** du résultat.")
     cle_rob = (ticker, str(periode), tuple(sorted(params.dict().items())), str(prix.index[-1].date()), len(prix))
-    t_sens, t_cout, t_exec, t_ann, t_univ, t_regle, t_filtre = st.tabs(["Sensibilité", "Coûts", "Exécution", "Sous-périodes", "Univers élargi", "Règles de signal", "Filtre de tendance"])
+    t_sens, t_cout, t_exec, t_ann, t_univ, t_regle, t_filtre, t_sortie = st.tabs(["Sensibilité", "Coûts", "Exécution", "Sous-périodes", "Univers élargi", "Règles de signal", "Filtre de tendance", "Règles de sortie"])
 
     with t_sens:
         carte = _carte(prix, cle_rob)
