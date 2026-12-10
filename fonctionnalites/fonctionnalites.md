@@ -219,7 +219,7 @@ Page *Analyse › Diagnostic*. Ces mesures **décrivent le passé** ; elles ne c
 
 | Fonctionnalité | Détail |
 |---|---|
-| Glossaire | Définitions et formules rendues en LaTeX ; source unique (`aide.py`) |
+| Glossaire | 45 termes ; définitions et formules rendues en LaTeX ; source unique (`aide.py`) |
 | Limites | Liste des limites à connaître, affichée dans l'application |
 | 16 contrôles de cohérence | À la demande : dates triées, prix finis, décalage appliqué une seule fois, indicateurs causaux, alignement positions/rendements, frais jamais favorables, formule du net… Chaque contrôle dit OK, ÉCHEC ou non applicable, jamais « OK » par défaut |
 | Suite pytest | Lançable depuis la page *Contrôles* (absente de l'image Docker, ce que la page explique) |
@@ -288,6 +288,7 @@ Le projet s'est construit par phases. Les dates et nombres de tests viennent du 
 | 7 · Règles de signal | Onglet « Règles de signal » (Robustesse), `regles.py`, option `score` du moteur | Robustesse | 344 |
 | 8 · Portefeuille | Onglet « Portefeuille » (Comparaison actifs), `portefeuille.py` | Comparaison actifs | 352 |
 | 9 · Coût variable | Sous-section de l'onglet Coûts (Robustesse), `couts.py` | Robustesse | 359 |
+| 10 · Cohérence de l'aide | Glossaire (4 termes) et limites des phases 7 à 9 | Aide et sources | 360 |
 
 ## 5.2 Ce qui reste, honnêtement
 

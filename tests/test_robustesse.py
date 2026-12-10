@@ -386,3 +386,11 @@ def test_l_onglet_regles_de_signal_affiche_trois_regles_et_une_lecture_prudente(
     for libelle in ("Z-score (règle de base)", "Acheter la baisse", "Z robuste (médiane)"):
         assert libelle in textes
     assert "ne choisit rien" in textes
+
+
+def test_glossaire_et_limites_couvrent_les_phases_7_a_9():
+    from meanrev import aide
+    termes = {g[0] for g in aide.GLOSSAIRE}
+    assert {"Règle de signal", "Z robuste (médiane)", "Portefeuille équipondéré", "Coût dépendant de la volatilité"} <= termes
+    assert any("Règles de signal et portefeuille" in lim for lim in aide.LIMITES)
+    assert any("Coût dépendant de la volatilité" in lim for lim in aide.LIMITES)

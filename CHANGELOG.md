@@ -3,6 +3,14 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versionnage [SemVer](https://semver.org/lang/fr/).
 Projet éducatif d'analyse historique : rien ici n'est un conseil en investissement.
 
+## [Non publié] — Phase 10 : cohérence de l'aide
+
+Aucune modification du calcul : l'aide intégrée suit désormais les phases 7 à 9.
+
+### Ajouté
+- Glossaire : « Règle de signal », « Z robuste (médiane) », « Portefeuille équipondéré », « Coût dépendant de la volatilité » (avec formules). Limites : règles de signal et portefeuille, coût variable.
+- 1 test (glossaire et limites des phases 7 à 9) : 360 au total. Le guide (46 pages) et le catalogue reprennent ces entrées dans leurs annexes générées.
+
 ## [Non publié] — Phase 9 : coût dépendant de la volatilité
 
 ### Ajouté
@@ -38,7 +46,7 @@ Projet éducatif d'analyse historique : rien ici n'est un conseil en investissem
 
 ### Ajouté
 - `Projet9_Catalogue_fonctionnalites.pdf` (31 pages) et sa source `fonctionnalites/` : catalogue illustré des fonctionnalités (cartes mentales, schémas, visualisations calculées, feuilles de route).
-- `Projet9_Guide_utilisation.pdf` (45 pages) et sa source `guide/` : guide page par page, deux cartes mentales, méthode de jugement, expériences guidées, récapitulatif des concepts, annexes générées depuis le code (pages, hypothèses, glossaire, limites).
+- `Projet9_Guide_utilisation.pdf` (46 pages) et sa source `guide/` : guide page par page, deux cartes mentales, méthode de jugement, expériences guidées, récapitulatif des concepts, annexes générées depuis le code (pages, hypothèses, glossaire, limites).
 - `tests/test_guide.py` : 12 tests (17 pages couvertes, figures présentes, valeurs par défaut et paramètres d'adresse identiques au code, chiffres des expériences présents dans `REVISION.md`, PDF et signets). Total : 334 tests.
 
 ## [Non publié] — Phase 6 : soutenance

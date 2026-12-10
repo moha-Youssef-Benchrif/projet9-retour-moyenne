@@ -57,6 +57,10 @@ GLOSSAIRE = [
     ("Scénarios A et B", "Deux jeux d'hypothèses évalués de la même façon sur le même actif : A vient de la barre latérale, B est saisi dans la page. Choisir B parce qu'il fait mieux sur le Test revient à régler sur le Test.", ""),
     ("Cache", "Copie locale des dernières données valides, relue quand le téléchargement échoue (fichiers CSV et JSON dans data/cache/).", None),
     ("Horodatage de barre", "Date du jour de bourse d'une barre quotidienne (minuit, fuseau de la bourse). Ce n'est pas une heure de cotation temps réel.", None),
+    ("Règle de signal", "Façon de mesurer l'écart du prix qui déclenche les entrées. Le z-score est la règle de base ; « acheter la baisse » (rendement sur 5 jours rapporté à la volatilité) et le z robuste lui sont comparés avec les mêmes seuils, stops et coûts. Les seuils ayant été pensés pour le z-score, la comparaison ne désigne aucune règle gagnante.", ""),
+    ("Z robuste (médiane)", "Variante du z-score qui remplace la moyenne par la médiane et l'écart-type par l'écart absolu médian de la fenêtre : un jour extrême la déforme moins.", r"z^{rob}_t = \frac{P_t - \mathrm{med}_N}{1{,}4826 \cdot \mathrm{MAD}_N}"),
+    ("Portefeuille équipondéré", "La stratégie tourne sur chaque actif séparément ; chaque jour, le rendement du portefeuille est la moyenne des rendements nets des actifs (même capital par actif, rééquilibrage quotidien). Aucun coût de rééquilibrage n'est ajouté.", r"r^{pf}_t = \frac{1}{n}\sum_{i=1}^{n} r^{net}_{i,t}"),
+    ("Coût dépendant de la volatilité", "Scénario où le coût par unité échangée monte avec la volatilité quotidienne connue la veille. Le facteur est une valeur de scénario, jamais une mesure : le projet n'a aucune donnée d'écart acheteur-vendeur.", r"c_t = c_{base} + k\,\sigma_{t-1}\times 10^{4}"),
 ]
 
 LIMITES = [
@@ -68,6 +72,8 @@ LIMITES = [
     "Paires : β estimé sur le Réglage, qui dérive ; coût d'emprunt de la jambe vendue par scénarios ; ni appel de marge ni dividende de la jambe vendue.",
     "Le Test ne doit jamais servir à choisir les paramètres : l'interface l'affiche mais ne l'impose pas.",
     "Peu de transactions en Test (souvent moins de 40) : aucune conclusion statistique ferme ; la page Significativité compare au hasard mais ne corrige pas les essais multiples et ne dit rien de l'avenir.",
+    "Règles de signal et portefeuille : les seuils sont ceux du z-score, ce qui peut désavantager les autres règles ; le portefeuille n'inclut aucun coût de rééquilibrage et repose sur cinq ETF dont quatre américains (page Robustesse, onglet Règles de signal ; page Comparaison actifs, onglet Portefeuille).",
+    "Coût dépendant de la volatilité : le facteur est un scénario, aucun écart acheteur-vendeur ni donnée intrajournalière n'est mesuré (page Robustesse, onglet Coûts).",
     "Projet éducatif : ce n'est pas un conseil en investissement ; une performance passée ne garantit pas les performances futures.",
 ]
 
