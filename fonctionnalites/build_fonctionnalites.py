@@ -27,6 +27,7 @@ sys.path.insert(0, str(RACINE / "guide"))
 sys.path.insert(0, str(RACINE))
 
 import build_guide as bg  # noqa: E402
+
 from meanrev import __version__  # noqa: E402
 
 DATE = "10 décembre 2026"
