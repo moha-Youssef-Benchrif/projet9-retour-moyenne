@@ -343,10 +343,10 @@ def test_tableau_des_hypotheses_mentionne_execution_et_emprunt():
 
 
 # ------------------------------------------------------------------------------------------ page Robustesse
-def test_page_robustesse_s_affiche_avec_ses_cinq_onglets(cache_synthetique):
+def test_page_robustesse_s_affiche_avec_ses_six_onglets(cache_synthetique):
     at = appli("Robustesse", termine=True).run()
     assert not at.exception
-    assert [t.label for t in at.tabs] == ["Sensibilité", "Coûts", "Exécution", "Sous-périodes", "Univers élargi"]
+    assert [t.label for t in at.tabs] == ["Sensibilité", "Coûts", "Exécution", "Sous-périodes", "Univers élargi", "Règles de signal"]
     libelles = " ".join(m.label for m in at.metric)
     for attendu in ("Cellules fiables", "Coût courant", "Rendement nul à", "Équilibre vs réf.", "Rotation annuelle"):
         assert attendu in libelles
@@ -377,3 +377,12 @@ def test_glossaire_et_limites_couvrent_la_phase_2():
     termes = {g[0] for g in aide.GLOSSAIRE}
     assert {"Carte de sensibilité", "Coût d'équilibre", "Exécution à l'ouverture", "Correction de Bonferroni"} <= termes
     assert any("Robustesse" in lim for lim in aide.LIMITES)
+
+
+def test_l_onglet_regles_de_signal_affiche_trois_regles_et_une_lecture_prudente(cache_synthetique):
+    at = appli("Robustesse", termine=True).run()
+    assert not at.exception
+    textes = " ".join(m.value for m in at.markdown)
+    for libelle in ("Z-score (règle de base)", "Acheter la baisse", "Z robuste (médiane)"):
+        assert libelle in textes
+    assert "ne choisit rien" in textes

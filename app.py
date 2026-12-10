@@ -18,6 +18,7 @@ from meanrev import (
     partage,
     quiz,
     regimes,
+    regles,
     robustesse,
     statistiques,
     ui,
@@ -392,6 +393,11 @@ def _carte(_prix, cle):
 @st.cache_data(show_spinner=False, max_entries=16)
 def _emprunt(_prix, cle):
     return robustesse.scenarios_emprunt(_prix, params)
+
+
+@st.cache_data(show_spinner=False, max_entries=8)
+def _regles(_prix, cle):
+    return regles.comparer_regles(_prix, params)
 
 
 @st.cache_data(show_spinner=False, max_entries=8)
@@ -790,7 +796,7 @@ if page == "Robustesse":
     st.caption("Question posée : le résultat tient-il quand on change un peu les réglages, les coûts, le moment d'exécution, la période ou l'actif ? "
                "Aucun outil ne choisit un paramètre : ils mesurent la **fragilité** du résultat.")
     cle_rob = (ticker, str(periode), tuple(sorted(params.dict().items())), str(prix.index[-1].date()), len(prix))
-    t_sens, t_cout, t_exec, t_ann, t_univ = st.tabs(["Sensibilité", "Coûts", "Exécution", "Sous-périodes", "Univers élargi"])
+    t_sens, t_cout, t_exec, t_ann, t_univ, t_regle = st.tabs(["Sensibilité", "Coûts", "Exécution", "Sous-périodes", "Univers élargi", "Règles de signal"])
 
     with t_sens:
         carte = _carte(prix, cle_rob)
@@ -940,6 +946,22 @@ if page == "Robustesse":
                 ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_panorama(syn_u))
         ui.lecture("**Lecture** — Quand on teste beaucoup d'actifs, certains franchissent le seuil de 5 % par simple chance. La correction de Bonferroni "
                    "relève l'exigence en proportion du nombre d'actifs. Les secteurs d'un même marché sont corrélés : les résultats ne sont pas indépendants.")
+
+    with t_regle:
+        st.caption("Même stratégie, mêmes seuils, mêmes stops, mêmes coûts : seule la **mesure de l'écart** change. Le z-score est comparé à « acheter la baisse » "
+                   f"(rendement sur {regles.BAISSE_JOURS} jours) et à un z robuste fondé sur la médiane.")
+        for libelle, description in regles.REGLES.values():
+            st.markdown(f"- **{libelle}** : {description}")
+        tab_r = _regles(prix, cle_rob)
+        ui.graphique(viz.fig_regles(tab_r), alt="Rendement net du Réglage et du Test pour trois règles de signal")
+        ui.tableau(tab_r, alt="Réglage et Test pour trois règles de signal", pastilles=[], hauteur=min(36 * (len(tab_r) + 1) + 3, 400),
+                   formats={"Rendement net": pct, "Sharpe": lambda x: fmt.nombre(x, 2), "Perte maximale": pct, "Taux de gain": lambda x: pct(x, 0),
+                            "Temps exposé": lambda x: pct(x, 0), "Valeur p (hasard)": lambda x: fmt.nombre(x, 3)},
+                   signe=["Rendement net"])
+        ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_regles(tab_r))
+        ui.lecture("**Lecture** — Si une règle plus simple fait presque aussi bien, la complexité du z-score n'apporte pas grand-chose ; si elle fait nettement moins bien, "
+                   "l'écart à la moyenne porte une information que le simple recul récent n'a pas. Avec 500 tirages, la plus petite valeur p possible est environ 0,002 ; "
+                   "une valeur p ne prouve pas qu'une règle « marche ».")
 
 if page == "Diagnostic":
     st.caption("Question posée : la série de prix revient-elle vraiment vers sa moyenne, et la stratégie en tire-t-elle parti ? "

@@ -147,7 +147,7 @@ Quatre outils, tous sur la page *Analyse › Significativité*.
 
 ## 3.5 Robustesse : le résultat résiste-t-il aux changements ?
 
-Six contrôles, tous sur la page *Analyse › Robustesse*.
+Sept contrôles, tous sur la page *Analyse › Robustesse*.
 
 | Contrôle | Idée |
 |---|---|
@@ -157,6 +157,7 @@ Six contrôles, tous sur la page *Analyse › Robustesse*.
 | Sous-périodes | Performance année par année |
 | Univers élargi | 20 ETF : si on teste beaucoup d'actifs, certains « réussissent » par chance ; correction de Bonferroni |
 | Coût d'emprunt | Effet de plusieurs taux sur les positions short |
+| Règles de signal | Le z-score face à « acheter la baisse » et à un z robuste (médiane), avec les mêmes seuils et coûts ; aucune règle gagnante désignée |
 
 <figure><img src="build/v_sensibilite.png" alt="Carte de sensibilité"><figcaption>Figure 3.3. Carte de sensibilité du Sharpe net sur le Réglage (SPY, hypothèses par défaut hors fenêtre et seuil). Une cellule isolée au milieu de cases médiocres est suspecte ; une zone de cases voisines proches est rassurante.</figcaption></figure>
 
@@ -247,7 +248,7 @@ Les champs d'identité (auteur, établissement, encadrant…) se renseignent dan
 | Tests | Suite `pytest` sur données synthétiques ou réseau simulé : aucun accès à Yahoo requis (inventaire en annexe D) |
 | Tests par propriétés | `hypothesis` cherche des séries où changer le futur modifierait le passé, où le décalage serait appliqué deux fois ou où les frais amélioreraient le résultat ; des fuites injectées volontairement sont bien détectées |
 | Intégration continue | GitHub Actions : `ruff`, `mypy`, `pytest` avec couverture (seuil 88 %, 92 % mesuré) |
-| Types | `mypy` vérifie seize modules ; `ui`, `viz`, `fiche` et `lecture` ne le sont pas |
+| Types | `mypy` vérifie dix-sept modules ; `ui`, `viz`, `fiche` et `lecture` ne le sont pas |
 | Dépendances | `requirements.txt` (exécution), `requirements-dev.txt`, `requirements.lock` (versions exactes testées) |
 | Docker | `Dockerfile` d'exécution écrit, **jamais construit** sur la machine de développement |
 | Versionnement | Version 1.0.0, journal des modifications, balise git `v1.0.0` |
@@ -282,6 +283,7 @@ Le projet s'est construit par phases. Les dates et nombres de tests viennent du 
 | 5 · Ingénierie (1.0.0) | Secours Stooq, tests par propriétés, CI, Docker, types, verrou de dépendances | — | 302 |
 | 6 · Soutenance | Démo de 5 minutes, repli, fiche, répétition, identité | — | 322 |
 | Guide d'utilisation | PDF d'utilisation et d'interprétation | — | 334 |
+| 7 · Règles de signal | Onglet « Règles de signal » (Robustesse), `regles.py`, option `score` du moteur | Robustesse | 344 |
 
 ## 5.2 Ce qui reste, honnêtement
 
@@ -293,14 +295,12 @@ Cette feuille de route sépare **trois choses** : ce qui attend une décision de
 |---|---|---|
 | Identité (`identite.json`) | Décision de l'auteur | Auteur, établissement, filière, encadrant, année : laissés vides à la demande de l'auteur |
 | PDF du dossier | Décision de l'auteur | Versionner ou non `Projet9_Dossier_Presentation.pdf` |
-| Phase 7 | Décision de l'auteur | « Nouvelles analyses » retenu, contenu non précisé |
 | Image Docker | Limite connue | Écrite, jamais construite (Docker absent de la machine) |
 | Secours Stooq | Limite connue | Indisponible en pratique (vérification anti-robot, non contournée) |
 | Typage | Limite connue | `mypy` exclut `ui`, `viz`, `fiche`, `lecture` |
 | Accessibilité | Limite connue | Pas de test avec un lecteur d'écran |
 | Soutenance | Limite connue | Démonstration et répétition jamais jouées devant un public : le minutage est une cible |
-| « Acheter la baisse » | Piste proposée | Un contrôle de comparaison |
-| Autres règles de signal | Piste proposée | Comparer avec d'autres déclencheurs |
+| Phase 7 | Réalisée en partie | Règles de signal (« acheter la baisse », z robuste) ; reste à décider si d'autres analyses sont voulues |
 | Coûts plus réalistes | Piste proposée | Modèle de coûts moins simple que frais + glissement fixes |
 | Portefeuille multi-actifs | Piste proposée | Combiner plusieurs actifs |
 
@@ -313,7 +313,7 @@ Cette feuille de route sépare **trois choses** : ce qui attend une décision de
 | Capital, drawdown, transactions | Résultat | `engine.py`, `metrics.py` | `test_engine` |
 | Réglage / Test | Analyse › Réglage vs Test | `metrics.py` | `test_engine` |
 | Significativité | Analyse › Significativité | `statistiques.py` | `test_statistiques` |
-| Robustesse | Analyse › Robustesse | `robustesse.py` | `test_robustesse` |
+| Robustesse et règles de signal | Analyse › Robustesse | `robustesse.py`, `regles.py` | `test_robustesse`, `test_regles` |
 | Diagnostic | Analyse › Diagnostic | `diagnostic.py` | `test_diagnostic` |
 | Régimes | Analyse › Régimes | `regimes.py` | `test_regimes` |
 | Exploration et scénarios | Résultat, Analyse › Scénarios | `analyse.py` | `test_analyse`, `test_phase4_ui` |

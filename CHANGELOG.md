@@ -3,6 +3,17 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versionnage [SemVer](https://semver.org/lang/fr/).
 Projet éducatif d'analyse historique : rien ici n'est un conseil en investissement.
 
+## [Non publié] — Phase 7 : règles de signal
+
+### Ajouté
+- `meanrev/regles.py` : trois règles de signal causales (z-score, « acheter la baisse » sur 5 jours, z robuste par la médiane) et `comparer_regles` (Réglage et Test, valeur p face au hasard sur le Test).
+- Onglet « Règles de signal » dans la page Robustesse (graphique, tableau, lecture prudente qui ne désigne aucune règle gagnante).
+- 10 tests (`tests/test_regles.py`, page Robustesse) : causalité (y compris par propriétés), équivalence exacte avec le backtest de base, échauffement. 344 au total.
+
+### Modifié
+- `engine.backtest` accepte un `score` optionnel qui remplace le z-score ; sans lui, le comportement est strictement inchangé (vérifié par un test d'égalité des tableaux).
+- `mypy` vérifie dix-sept modules (ajout de `regles`).
+
 ## [Non publié] — Guide d'utilisation
 
 ### Ajouté

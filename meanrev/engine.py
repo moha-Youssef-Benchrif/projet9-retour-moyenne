@@ -144,12 +144,14 @@ class Backtest:
     avertissements: list = field(default_factory=list)
 
 
-def backtest(prix: pd.Series, p: Params, debut: pd.Timestamp | str | None = None, fin: pd.Timestamp | str | None = None, ouverture: pd.Series | None = None) -> Backtest:
+def backtest(prix: pd.Series, p: Params, debut: pd.Timestamp | str | None = None, fin: pd.Timestamp | str | None = None, ouverture: pd.Series | None = None, score: pd.Series | None = None) -> Backtest:
     """Backtest causal sur [debut, fin].
 
     Les observations AVANT `debut` initialisent seulement les fenêtres glissantes : aucune position
     n'y est ouverte et leurs rendements ne sont pas comptés. Couper les données à `fin` ne change pas
     le passé (tout est causal), ce qui permet d'optimiser sur le Réglage sans voir le Test.
+    `score` : série CAUSALE de remplacement du z-score (même convention : négatif = survendu), fournie par `regles` ; le moteur, les stops, les coûts
+    et les transactions sont inchangés. Sans `score`, le z-score classique est utilisé.
     `ouverture` : prix d'ouverture ajustés (même échelle que `prix`), obligatoires si `p.execution == "ouverture"`.
     """
     p.valider()
@@ -166,6 +168,8 @@ def backtest(prix: pd.Series, p: Params, debut: pd.Timestamp | str | None = None
         return Backtest(_df_vide(), _trades_vides(), p, avert)
 
     ind = indicateurs(prix, p.fenetre, p.seuil_entree)
+    if score is not None:
+        ind["z"] = score.reindex(prix.index)
     i0 = int(prix.index.searchsorted(pd.Timestamp(debut))) if debut is not None else 0
     etat_arr, raison = generer_etats(ind["z"].to_numpy(), prix.to_numpy(), p, premier_trade=i0)
     etat = pd.Series(etat_arr, index=prix.index)

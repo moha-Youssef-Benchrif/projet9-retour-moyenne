@@ -337,6 +337,29 @@ def lecture_annees(tab: pd.DataFrame) -> list[str]:
     return out
 
 
+def lecture_regles(tab: pd.DataFrame) -> list[str]:
+    """Règles de signal : ce que montrent les chiffres, sans désigner de « meilleure » règle."""
+    if tab.empty:
+        return []
+    test = tab[tab["Période"] == "Test"]
+    reg = tab[tab["Période"] == "Réglage"]
+    base = test.iloc[0]
+    out = [f"Sur le Test, la règle de base ({base['Règle']}) a un rendement net de **{fmt.pct(base['Rendement net'])}** avec **{int(base['Transactions'])}** transaction(s)."]
+    for _, r in test.iloc[1:].iterrows():
+        out.append(f"**{r['Règle']}** : {fmt.pct(r['Rendement net'])} net, {int(r['Transactions'])} transaction(s), valeur p {fmt.nombre(r['Valeur p (hasard)'], 3)}.")
+    meilleure_reglage = reg.loc[reg["Rendement net"].idxmax(), "Règle"]
+    meilleure_test = test.loc[test["Rendement net"].idxmax(), "Règle"]
+    if meilleure_reglage != meilleure_test:
+        out.append(f"Le classement change entre les deux périodes (premier sur le Réglage : {meilleure_reglage} ; sur le Test : {meilleure_test}) : "
+                   "un classement de règles ne se transporte pas d'une période à l'autre.")
+    peu = [r["Règle"] for _, r in test.iterrows() if r["Transactions"] < 30]
+    if peu:
+        out.append("Moins de 30 transactions sur le Test pour : " + ", ".join(peu) + " ; les écarts entre règles sont alors fragiles.")
+    out.append("Les seuils (entrée, sortie, stops) sont ceux de la barre latérale pour les trois règles ; ils ont été pensés pour le z-score, ce qui peut "
+               "désavantager les autres règles. Cette comparaison ne choisit rien : elle mesure si l'écart de la règle de base tient face à des déclencheurs plus simples.")
+    return out
+
+
 def lecture_panorama(synth: dict) -> list[str]:
     """Univers élargi : combien d'actifs franchissent le seuil, combien le feraient par hasard, correction des essais multiples."""
     if not synth:

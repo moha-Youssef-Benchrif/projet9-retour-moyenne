@@ -438,3 +438,14 @@ def fig_scenarios(courbes: dict, capital: float) -> go.Figure:
             fig.add_trace(go.Scatter(x=s.index, y=s, name=nom, line=style.get(nom, dict(color=ARDOISE))))
     fig.add_hline(y=capital, line_color=GRIS, line_width=1)
     return fig
+
+
+def fig_regles(tab) -> go.Figure:
+    """Rendement net par règle de signal, Réglage et Test (mêmes hypothèses, seule la mesure de l'écart change)."""
+    fig = _base("Rendement net selon la règle de signal", "Rendement net (%)", 360)
+    fig.update_layout(xaxis_title="Règle de signal", barmode="group", hovermode="x unified")
+    for periode, c in (("Réglage", ARDOISE), ("Test", ENCRE)):
+        t = tab[tab["Période"] == periode]
+        fig.add_trace(go.Bar(x=t["Règle"], y=t["Rendement net"] * 100, name=periode, marker_color=c,
+                             hovertemplate="%{y:.1f} %<extra>" + periode + "</extra>"))
+    return fig

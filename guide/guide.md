@@ -415,6 +415,8 @@ Chaque fiche suit le même plan : **À quoi sert-elle ?** · **Ce que vous voyez
 
 **Onglet « Univers élargi ».** La même stratégie sur **20 actifs** (les 5 initiaux et 15 de plus : secteurs américains, pays, obligations d'entreprises, argent). Le bouton **Télécharger les N actifs manquants** complète le cache. Il compte combien d'actifs franchissent le seuil de 5 % de valeur p, **combien on en attendait par pur hasard**, et combien passent la **correction de Bonferroni** (seuil = 5 % divisé par le nombre d'actifs). *Exemple* : 7 valeurs p sous 5 % (1 attendue), 2 après Bonferroni (SPY, XLI).
 
+**Onglet « Règles de signal ».** Trois détecteurs d'écart avec **les mêmes seuils, stops et coûts** : le z-score (base), « acheter la baisse » (rendement sur 5 jours rapporté à la volatilité, sans moyenne) et un z robuste fondé sur la médiane. Le graphique et le tableau donnent, pour le Réglage et le Test, le rendement net, le Sharpe, la perte maximale, le nombre de transactions et la valeur p face au hasard. **Comment l'interpréter :** si une règle plus simple fait presque aussi bien, le z-score n'apporte pas grand-chose ; un classement qui change entre Réglage et Test ne se transporte pas. Les seuils ont été pensés pour le z-score : la comparaison peut désavantager les autres règles et ne désigne aucune règle gagnante.
+
 **Pièges.** Ces outils **ne choisissent aucun paramètre** : ils mesurent la fragilité. Les actifs d'un même marché sont **corrélés** : leurs résultats ne sont pas indépendants.
 
 ## 4.12 Analyse › Diagnostic
