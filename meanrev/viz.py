@@ -1,6 +1,8 @@
 """Figures Plotly (étape 5). Aucune logique de calcul ici : uniquement de la mise en forme."""
 from __future__ import annotations
 
+from typing import Any
+
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
@@ -35,7 +37,7 @@ def _base(titre: str, yaxis: str, hauteur: int = 380) -> go.Figure:
     return fig
 
 
-def _sep(fig: go.Figure, debut_test) -> None:
+def _sep(fig: go.Figure, debut_test: Any) -> None:
     """Trait vertical Réglage | Test."""
     if debut_test is not None:
         fig.add_vline(x=pd.Timestamp(debut_test), line_dash="dash", line_color=GRIS,
@@ -43,7 +45,7 @@ def _sep(fig: go.Figure, debut_test) -> None:
                       annotation_font_color=GRIS)
 
 
-def fig_prix(df, trades, debut_test, k, ticker) -> go.Figure:
+def fig_prix(df: Any, trades: Any, debut_test: Any, k: Any, ticker: Any) -> go.Figure:
     fig = _base(f"{ticker} — prix ajusté, moyenne mobile et bandes de Bollinger (±{k} σ)", "Prix ajusté (USD)", 460)
     fig.add_trace(go.Scatter(x=df.index, y=df["bande_haute"], line=dict(width=0), showlegend=False, hoverinfo="skip"))
     fig.add_trace(go.Scatter(x=df.index, y=df["bande_basse"], fill="tonexty", fillcolor="rgba(100,116,139,0.14)",
@@ -55,7 +57,7 @@ def fig_prix(df, trades, debut_test, k, ticker) -> go.Figure:
     return fig
 
 
-def _marqueurs(fig, df, trades) -> None:
+def _marqueurs(fig: Any, df: Any, trades: Any) -> None:
     if trades is None or trades.empty:
         return
     e = trades[trades["date_entree"].isin(df.index)]
@@ -67,7 +69,7 @@ def _marqueurs(fig, df, trades) -> None:
                              name="Sortie (1re barre flat)", marker=dict(symbol="x", size=8, color=ROUGE)))
 
 
-def fig_z(df, entree, sortie, stop_z, debut_test, mode) -> go.Figure:
+def fig_z(df: Any, entree: Any, sortie: Any, stop_z: Any, debut_test: Any, mode: Any) -> go.Figure:
     fig = _base("Z-score du prix (écarts-types par rapport à la moyenne mobile)", "z (σ)")
     fig.add_trace(go.Scatter(x=df.index, y=df["z"], name="z-score", line=dict(color=ENCRE, width=1.2)))
     for niveau, nom, coul in [(-entree, "entrée long", VERT), (sortie, "sortie", GRIS), (-sortie, None, GRIS)]:
@@ -80,7 +82,7 @@ def fig_z(df, entree, sortie, stop_z, debut_test, mode) -> go.Figure:
     return fig
 
 
-def fig_positions(df, debut_test) -> go.Figure:
+def fig_positions(df: Any, debut_test: Any) -> go.Figure:
     fig = _base("Exposition détenue (multiple du capital ; + long, − short)", "Exposition (× capital)", 300)
     fig.add_trace(go.Scatter(x=df.index, y=df["exposition"], fill="tozeroy", line=dict(color=VERT, shape="hv"),
                              name="Exposition"))
@@ -88,7 +90,7 @@ def fig_positions(df, debut_test) -> go.Figure:
     return fig
 
 
-def fig_capital(df_reglage, df_test, ref_reglage, ref_test, capital, debut_test) -> go.Figure:
+def fig_capital(df_reglage: Any, df_test: Any, ref_reglage: Any, ref_test: Any, capital: Any, debut_test: Any) -> go.Figure:
     """Courbe nette chaînée : le Test repart de la valeur finale du Réglage (position initiale nulle)."""
     fig = _base("Courbe de capital NETTE (frais et slippage déduits)", "Capital (USD)", 420)
     fin_reglage = df_reglage["capital"].iloc[-1]
@@ -106,7 +108,7 @@ def fig_capital(df_reglage, df_test, ref_reglage, ref_test, capital, debut_test)
     return fig
 
 
-def fig_drawdown(df_reglage, df_test, debut_test) -> go.Figure:
+def fig_drawdown(df_reglage: Any, df_test: Any, debut_test: Any) -> go.Figure:
     fig = _base("Drawdown de la courbe de capital nette (perte depuis le plus haut précédent)", "Drawdown (%)", 300)
     for d, nom, c, fond in [(df_reglage, "Réglage", ARDOISE, "rgba(100,116,139,0.18)"), (df_test, "Test", ENCRE, "rgba(17,17,17,0.14)")]:
         fig.add_trace(go.Scatter(x=d.index, y=d["drawdown"] * 100, fill="tozeroy", fillcolor=fond, name=nom, line=dict(color=c, width=1.2)))
@@ -114,7 +116,7 @@ def fig_drawdown(df_reglage, df_test, debut_test) -> go.Figure:
     return fig
 
 
-def fig_trades(trades) -> go.Figure:
+def fig_trades(trades: Any) -> go.Figure:
     fig = _base("Résultat net par transaction clôturée (USD)", "Résultat net (USD)", 320)
     t = trades[trades["statut"] == "clôturée"] if not trades.empty else trades
     if not t.empty:
@@ -124,7 +126,7 @@ def fig_trades(trades) -> go.Figure:
     return fig
 
 
-def fig_regimes(perf) -> go.Figure:
+def fig_regimes(perf: Any) -> go.Figure:
     """Rendement net cumulé par régime (barres grises si moins de 30 jours exposés : statistique fragile)."""
     fig = _base("Rendement net cumulé par régime (régime observé à la clôture précédente)", "Rendement net cumulé (%)", 360)
     fig.update_layout(xaxis_title="Régime : volatilité / tendance", hovermode="closest")
@@ -137,7 +139,7 @@ def fig_regimes(perf) -> go.Figure:
     return fig
 
 
-def fig_hasard(res) -> go.Figure:
+def fig_hasard(res: Any) -> go.Figure:
     """Distribution du rendement net des entrées au hasard, avec la stratégie réelle (trait plein) et la médiane (pointillés)."""
     fig = _base("Rendement net : entrées au hasard (même nombre, mêmes durées, mêmes coûts)", "Nombre de tirages", 360)
     fig.update_layout(xaxis_title="Rendement net total sur le Test (%)", hovermode="closest", showlegend=False, bargap=0.04)
@@ -151,7 +153,7 @@ def fig_hasard(res) -> go.Figure:
     return fig
 
 
-def fig_bootstrap(res) -> go.Figure:
+def fig_bootstrap(res: Any) -> go.Figure:
     """Distribution du Sharpe rééchantillonné, avec l'intervalle à 90 % (pointillés) et le zéro (rouge)."""
     fig = _base("Sharpe rééchantillonné par blocs (incertitude d'échantillonnage)", "Nombre de tirages", 340)
     fig.update_layout(xaxis_title="Sharpe annualisé", hovermode="closest", showlegend=False, bargap=0.04)
@@ -164,7 +166,7 @@ def fig_bootstrap(res) -> go.Figure:
     return fig
 
 
-def fig_wf_barres(tab) -> go.Figure:
+def fig_wf_barres(tab: Any) -> go.Figure:
     """Rendement par fenêtre de test : réglages réoptimisés, réglages fixes et achat-conservation."""
     fig = _base("Walk-forward : rendement net de chaque fenêtre de test (hors échantillon)", "Rendement net (%)", 380)
     fig.update_layout(xaxis_title="Début de la fenêtre de test", barmode="group", hovermode="x unified")
@@ -175,7 +177,7 @@ def fig_wf_barres(tab) -> go.Figure:
     return fig
 
 
-def fig_wf_capital(synth, capital) -> go.Figure:
+def fig_wf_capital(synth: Any, capital: Any) -> go.Figure:
     """Capital chaîné sur l'ensemble des fenêtres de test (base 1)."""
     fig = _base("Walk-forward : capital chaîné hors échantillon (base 1)", "Capital relatif", 360)
     fig.add_trace(go.Scatter(x=synth["opt"]["serie"].index, y=synth["opt"]["serie"].to_numpy(), name="Réglage réoptimisé",
@@ -190,7 +192,7 @@ def fig_wf_capital(synth, capital) -> go.Figure:
 
 
 # ---------------------------------------------------------------------------------------------------- phase 2 : robustesse
-def fig_sensibilite(carte, fenetre_base=None, seuil_base=None) -> go.Figure:
+def fig_sensibilite(carte: Any, fenetre_base: Any=None, seuil_base: Any=None) -> go.Figure:
     """Carte de chaleur du Sharpe (Réglage) selon la fenêtre et le seuil d'entrée ; cases grisées si trop peu de transactions."""
     fens = sorted(carte["fenetre"].unique())
     ses = sorted(carte["seuil_entree"].unique())
@@ -217,7 +219,7 @@ def fig_sensibilite(carte, fenetre_base=None, seuil_base=None) -> go.Figure:
     return fig
 
 
-def fig_cout(courbe, cout_courant, eq_zero=None, ref_bh=None) -> go.Figure:
+def fig_cout(courbe: Any, cout_courant: Any, eq_zero: Any=None, ref_bh: Any=None) -> go.Figure:
     """Rendement net selon le coût total par unité échangée ; repères : coût courant, rendement nul, achat-conservation."""
     fig = _base("Rendement net selon les coûts de transaction", "Rendement net (%)", 380)
     fig.update_layout(xaxis_title="Coût total par unité échangée : frais + slippage (points de base)", hovermode="x unified")
@@ -235,7 +237,7 @@ def fig_cout(courbe, cout_courant, eq_zero=None, ref_bh=None) -> go.Figure:
     return fig
 
 
-def fig_executions(tab) -> go.Figure:
+def fig_executions(tab: Any) -> go.Figure:
     """Rendement net par convention d'exécution, Réglage et Test."""
     fig = _base("Rendement net selon le moment d'exécution", "Rendement net (%)", 360)
     fig.update_layout(xaxis_title="Convention d'exécution", barmode="group", hovermode="x unified")
@@ -246,7 +248,7 @@ def fig_executions(tab) -> go.Figure:
     return fig
 
 
-def fig_annees(tab) -> go.Figure:
+def fig_annees(tab: Any) -> go.Figure:
     """Rendement par année civile : stratégie et achat-conservation. Les années de crise du plan (2008, 2020, 2022) sont ombrées."""
     fig = _base("Rendement net par année civile", "Rendement (%)", 380)
     fig.update_layout(xaxis_title="Année", barmode="group", hovermode="x unified")
@@ -261,7 +263,7 @@ def fig_annees(tab) -> go.Figure:
     return fig
 
 
-def fig_panorama(tab, seuil_bonferroni) -> go.Figure:
+def fig_panorama(tab: Any, seuil_bonferroni: Any) -> go.Figure:
     """Valeur p « face au hasard » de chaque actif (échelle logarithmique), avec le seuil de 5 % et celui de Bonferroni."""
     t = tab.dropna(subset=["Valeur p"]).sort_values("Valeur p")
     fig = _base("Valeur p face au hasard, actif par actif (Test)", "Valeur p (échelle logarithmique)", 380)
@@ -279,7 +281,7 @@ def fig_panorama(tab, seuil_bonferroni) -> go.Figure:
 
 
 # ---------------------------------------------------------------------------------------------------- phase 3 : diagnostic
-def fig_hurst(tab) -> go.Figure:
+def fig_hurst(tab: Any) -> go.Figure:
     """Exposant de Hurst par actif et par période, avec l'intervalle à 95 % obtenu sur des rendements mélangés (marche aléatoire)."""
     fig = _base("Exposant de Hurst, actif par actif", "Exposant de Hurst", 380)
     fig.update_layout(xaxis_title="Actif", hovermode="closest")
@@ -301,7 +303,7 @@ def fig_hurst(tab) -> go.Figure:
     return fig
 
 
-def fig_evenements(ev, titre_actif: str) -> go.Figure:
+def fig_evenements(ev: Any, titre_actif: str) -> go.Figure:
     """Excès de rendement (par rapport à tous les jours) selon le nombre de jours écoulés après un franchissement du seuil, des deux côtés."""
     fig = _base(f"{titre_actif} — rendement après un franchissement du seuil, par rapport à un jour quelconque", "Excès de rendement (%)", 380)
     fig.update_layout(xaxis_title="Jours écoulés après le franchissement", hovermode="x unified")
@@ -323,7 +325,7 @@ def fig_tailles(courbes: dict, capital: float) -> go.Figure:
     return fig
 
 
-def fig_ecart_paire(spread, debut_test, nom: str) -> go.Figure:
+def fig_ecart_paire(spread: Any, debut_test: Any, nom: str) -> go.Figure:
     """Écart log A − β·log B (β estimé sur le Réglage), centré sur sa moyenne du Réglage."""
     fig = _base(f"Écart {nom} (log A − β·log B)", "Écart centré (points de log)", 380)
     centre = spread[spread.index < pd.Timestamp(debut_test)].mean()
@@ -339,7 +341,7 @@ def _fr(x: float, decimales: int = 1) -> str:
     return f"{x:.{decimales}f}".replace(".", ",").replace("-", "−")
 
 
-def fig_transaction(fen, trade, p) -> go.Figure:
+def fig_transaction(fen: Any, trade: Any, p: Any) -> go.Figure:
     """Zoom sur une transaction : prix, moyenne et bandes (haut), z-score avec seuils (bas), période exposée ombrée."""
     from plotly.subplots import make_subplots
     entree = pd.Timestamp(trade["date_entree"])
@@ -375,7 +377,7 @@ def fig_transaction(fen, trade, p) -> go.Figure:
     return fig
 
 
-def fig_mensuel(rend, jours) -> go.Figure:
+def fig_mensuel(rend: Any, jours: Any) -> go.Figure:
     """Carte de chaleur des rendements nets mensuels (années en lignes, mois en colonnes). Le total de l'année est dans l'étiquette de ligne."""
     from .analyse import MOIS
     mois = list(range(1, 13))
@@ -395,7 +397,7 @@ def fig_mensuel(rend, jours) -> go.Figure:
     return fig
 
 
-def fig_sharpe_glissant(s, debut_test, valeur_periode: float | None = None, fenetre: int = 252) -> go.Figure:
+def fig_sharpe_glissant(s: Any, debut_test: Any, valeur_periode: float | None = None, fenetre: int = 252) -> go.Figure:
     """Sharpe annualisé sur une fenêtre glissante ; trait de référence = Sharpe de la période entière si fourni."""
     fig = _base(f"Sharpe glissant sur {fenetre} jours de bourse", "Sharpe annualisé", 340)
     fig.add_trace(go.Scatter(x=s.index, y=s, name="Sharpe glissant", line=dict(color=ENCRE, width=1.5)))
@@ -407,7 +409,7 @@ def fig_sharpe_glissant(s, debut_test, valeur_periode: float | None = None, fene
     return fig
 
 
-def fig_histogramme_trades(tr) -> go.Figure:
+def fig_histogramme_trades(tr: Any) -> go.Figure:
     """Répartition du rendement net des transactions clôturées (barres vertes ≥ 0, rouges < 0)."""
     fig = _base("Répartition du rendement net par transaction clôturée", "Nombre de transactions", 320)
     fig.update_layout(xaxis_title="Rendement net de la transaction (%)", hovermode="closest", showlegend=False)
@@ -440,7 +442,7 @@ def fig_scenarios(courbes: dict, capital: float) -> go.Figure:
     return fig
 
 
-def fig_regles(tab) -> go.Figure:
+def fig_regles(tab: Any) -> go.Figure:
     """Rendement net par règle de signal, Réglage et Test (mêmes hypothèses, seule la mesure de l'écart change)."""
     fig = _base("Rendement net selon la règle de signal", "Rendement net (%)", 360)
     fig.update_layout(xaxis_title="Règle de signal", barmode="group", hovermode="x unified")
@@ -451,7 +453,7 @@ def fig_regles(tab) -> go.Figure:
     return fig
 
 
-def fig_portefeuille(capital) -> go.Figure:
+def fig_portefeuille(capital: Any) -> go.Figure:
     """Capital du portefeuille équipondéré (stratégie et achat-conservation) sur la période Test commune."""
     fig = _base("Portefeuille équipondéré : stratégie et achat-conservation", "Capital (USD)", 380)
     fig.update_layout(hovermode="x unified")
@@ -460,7 +462,7 @@ def fig_portefeuille(capital) -> go.Figure:
     return fig
 
 
-def fig_cout_variable(tab) -> go.Figure:
+def fig_cout_variable(tab: Any) -> go.Figure:
     """Rendement net du Test selon le facteur de volatilité du coût d'exécution (le facteur 0 est le modèle de base)."""
     fig = _base("Rendement net quand le coût dépend de la volatilité", "Rendement net (%)", 340)
     fig.update_layout(xaxis_title="Facteur de volatilité (coût supplémentaire = facteur × volatilité quotidienne)", hovermode="x unified")

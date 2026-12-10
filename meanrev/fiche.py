@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import io
 import textwrap
+from typing import Any
 
 from . import config, fmt
 
@@ -18,7 +19,7 @@ LIMITES = [
 ]
 
 
-def _tableau_hypotheses(p) -> list[tuple[str, str]]:
+def _tableau_hypotheses(p: Any) -> list[tuple[str, str]]:
     return [
         ("Fenêtre glissante", f"{p.fenetre} jours"),
         ("Entrée", f"z ≤ −{fmt.nombre(p.seuil_entree, 1)}" + (f" ou ≥ +{fmt.nombre(p.seuil_entree, 1)}" if p.mode == "long_short" else "")),
@@ -33,8 +34,8 @@ def _tableau_hypotheses(p) -> list[tuple[str, str]]:
     ]
 
 
-def fiche_pdf(ticker: str, libelle_actif: str, p, dates: dict, m_r: dict, m_t: dict, ref_r: dict, ref_t: dict,
-              capital_r, capital_t, lectures: list[str], derniere_barre: str, source_statut: str, date_generation: str = "") -> bytes:
+def fiche_pdf(ticker: str, libelle_actif: str, p: Any, dates: dict, m_r: dict, m_t: dict, ref_r: dict, ref_t: dict,
+              capital_r: Any, capital_t: Any, lectures: list[str], derniere_barre: str, source_statut: str, date_generation: str = "") -> bytes:
     """Renvoie les octets d'un PDF A4 d'une page. `capital_r` / `capital_t` : courbes de capital (pandas.Series) du Réglage et du Test."""
     import matplotlib
     matplotlib.use("Agg")
@@ -46,7 +47,7 @@ def fiche_pdf(ticker: str, libelle_actif: str, p, dates: dict, m_r: dict, m_t: d
     fig.patch.set_facecolor("#FFFFFF")
     plt.rcParams["font.family"] = "DejaVu Sans"
 
-    def texte(x, y, s, taille=9, couleur=encre, poids="normal", **kw):
+    def texte(x: Any, y: Any, s: Any, taille: Any = 9, couleur: Any = encre, poids: Any = "normal", **kw: Any) -> None:
         fig.text(x, y, s, fontsize=taille, color=couleur, fontweight=poids, va="top", **kw)
 
     texte(0.07, 0.965, "PROJET ÉDUCATIF · ANALYSE HISTORIQUE", 7.5, gris, "bold")
@@ -85,7 +86,7 @@ def fiche_pdf(ticker: str, libelle_actif: str, p, dates: dict, m_r: dict, m_t: d
     texte(x0, y - 0.032, "Réf. = achat-conservation, un seul coût d'entrée.", 7.3, gris)
 
     # --- courbe de capital
-    ax = fig.add_axes([0.09, 0.425, 0.84, 0.19])
+    ax = fig.add_axes((0.09, 0.425, 0.84, 0.19))
     ax.patch.set_alpha(0)
     if capital_r is not None and len(capital_r) and capital_t is not None and len(capital_t):
         ax.plot(capital_r.index, capital_r.values, color=ardoise, lw=1.2, label="Stratégie — Réglage")

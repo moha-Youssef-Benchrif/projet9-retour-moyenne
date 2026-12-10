@@ -6,6 +6,7 @@ l'échantillon est petit, et ne conclut jamais qu'une stratégie « marche » ou
 from __future__ import annotations
 
 import math
+from typing import Any, cast
 
 import pandas as pd
 
@@ -14,12 +15,12 @@ from . import fmt
 SEUIL_TRANSACTIONS = 30   # en dessous, trop peu de transactions pour conclure (même seuil que l'avertissement de la page)
 
 
-def _ok(x) -> bool:
+def _ok(x: Any) -> bool:
     return x is not None and not (isinstance(x, float) and math.isnan(x))
 
 
 # ---------------------------------------------------------------------------------------------------- en-tête
-def puces_methode(p) -> list[tuple[str, str]]:
+def puces_methode(p: Any) -> list[tuple[str, str]]:
     """Réglages courants résumés en pastilles (libellé, valeur) pour l'en-tête ; reflète les hypothèses saisies."""
     entree = f"z ≤ −{fmt.nombre(p.seuil_entree, 1)}" + (f" ou ≥ +{fmt.nombre(p.seuil_entree, 1)}" if p.mode == "long_short" else "")
     return [
@@ -33,7 +34,7 @@ def puces_methode(p) -> list[tuple[str, str]]:
     ]
 
 
-def methode(p) -> str:
+def methode(p: Any) -> str:
     """Résumé de méthode en markdown, calculé à partir des hypothèses courantes (pas un texte figé)."""
     sens = "achat seulement" if p.mode == "long_only" else "achat et vente à découvert (coût d'emprunt non modélisé)"
     return (
@@ -122,7 +123,7 @@ def lecture_regimes(perf: pd.DataFrame) -> list[str]:
     fiables = perf[perf["fiable"]]
     out = []
     if len(fiables) >= 2:
-        h, b = fiables.loc[fiables["rendement_net_cumule"].idxmax()], fiables.loc[fiables["rendement_net_cumule"].idxmin()]
+        h, b = cast(Any, fiables).loc[fiables["rendement_net_cumule"].idxmax()], cast(Any, fiables).loc[fiables["rendement_net_cumule"].idxmin()]
         out.append(f"Parmi les régimes à échantillon suffisant : meilleur rendement cumulé en **{h['regime']}** "
                    f"({fmt.pct(h['rendement_net_cumule'])}), pire en **{b['regime']}** ({fmt.pct(b['rendement_net_cumule'])}).")
     elif len(fiables) == 1:
@@ -169,7 +170,7 @@ def lecture_hypotheses(tab: pd.DataFrame) -> list[str]:
 
 
 # ---------------------------------------------------------------------------------------------------- significativité
-def lecture_hasard(res) -> list[str]:
+def lecture_hasard(res: Any) -> list[str]:
     """Interprétation du test « entrées au hasard » : un fait chiffré, sa portée, ses limites."""
     med = float(sorted(res.rendements)[len(res.rendements) // 2])
     out = [f"Avec les mêmes **{res.n_transactions}** transactions ({res.jours_exposes} jours exposés) placées au hasard, le rendement net "
@@ -189,7 +190,7 @@ def lecture_hasard(res) -> list[str]:
     return out
 
 
-def lecture_bootstrap(res) -> list[str]:
+def lecture_bootstrap(res: Any) -> list[str]:
     lo, med, hi = res.rendement
     slo, smed, shi = res.sharpe
     out = [f"Rendement net sur le Test : médiane {fmt.pct(med)}, intervalle à 90 % de {fmt.pct(lo)} à {fmt.pct(hi)}.",
@@ -241,7 +242,7 @@ def lecture_walk_forward(synth: dict, tab: pd.DataFrame) -> list[str]:
 SEUIL_PIC = 0.25   # écart de Sharpe entre la meilleure cellule et la moyenne de ses voisines au-delà duquel on parle de « pic » (choix arbitraire)
 
 
-def lecture_sensibilite(stab: dict, p) -> list[str]:
+def lecture_sensibilite(stab: dict, p: Any) -> list[str]:
     """Stabilité de la carte fenêtre × seuil, calculée sur le Réglage : plateau ou pic isolé, sans choisir de paramètres."""
     if not stab or not stab.get("n_fiables"):
         return ["Aucune cellule de la grille n'a assez de transactions : la carte ne dit rien de fiable."]
@@ -258,7 +259,7 @@ def lecture_sensibilite(stab: dict, p) -> list[str]:
     ecart = stab.get("ecart_pic_voisins")
     if _ok(ecart):
         forme = (f"se détache de ses voisines (écart moyen {fmt.ecart(ecart)} de Sharpe, au-delà de {fmt.nombre(SEUIL_PIC)}) : "
-                 "un pic isolé est un signe de réglage dû au hasard" if ecart > SEUIL_PIC
+                 "un pic isolé est un signe de réglage dû au hasard" if cast(float, ecart) > SEUIL_PIC
                  else f"reste proche de ses voisines (écart moyen {fmt.ecart(ecart)}) : la zone est plutôt un plateau")
         out.append(f"La meilleure cellule (fenêtre {m['fenetre']}, seuil {fmt.nombre(m['seuil_entree'], 1)}, Sharpe {fmt.nombre(m['sharpe'])}) {forme}.")
     else:
@@ -297,7 +298,7 @@ def lecture_executions(tab: pd.DataFrame) -> list[str]:
     """Compare les conventions d'exécution (écarts en points de rendement net)."""
     if tab.empty:
         return []
-    def val(nom, periode):
+    def val(nom: Any, periode: Any) -> Any:
         r = tab[(tab["Exécution"].str.startswith(nom)) & (tab["Période"] == periode)]
         return float(r["Rendement net"].iloc[0]) if len(r) else math.nan
     out = []
@@ -323,11 +324,11 @@ def lecture_annees(tab: pd.DataFrame) -> list[str]:
     pos = int((tab["Stratégie"] > 0).sum())
     bat = int((tab["Stratégie"] > tab["Achat-conservation"]).sum())
     out = [f"La stratégie est positive **{pos} années sur {n}** et fait mieux que l'achat-conservation **{bat} années sur {n}**."]
-    neg = tab[tab["Stratégie"] <= 0]
+    neg: Any = tab[tab["Stratégie"] <= 0]
     if len(neg):
         out.append("Années négatives : " + ", ".join(f"{int(r.Année)} ({fmt.pct(r.Stratégie)})" for r in neg.itertuples()) + ".")
     for an in (2008, 2020, 2022):
-        r = tab[tab["Année"] == an]
+        r: Any = tab[tab["Année"] == an]
         if len(r):
             r = r.iloc[0]
             out.append(f"**{an}** : stratégie {fmt.pct(r['Stratégie'])}, achat-conservation {fmt.pct(r['Achat-conservation'])}, "
@@ -347,8 +348,8 @@ def lecture_regles(tab: pd.DataFrame) -> list[str]:
     out = [f"Sur le Test, la règle de base ({base['Règle']}) a un rendement net de **{fmt.pct(base['Rendement net'])}** avec **{int(base['Transactions'])}** transaction(s)."]
     for _, r in test.iloc[1:].iterrows():
         out.append(f"**{r['Règle']}** : {fmt.pct(r['Rendement net'])} net, {int(r['Transactions'])} transaction(s), valeur p {fmt.nombre(r['Valeur p (hasard)'], 3)}.")
-    meilleure_reglage = reg.loc[reg["Rendement net"].idxmax(), "Règle"]
-    meilleure_test = test.loc[test["Rendement net"].idxmax(), "Règle"]
+    meilleure_reglage = cast(Any, reg).loc[reg["Rendement net"].idxmax(), "Règle"]
+    meilleure_test = cast(Any, test).loc[test["Rendement net"].idxmax(), "Règle"]
     if meilleure_reglage != meilleure_test:
         out.append(f"Le classement change entre les deux périodes (premier sur le Réglage : {meilleure_reglage} ; sur le Test : {meilleure_test}) : "
                    "un classement de règles ne se transporte pas d'une période à l'autre.")
@@ -424,19 +425,19 @@ def lecture_emprunt(tab: pd.DataFrame) -> list[str]:
 
 
 # ---------------------------------------------------------------------------------------------------- phase 3 : diagnostic
-def _ligne(tab: pd.DataFrame, actif: str, periode: str):
+def _ligne(tab: pd.DataFrame, actif: str, periode: str) -> Any:
     r = tab[(tab["Actif"] == actif) & (tab["Période"] == periode)]
     return r.iloc[0] if len(r) else None
 
 
-def _resume_actif(r, p) -> str:
+def _resume_actif(r: Any, p: Any) -> str:
     dv = f"{fmt.nombre(r['Demi-vie (jours)'], 0)} jours" if _ok(float(r["Demi-vie (jours)"])) else "non définie (aucun retour vers la moyenne)"
     adf = "rejetée" if r["Stationnaire (ADF 5 %)"] else "non rejetée"
     return (f"H = {fmt.nombre(r['Hurst'], 2)}, racine unitaire {adf} (ADF {fmt.nombre(r['ADF'], 2)} pour un seuil de {fmt.nombre(r['ADF seuil 5 %'], 2)}), "
             f"demi-vie {dv}")
 
 
-def lecture_diagnostic(tab: pd.DataFrame, p, actifs=("SPY", "TLT")) -> list[str]:
+def lecture_diagnostic(tab: pd.DataFrame, p: Any, actifs: Any=("SPY", "TLT")) -> list[str]:
     """Trois mesures de mémoire de la série de prix, lues avec leur bruit ; compare deux actifs sans prétendre expliquer leur résultat."""
     if tab.empty:
         return []
@@ -483,7 +484,7 @@ def lecture_evenements(ev: pd.DataFrame, actif: str, periode: str) -> list[str]:
     out = []
     col_bas = "Excès après z ≤ −seuil"
     for h in (5, 10, 20):
-        r = ev[ev["Horizon (jours)"] == h]
+        r: Any = ev[ev["Horizon (jours)"] == h]
         if r.empty or not _ok(float(r[col_bas].iloc[0])):
             continue
         r = r.iloc[0]
@@ -493,8 +494,8 @@ def lecture_evenements(ev: pd.DataFrame, actif: str, periode: str) -> list[str]:
                    f"par rapport à un jour quelconque (t = {fmt.nombre(t, 1)} : {verdict}).")
     haut = ev[ev["Horizon (jours)"] == 10]
     if len(haut) and _ok(float(haut["Excès après z ≥ +seuil"].iloc[0])):
-        r = haut.iloc[0]
-        out.append(f"Du côté haut (z ≥ +seuil), l'excès à 10 jours est de {fmt.points(r['Excès après z ≥ +seuil'], 2)} (n = {int(r['n (haut)'])}) : "
+        r2: Any = haut.iloc[0]
+        out.append(f"Du côté haut (z ≥ +seuil), l'excès à 10 jours est de {fmt.points(r2['Excès après z ≥ +seuil'], 2)} (n = {int(r2['n (haut)'])}) : "
                    "un retour à la moyenne donnerait un excès négatif.")
     out.append(f"Période {periode}, {actif}. Limites : 7 horizons × 2 côtés = 14 comparaisons par actif, donc un |t| supérieur à 2 apparaît parfois par hasard ; "
                "peu d'épisodes réellement distincts ; excès mesuré avant tout coût.")
@@ -505,7 +506,7 @@ def lecture_tailles(tab: pd.DataFrame, actif: str) -> list[str]:
     """Taille fixe contre cible de volatilité : le signal est identique, seule la taille de chaque transaction change."""
     if tab.empty:
         return []
-    def val(c, per, col):
+    def val(c: Any, per: Any, col: Any) -> Any:
         r = tab[(tab["Cible (%)"] == c) & (tab["Période"] == per)]
         return float(r[col].iloc[0]) if len(r) else math.nan
     cibles = sorted(c for c in tab["Cible (%)"].unique() if c > 0)
@@ -562,7 +563,7 @@ def lecture_paires(nom: str, pr: dict, bal: pd.DataFrame, tab: pd.DataFrame, has
 
 
 # ---------------------------------------------------------------------------------------------------- phase 4 : explorer les résultats
-def _jour(d) -> str:
+def _jour(d: Any) -> str:
     return "n/d" if d is None or pd.isna(d) else str(pd.Timestamp(d).date())
 
 
@@ -586,7 +587,7 @@ def lecture_mensuel(rend: pd.DataFrame, jours: pd.DataFrame, libelle_mois: list[
     """Faits sur les rendements mensuels : part de mois positifs, mois nuls (hors marché), meilleur et pire mois."""
     if rend.empty:
         return []
-    cases = rend.drop(columns="Année").stack()
+    cases: Any = rend.drop(columns="Année").stack()
     if cases.empty:
         return []
     n = len(cases)
@@ -595,7 +596,7 @@ def lecture_mensuel(rend: pd.DataFrame, jours: pd.DataFrame, libelle_mois: list[
     (a_max, m_max), (a_min, m_min) = cases.idxmax(), cases.idxmin()
     out.append(f"Meilleur mois : {libelle_mois[m_max - 1]} {a_max} ({fmt.pct(float(cases.max()))}) ; "
                f"pire mois : {libelle_mois[m_min - 1]} {a_min} ({fmt.pct(float(cases.min()))}).")
-    partiels = int((jours.drop(columns="Année").stack() < 15).sum())
+    partiels = int(cast(Any, jours.drop(columns="Année").stack() < 15).sum())
     if partiels:
         out.append((f"{partiels} mois a" if partiels == 1 else f"{partiels} mois ont") + " moins de 15 barres (début ou fin de période) : "
                    + ("son rendement est partiel." if partiels == 1 else "leur rendement est partiel."))

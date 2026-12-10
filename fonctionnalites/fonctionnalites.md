@@ -250,7 +250,7 @@ Les champs d'identité (auteur, établissement, encadrant…) se renseignent dan
 | Tests | Suite `pytest` sur données synthétiques ou réseau simulé : aucun accès à Yahoo requis (inventaire en annexe D) |
 | Tests par propriétés | `hypothesis` cherche des séries où changer le futur modifierait le passé, où le décalage serait appliqué deux fois ou où les frais amélioreraient le résultat ; des fuites injectées volontairement sont bien détectées |
 | Intégration continue | GitHub Actions : `ruff`, `mypy`, `pytest` avec couverture (seuil 88 %, 92 % mesuré) |
-| Types | `mypy` vérifie dix-neuf modules ; `ui`, `viz`, `fiche` et `lecture` ne le sont pas |
+| Types | `mypy` vérifie les 23 modules de `meanrev/` ; dans l'affichage, les objets pandas et Plotly sont annotés `Any` |
 | Dépendances | `requirements.txt` (exécution), `requirements-dev.txt`, `requirements.lock` (versions exactes testées) |
 | Docker | `Dockerfile` d'exécution écrit, **jamais construit** sur la machine de développement |
 | Versionnement | Version 1.0.0, journal des modifications, balise git `v1.0.0` |
@@ -289,6 +289,7 @@ Le projet s'est construit par phases. Les dates et nombres de tests viennent du 
 | 8 · Portefeuille | Onglet « Portefeuille » (Comparaison actifs), `portefeuille.py` | Comparaison actifs | 352 |
 | 9 · Coût variable | Sous-section de l'onglet Coûts (Robustesse), `couts.py` | Robustesse | 359 |
 | 10 · Cohérence de l'aide | Glossaire (4 termes) et limites des phases 7 à 9 | Aide et sources | 360 |
+| 11 · Typage complet | `mypy` sur les 23 modules de `meanrev/` | — | 360 |
 
 ## 5.2 Ce qui reste, honnêtement
 
@@ -302,7 +303,7 @@ Cette feuille de route sépare **trois choses** : ce qui attend une décision de
 | PDF du dossier | Décision de l'auteur | Versionner ou non `Projet9_Dossier_Presentation.pdf` |
 | Image Docker | Limite connue | Écrite, jamais construite (Docker absent de la machine) |
 | Secours Stooq | Limite connue | Indisponible en pratique (vérification anti-robot, non contournée) |
-| Typage | Limite connue | `mypy` exclut `ui`, `viz`, `fiche`, `lecture` |
+| Typage de l'affichage | Limite connue | `Any` sur les objets pandas et Plotly : signatures garanties, pas chaque expression |
 | Accessibilité | Limite connue | Pas de test avec un lecteur d'écran |
 | Soutenance | Limite connue | Démonstration et répétition jamais jouées devant un public : le minutage est une cible |
 | Mesure des coûts réels | Piste proposée | Nécessite des données intrajournalières ou d'écart acheteur-vendeur, absentes du projet |

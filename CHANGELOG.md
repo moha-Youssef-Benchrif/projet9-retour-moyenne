@@ -3,6 +3,16 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versionnage [SemVer](https://semver.org/lang/fr/).
 Projet éducatif d'analyse historique : rien ici n'est un conseil en investissement.
 
+## [Non publié] — Phase 11 : typage de tout le code de calcul et d'affichage
+
+Aucune modification de comportement (360 tests inchangés, tous passés).
+
+### Modifié
+- `mypy` vérifie désormais les 23 modules de `meanrev/`, dont `ui`, `viz`, `fiche` et `lecture`, qui étaient exclus (77 erreurs levées). Les paramètres d'objets pandas ou Plotly très variés y sont annotés `Any` ; quelques `cast(Any, …)` contournent des faux positifs de `pandas-stubs` ; `fiche.add_axes` reçoit un tuple.
+
+### Limites connues
+- Dans les modules d'affichage, `Any` limite la preuve de type : `mypy` y garantit des signatures complètes, pas la justesse de chaque expression pandas.
+
 ## [Non publié] — Phase 10 : cohérence de l'aide
 
 Aucune modification du calcul : l'aide intégrée suit désormais les phases 7 à 9.

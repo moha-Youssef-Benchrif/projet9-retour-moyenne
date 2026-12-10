@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import html
 import re
+from typing import Any, cast
 
 import pandas as pd
 import streamlit as st
@@ -119,12 +120,12 @@ def _cle(prefixe: str, texte: str) -> str:
     return f"{prefixe}_{slug}_{st.session_state['_ui_n']}"
 
 
-def carte(cle: str = ""):
+def carte(cle: str = "") -> Any:
     """Conteneur à contour fin sur fond blanc. À utiliser avec `with ui.carte(): …`."""
     return st.container(key=_cle("carte", cle))
 
 
-def kpi(conteneur, libelle: str, valeur: str, *, delta: str | None = None, delta_description: str | None = None,
+def kpi(conteneur: Any, libelle: str, valeur: str, *, delta: str | None = None, delta_description: str | None = None,
         contexte: str | None = None, aide: str | None = None, delta_inverse: bool = False, synthese: bool = False) -> None:
     """Carte KPI : libellé en petites capitales, grande valeur, tendance +/− facultative, ligne de contexte.
 
@@ -135,7 +136,7 @@ def kpi(conteneur, libelle: str, valeur: str, *, delta: str | None = None, delta
         with st.container(key=_cle("kpisynth" if synthese else "kpi", libelle)):
             # Streamlit reconnaît le sens de la tendance au tiret ASCII, pas à la vraie marque moins « − ».
             delta = delta.replace("−", "-") if delta else None
-            couleur = "inverse" if delta_inverse else "normal"
+            couleur: Any = "inverse" if delta_inverse else "normal"
             st.metric(libelle, valeur, delta=delta, delta_color=couleur, help=aide, delta_description=delta_description if delta else None)
             if contexte:
                 st.html(f'<div class="kpi-contexte">{html.escape(contexte)}</div>')
@@ -147,7 +148,7 @@ def hero(puces: list[tuple[str, str]], kicker: str = "Projet éducatif · analys
     st.html(f'<div class="hero-kicker">{html.escape(kicker)}</div><div class="hero-puces">{pastilles}</div>')
 
 
-def graphique(fig, alt: str) -> None:
+def graphique(fig: Any, alt: str) -> None:
     """Graphique Plotly avec le thème du projet (`viz.TEMPLATE`) : `theme=None` pour que Streamlit ne l'écrase pas."""
     st.plotly_chart(fig, theme=None, width="stretch", alt=alt, config={"displaylogo": False})
 
@@ -169,7 +170,7 @@ def puces_lecture(titre: str, phrases: list[str]) -> None:
 
 
 # ---------------------------------------------------------------------------------------------------- tableaux
-def _couleur_signe(v) -> str:
+def _couleur_signe(v: Any) -> str:
     if pd.isna(v) or not isinstance(v, (int, float)):
         return ""
     return f"color: {VERT}; font-weight: 600" if v > 0 else (f"color: {ROUGE}; font-weight: 600" if v < 0 else "")
@@ -191,12 +192,12 @@ _PASTILLES = {  # texte de cellule -> style de pastille
 }
 
 
-def _pastille(v) -> str:
+def _pastille(v: Any) -> str:
     return _PASTILLES.get(v, "") if isinstance(v, str) else ""
 
 
 def tableau(df: pd.DataFrame, *, alt: str, formats: dict | None = None, signe: list[str] | None = None,
-            pastilles: list[str] | None = None, colonnes: dict | None = None, hauteur=None, selection: str | None = None):
+            pastilles: list[str] | None = None, colonnes: dict | None = None, hauteur: Any = None, selection: str | None = None) -> Any:
     """Tableau interactif : formats français par colonne (`formats` : colonne -> fonction), gain en vert / perte en rouge
     (`signe`), pastilles de statut (`pastilles`) et configuration native (`colonnes` : barres de progression, etc.).
 
@@ -207,10 +208,10 @@ def tableau(df: pd.DataFrame, *, alt: str, formats: dict | None = None, signe: l
     sty = df.style.format(formats or {}, na_rep="n/d")
     cols_signe = [c for c in (signe or []) if c in df.columns]
     if cols_signe:
-        sty = sty.map(_couleur_signe, subset=cols_signe)
+        sty = sty.map(_couleur_signe, subset=cast(Any, cols_signe))
     cols_pastille = [c for c in (pastilles or []) if c in df.columns]
     if cols_pastille:
-        sty = sty.map(_pastille, subset=cols_pastille)
+        sty = sty.map(_pastille, subset=cast(Any, cols_pastille))
     kw = {"height": hauteur} if hauteur else {}
     if selection:
         return st.dataframe(sty, hide_index=True, width="stretch", alt=alt, column_config=colonnes or {}, on_select="rerun",
