@@ -248,8 +248,9 @@ Les champs d'identité (auteur, établissement, encadrant…) se renseignent dan
 | Pratique | Détail |
 |---|---|
 | Tests | Suite `pytest` sur données synthétiques ou réseau simulé : aucun accès à Yahoo requis (inventaire en annexe D) |
+| Garde-fou d'honnêteté | Un test lit le code des textes affichés et refuse « rentable », « stratégie gagnante », « achetez »… sauf négation |
 | Tests par propriétés | `hypothesis` cherche des séries où changer le futur modifierait le passé, où le décalage serait appliqué deux fois ou où les frais amélioreraient le résultat ; des fuites injectées volontairement sont bien détectées |
-| Intégration continue | GitHub Actions : `ruff`, `mypy`, `pytest` avec couverture (seuil 88 %, 92 % mesuré) |
+| Intégration continue | GitHub Actions : `ruff`, `mypy`, `pytest` avec couverture (seuil 90 %, 92,6 % mesuré) |
 | Types | `mypy` vérifie les 23 modules de `meanrev/` ; dans l'affichage, les objets pandas et Plotly sont annotés `Any` |
 | Dépendances | `requirements.txt` (exécution), `requirements-dev.txt`, `requirements.lock` (versions exactes testées) |
 | Docker | `Dockerfile` d'exécution écrit, **jamais construit** sur la machine de développement |
@@ -290,6 +291,7 @@ Le projet s'est construit par phases. Les dates et nombres de tests viennent du 
 | 9 · Coût variable | Sous-section de l'onglet Coûts (Robustesse), `couts.py` | Robustesse | 359 |
 | 10 · Cohérence de l'aide | Glossaire (4 termes) et limites des phases 7 à 9 | Aide et sources | 360 |
 | 11 · Typage complet | `mypy` sur les 23 modules de `meanrev/` | — | 360 |
+| 12 · Garde-fou d'honnêteté | Test qui refuse toute promesse de gain dans les textes ; seuil de couverture à 90 % | — | 371 |
 
 ## 5.2 Ce qui reste, honnêtement
 

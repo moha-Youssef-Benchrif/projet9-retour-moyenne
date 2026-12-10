@@ -37,7 +37,7 @@ jobs:
         run: mypy
 
       - name: "Tests avec couverture (aucun accès réseau, données synthétiques ou réseau simulé)"
-        run: pytest --cov --cov-report=term-missing --cov-report=xml --cov-fail-under=88
+        run: pytest --cov --cov-report=term-missing --cov-report=xml --cov-fail-under=90
 
       - name: Rapport de couverture
         if: always()

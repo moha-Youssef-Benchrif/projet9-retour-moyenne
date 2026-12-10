@@ -3,6 +3,19 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versionnage [SemVer](https://semver.org/lang/fr/).
 Projet éducatif d'analyse historique : rien ici n'est un conseil en investissement.
 
+## [Non publié] — Phase 12 : garde-fou d'honnêteté et seuil de couverture
+
+Aucune modification du calcul ni de l'interface.
+
+### Ajouté
+- `tests/test_honnetete.py` (11 cas) : lit le code de dix fichiers (interface, lectures, aide, onboarding, analyses) et refuse toute formulation qui promet un gain ou désigne une « meilleure » stratégie ou règle (« rentable », « profitable », « stratégie gagnante », « achetez »…), sauf si elle est niée juste avant (« ne dit ni que la stratégie est rentable »). Le garde-fou est lui-même testé : il détecte une formulation injectée et ignore les docstrings. 371 tests au total.
+
+### Modifié
+- Seuil de couverture relevé de 88 % à 90 % (`pyproject.toml`, CI) : couverture mesurée en local le 2026-12-10, 92,6 % (lignes et branches de `meanrev/`).
+
+### Limites connues
+- Le garde-fou repose sur une liste de motifs : il n'attrape pas une formulation qui n'y figure pas. Les modules les moins couverts restent `lecture` et `viz` (85 %).
+
 ## [Non publié] — Phase 11 : typage de tout le code de calcul et d'affichage
 
 Aucune modification de comportement (360 tests inchangés, tous passés).

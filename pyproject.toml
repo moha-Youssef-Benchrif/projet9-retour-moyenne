@@ -32,7 +32,7 @@ source = ["meanrev"]
 branch = true
 
 [tool.coverage.report]
-fail_under = 88   # mesuré : 92 % (branches comprises) le 2026-12-09 ; le seuil laisse de la marge sans autoriser un recul net
+fail_under = 90   # mesuré : 93 % (branches comprises) le 2026-12-10 ; le seuil laisse de la marge sans autoriser un recul net
 show_missing = true
 skip_empty = true
 
