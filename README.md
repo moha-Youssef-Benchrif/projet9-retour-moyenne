@@ -48,7 +48,7 @@ Carnet : `Projet9_RetourMoyenne.ipynb` (exécutable de haut en bas). Sources : [
 | `identite.json` | Champs d'identité (auteur, établissement…) lus par les générateurs de documents |
 | `fonctionnalites/` | Catalogue illustré des fonctionnalités (PDF) : cartes mentales, schémas, visualisations, feuilles de route |
 | `guide/` | Guide d'utilisation du site (PDF) : texte, cartes mentales, captures réelles, génération |
-| `tests/` | 411 tests pytest (dont 6 tests par propriétés `hypothesis`) |
+| `tests/` | 420 tests pytest (dont 6 tests par propriétés `hypothesis`) |
 
 ## Ingénierie et livraison (phase 5)
 
@@ -83,6 +83,10 @@ Onglet **Coupure Réglage / Test** de la page *Robustesse* : les réglages ne bo
 ## Ordre des transactions (phase 17)
 
 Onglet **Ordre des transactions** de la page *Significativité* : les transactions clôturées du Test sont permutées au hasard (graine fixe, 500 à 5 000 tirages, au moins 10 transactions ; `meanrev/sequences.py`). Le rendement total est identique dans tous les ordres ; la perte maximale et la plus longue série de transactions perdantes changent. La courbe n'est construite qu'à la clôture des transactions : ses pertes sont plus faibles que la perte maximale journalière. Sur le cache SPY (Test, réglages par défaut, mesuré le 2026-12-10) : 36 transactions, perte maximale dans l'ordre réel −2,4 % (cas défavorable à 5 % des tirages : −4,1 % ; 17,9 % des ordres aléatoires sont plus sévères), plus longue série perdante 1 (médiane des tirages 1, 95 % des tirages jusqu'à 2, maximum 3). Ces tirages réarrangent des transactions passées ; ils ne bornent pas le risque futur.
+
+## Pires jours du marché (phase 18)
+
+Section **Les pires jours du marché** de la page *Drawdown* : les 10 jours où l'actif a le plus baissé sur la période choisie (Test ou Réglage), avec l'exposition détenue ce jour-là (position effective, après décalage) et le rendement net de la stratégie (`meanrev/stress.py`). Sur le cache SPY (réglages par défaut, mesuré le 2026-12-11) : sur le Test, le pire jour de l'actif est à −5,9 % ; la stratégie était exposée à 3 de ces 10 jours ; effet cumulé des 10 jours −36,8 % pour l'actif et −12,9 % pour la stratégie nette. Sur le Réglage (pire jour −10,9 %, le 2020-03-16, où la stratégie était exposée) : exposée 3 fois sur 10, effet cumulé −57,6 % pour l'actif contre −23,2 % pour la stratégie. Ce sont des jours passés ; ils ne disent rien de la réaction à un krach futur.
 
 ## Coût dépendant de la volatilité (phase 9)
 

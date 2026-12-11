@@ -297,6 +297,8 @@ Chaque fiche suit le même plan : **À quoi sert-elle ?** · **Ce que vous voyez
 
 **Comment l'interpréter.** Une perte maximale de −10 % est psychologiquement et financièrement très différente de −25 %. Un épisode **long** peut être plus pénible qu'un épisode **profond** mais bref. Chaque période (Réglage, Test) repart de son propre plus haut.
 
+**Les pires jours du marché.** Sous le tableau des épisodes, la page liste les **10 jours où l'actif a le plus baissé** sur la période choisie, avec l'exposition que la stratégie détenait ces jours-là et son rendement net. **Comment l'interpréter :** une stratégie qui achète les baisses est exposée *après* une chute, pas toujours *pendant* ; mais une baisse qui s'enchaîne la touche. Ces jours sont passés : ils ne disent rien de la réaction à un krach futur.
+
 **Pièges.** La perte maximale est un minimum *observé* : le prochain épisode peut être pire.
 
 ## 4.6 Résultat › Transactions

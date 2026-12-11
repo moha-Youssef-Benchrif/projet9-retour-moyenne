@@ -496,6 +496,17 @@ def fig_ordre(res: Any) -> go.Figure:
     return fig
 
 
+def fig_pires_jours(tab: Any) -> go.Figure:
+    """Les pires jours de l'actif : rendement de l'actif et rendement net de la stratégie le même jour."""
+    fig = _base("Les pires jours de l'actif et ce que faisait la stratégie", "Rendement du jour (%)", 360)
+    fig.update_layout(xaxis_title="Jour (du plus mauvais au moins mauvais)", barmode="group", hovermode="x unified")
+    x = [d.strftime("%d/%m/%Y") for d in tab["Date"]]
+    fig.update_xaxes(type="category")
+    for col, nom, c in (("Rendement de l'actif", "Actif", ARDOISE), ("Rendement net de la stratégie", "Stratégie (nette)", ENCRE)):
+        fig.add_trace(go.Bar(x=x, y=tab[col] * 100, name=nom, marker_color=c, hovertemplate="%{y:.2f} %<extra>" + nom + "</extra>"))
+    return fig
+
+
 def fig_portefeuille(capital: Any) -> go.Figure:
     """Capital du portefeuille équipondéré (stratégie et achat-conservation) sur la période Test commune."""
     fig = _base("Portefeuille équipondéré : stratégie et achat-conservation", "Capital (USD)", 380)

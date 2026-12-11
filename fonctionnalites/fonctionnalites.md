@@ -188,6 +188,7 @@ Page *Analyse › Diagnostic*. Ces mesures **décrivent le passé** ; elles ne c
 | Régimes de marché | Régimes | Quatre régimes (volatilité haute ou basse × tendance ou non), définis de façon **causale** : la classe d'un jour n'utilise que le passé |
 | Rendements mensuels | Capital (onglet) | Tableau de chaleur année × mois |
 | Sharpe glissant | Capital | La qualité du rendement change-t-elle avec le temps ? |
+| Pires jours du marché | Drawdown | Les 10 jours de plus forte baisse de l'actif, exposition de la stratégie ce jour-là et rendement net ; constat passé, pas un test de krach |
 | Cinq pires pertes | Drawdown | Dates, profondeur et durée des plus grosses chutes |
 | Zoom sur une transaction | Transactions | Prix, bandes, z-score et position autour d'une transaction choisie |
 | Scénarios A et B | Scénarios | Comparer deux jeux d'hypothèses côte à côte ; les écarts sont listés |
@@ -301,6 +302,7 @@ Le projet s'est construit par phases. Les dates et nombres de tests viennent du 
 | 15 · Règles de sortie | Onglet « Règles de sortie » (Robustesse), `sorties.py` | Robustesse | 394 |
 | 16 · Coupure Réglage / Test | Onglet « Coupure Réglage / Test » (Robustesse), `coupure.py` | Robustesse | 401 |
 | 17 · Ordre des transactions | Onglet « Ordre des transactions » (Significativité), `sequences.py` | Significativité | 411 |
+| 18 · Pires jours du marché | Section « Les pires jours du marché » (Drawdown), `stress.py` | Drawdown | 420 |
 
 ## 5.2 Ce qui reste, honnêtement
 

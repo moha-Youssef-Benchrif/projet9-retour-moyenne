@@ -361,6 +361,22 @@ def lecture_regles(tab: pd.DataFrame) -> list[str]:
     return out
 
 
+def lecture_pires_jours(tab: pd.DataFrame, synth: dict, periode: str) -> list[str]:
+    """Pires jours du marché : constat sur des jours passés, sans promesse de protection."""
+    if tab.empty or not synth:
+        return []
+    n, ne = synth["n"], synth["n_exposes"]
+    out = [f"Sur la période {periode}, le pire jour de l'actif est à **{fmt.pct(synth['pire_jour_actif'])}**. Sur les **{n}** pires jours, la stratégie était exposée **{ne}** fois."]
+    out.append(f"Effet cumulé de ces {n} jours : actif **{fmt.pct(synth['effet_actif'])}**, stratégie nette **{fmt.pct(synth['effet_strategie'])}**.")
+    if ne == 0:
+        out.append("La stratégie n'était exposée à aucun de ces jours : elle a seulement payé d'éventuels coûts de sortie.")
+    elif ne > n / 2:
+        out.append("La stratégie était exposée à plus de la moitié de ces jours : acheter une baisse expose aux baisses qui continuent.")
+    out.append("Les jours exposés sont ceux où une baisse avait déclenché un achat la veille : une stratégie de retour à la moyenne n'évite pas les chutes qui s'enchaînent. "
+               "Ces jours sont passés ; ils ne disent rien de la réaction à un krach futur.")
+    return out
+
+
 def lecture_ordre(res: Any) -> list[str]:
     """Ordre des transactions : ce que montrent les chiffres, sans promettre de borne sur le risque futur."""
     if res is None:

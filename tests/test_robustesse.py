@@ -440,3 +440,15 @@ def test_glossaire_et_limites_couvrent_l_ordre_des_transactions():
     from meanrev import aide
     assert "Ordre des transactions" in {g[0] for g in aide.GLOSSAIRE}
     assert any("Ordre des transactions" in lim for lim in aide.LIMITES)
+
+
+def test_glossaire_et_limites_couvrent_les_pires_jours():
+    from meanrev import aide
+    assert "Pires jours du marché" in {g[0] for g in aide.GLOSSAIRE}
+    assert any("Pires jours du marché" in lim for lim in aide.LIMITES)
+
+
+def test_la_page_drawdown_affiche_les_pires_jours_du_marche(cache_synthetique):
+    at = appli("Drawdown", termine=True).run()
+    assert not at.exception
+    assert any(s.value == "Les pires jours du marché" for s in at.subheader)

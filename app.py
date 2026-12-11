@@ -27,6 +27,7 @@ from meanrev import (
     sequences,
     sorties,
     statistiques,
+    stress,
     ui,
     viz,
 )
@@ -572,6 +573,20 @@ if page == "Drawdown":
     ui.lecture("**Lecture** — Baisse en % depuis le plus haut précédent de la courbe de capital NETTE. "
                "Le minimum de la courbe est la perte maximale cumulée (maximum drawdown). Chaque période repart de son propre plus haut. "
                "Un épisode va d'un plus haut jusqu'au retour à ce niveau ; durées en jours de bourse.")
+    st.subheader("Les pires jours du marché")
+    st.caption("Les 10 jours où l'actif a le plus baissé sur la période choisie ci-dessus, et l'exposition que la stratégie détenait ces jours-là (position effective, après décalage).")
+    bt_dd = ev["test"] if per_dd == "Test" else ev["reglage"]
+    tab_pj = stress.pires_jours(bt_dd)
+    if tab_pj.empty:
+        st.info("Période trop courte pour repérer les pires jours.")
+    else:
+        ui.graphique(viz.fig_pires_jours(tab_pj), alt=f"Dix pires jours de l'actif et rendement net de la stratégie, période {per_dd}")
+        aff_pj = tab_pj.copy()
+        aff_pj["Date"] = aff_pj["Date"].dt.strftime("%Y-%m-%d")
+        ui.tableau(aff_pj, alt=f"Dix pires jours de l'actif, période {per_dd}", pastilles=[], hauteur=min(36 * (len(aff_pj) + 1) + 3, 400),
+                   formats={"Rendement de l'actif": lambda x: pct(x, 2), "Exposition": lambda x: fmt.nombre(x, 2), "Rendement net de la stratégie": lambda x: pct(x, 2)},
+                   signe=["Rendement de l'actif", "Rendement net de la stratégie"])
+        ui.puces_lecture("Ce que montrent les chiffres", lecture.lecture_pires_jours(tab_pj, stress.synthese(tab_pj), per_dd))
 
 if page == "Transactions":
     tr = bt_full.trades

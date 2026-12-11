@@ -3,6 +3,18 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versionnage [SemVer](https://semver.org/lang/fr/).
 Projet éducatif d'analyse historique : rien ici n'est un conseil en investissement.
 
+## [Non publié] — Phase 18 : pires jours du marché
+
+Demandée par l'utilisateur (« continue ») ; contenu choisi par l'assistant. Aucun changement du calcul de base.
+
+### Ajouté
+- `meanrev/stress.py` : `pires_jours` (les n jours de plus forte baisse de l'actif ; exposition effective et rendement net le même jour) et `synthese`.
+- Section « Les pires jours du marché » (page Drawdown), `viz.fig_pires_jours`, `lecture.lecture_pires_jours`, terme de glossaire et limite associés.
+- `tests/test_stress.py` (7 tests) et 2 tests d'interface/aide : 420 tests ; `mypy` sur 28 modules.
+
+### Constat sur données réelles (SPY, réglages par défaut, mesuré le 2026-12-11)
+- Test : pire jour −5,9 % ; exposée 3 jours sur 10 ; effet cumulé −36,8 % (actif) contre −12,9 % (stratégie nette). Réglage : pire jour −10,9 % (2020-03-16, exposée) ; exposée 3 jours sur 10 ; −57,6 % contre −23,2 %.
+
 ## [Non publié] — Phase 17 : ordre des transactions
 
 Demandée par l'utilisateur ; contenu choisi par l'assistant. Aucun changement du calcul de base.
