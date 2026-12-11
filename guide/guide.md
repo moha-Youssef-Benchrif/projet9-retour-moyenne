@@ -288,7 +288,7 @@ Chaque fiche suit le même plan : **À quoi sert-elle ?** · **Ce que vous voyez
 
 <figure>
 <img src="captures/p_drawdown.png" alt="Capture de la page Drawdown">
-<figcaption><b>Figure 4.6.</b> Page Drawdown : la baisse depuis le plus haut précédent, et les cinq pires épisodes.</figcaption>
+<figcaption><b>Figure 4.6.</b> Page Drawdown : la baisse depuis le plus haut précédent, les cinq pires épisodes, et les dix pires jours de l'actif face à l'exposition de la stratégie.</figcaption>
 </figure>
 
 **À quoi sert-elle ?** À mesurer le **risque vécu** : combien de temps, et de combien, on perd depuis un sommet.

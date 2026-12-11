@@ -10,14 +10,14 @@ const OUT = path.join(__dirname, "captures");
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const HAUTEUR_MAX = 1000;
 
-// [fichier, groupe, page, onglet à ouvrir (ou null), bouton à cliquer (ou null)]
+// [fichier, groupe, page, onglet à ouvrir (ou null), bouton à cliquer (ou null), hauteur maximale facultative]
 const PAGES = [
   ["p_prix", "Signal", "Prix", null, null],
   ["p_zscore", "Signal", "Z-score", null, null],
   ["p_positions", "Signal", "Positions", null, null],
   ["p_capital", "Résultat", "Capital", null, null],
   ["p_mensuel", "Résultat", "Capital", "Rendements mensuels", null],
-  ["p_drawdown", "Résultat", "Drawdown", null, null],
+  ["p_drawdown", "Résultat", "Drawdown", null, null, 1650],   // hauteur plus grande : montre aussi « Les pires jours du marché »
   ["p_transactions", "Résultat", "Transactions", "Données détaillées et zoom", null],
   ["p_regimes", "Analyse", "Régimes", null, null],
   ["p_reglage", "Analyse", "Réglage vs Test", null, null],
@@ -78,7 +78,7 @@ const PAGES = [
   }
 
   await page.setViewport({ width: 1500, height: 2600, deviceScaleFactor: 1 });
-  for (const [fichier, groupe, pg, onglet, bouton] of PAGES) {
+  for (const [fichier, groupe, pg, onglet, bouton, hmax] of PAGES) {
     await ouvrir(groupe, pg);
     if (onglet) await cliquer('[role="tab"]', onglet);
     if (bouton) await cliquer("button", bouton);
@@ -93,7 +93,7 @@ const PAGES = [
     const cont = await page.$('[data-testid="stMainBlockContainer"]');
     const nav = await cont.$('[data-testid="stButtonGroup"]');   // premier groupe de boutons du corps : la barre « Section »
     const rn = await nav.boundingBox(), rc = await cont.boundingBox();
-    const hauteur = Math.min(rc.y + rc.height - rn.y, HAUTEUR_MAX);
+    const hauteur = Math.min(rc.y + rc.height - rn.y, hmax || HAUTEUR_MAX);
     await page.screenshot({ path: path.join(OUT, fichier + ".png"), captureBeyondViewport: false,
       clip: { x: Math.max(rc.x - 4, 0), y: Math.max(rn.y - 4, 0), width: rc.width + 8, height: hauteur + 8 } });
     console.log(fichier + ".png", Math.round(hauteur));

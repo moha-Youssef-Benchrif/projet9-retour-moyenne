@@ -3,6 +3,15 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versionnage [SemVer](https://semver.org/lang/fr/).
 Projet éducatif d'analyse historique : rien ici n'est un conseil en investissement.
 
+## [Non publié] — Phase 19 : captures du guide remises à jour
+
+Aucune modification du calcul ni de l'interface ; documentation seulement (demandée : « phase 19 », contenu choisi par l'assistant).
+
+### Modifié
+- Les 21 captures du guide (19 pages, accueil, barre latérale) sont reprises avec l'application actuelle (`node guide/capture_guide.js` avec `SANS_BARRE=1`) : la page Robustesse affiche maintenant ses 9 onglets, la page Significativité ses 5.
+- La capture de la page Drawdown est plus haute (1 650 px, paramètre facultatif de hauteur dans `capture_guide.js`) pour montrer la section « Les pires jours du marché » ajoutée en phase 18 ; légende de la figure 4.6 mise à jour.
+- Le guide et le catalogue (qui réutilise ces captures) sont régénérés ; le nombre de pages est vérifié.
+
 ## [Non publié] — Phase 18 : pires jours du marché
 
 Demandée par l'utilisateur (« continue ») ; contenu choisi par l'assistant. Aucun changement du calcul de base.
