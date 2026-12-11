@@ -115,7 +115,7 @@ Sous-section de l'onglet **Coûts** (page *Robustesse*) : le coût par unité é
 
 ## Dossier de présentation
 
-`dossier/Projet9_Dossier_Presentation.pdf` (23 pages) : dossier destiné à l'enseignant, qui décrit la conception de l'outil et de son interface (menu, méthodes, formules, visualisations, glossaire). Rédigé le 2026-12-05 : il décrit l'application telle qu'elle était alors et **ne couvre pas** les analyses ajoutées depuis (phases 7 à 18, version 1.1.0) ; pour celles-ci, voir le guide et le catalogue. Génération : `python dossier/build_dossier.py` (le champ auteur reste « [à renseigner] » tant que `identite.json` n'est pas rempli).
+`dossier/Projet9_Dossier_Presentation.pdf` (26 pages) : dossier destiné à l'enseignant, qui décrit la conception de l'outil et de son interface (menu, méthodes, formules, visualisations, glossaire). Rédigé le 2026-12-05 et mis à jour le 2026-12-11 : le chapitre 7 résume les analyses ajoutées (phases 7 à 18, version 1.1.0) avec leurs limites ; les chapitres 1 à 6 décrivent l'application à la date initiale (figures sur données fictives). Pour le détail page par page, voir le guide et le catalogue. Génération : `python dossier/build_dossier.py` (le champ auteur reste « [à renseigner] » tant que `identite.json` n'est pas rempli).
 
 ## Diaporama
 

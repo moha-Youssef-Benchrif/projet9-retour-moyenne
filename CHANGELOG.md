@@ -3,6 +3,14 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versionnage [SemVer](https://semver.org/lang/fr/).
 Projet éducatif d'analyse historique : rien ici n'est un conseil en investissement.
 
+## [Non publié] — Dossier de présentation mis à jour (après la 1.1.0)
+
+Documentation seulement (demandée : « mets à jour le dossier avec les phases 7 à 18 »).
+
+### Modifié
+- `dossier/contenu.md` : nouveau chapitre 7 « Analyses ajoutées après le 5 décembre (phases 7 à 18) » (tableau question / constat sur SPY / limite, ingénierie associée) ; neuf termes ajoutés au glossaire (50 termes) ; limites des analyses ajoutées au chapitre 8 ; couverture, résumé et chiffres de tests mis à jour (420 tests, version 1.1.0) ; ancien chapitre 7 à 9 renumérotés 8 à 10.
+- `dossier/build_dossier.py` : numérotation des sources (9.x), liste des signets (11) et largeur minimale de la colonne des noms. Le PDF passe de 23 à 26 pages. Les chapitres 1 à 6 (menu, figures sur données fictives) décrivent toujours l'application à la date initiale.
+
 ## [1.1.0] — 2026-12-11
 
 Version mineure : de nouvelles analyses et de la documentation, **sans changer le calcul de base** (les options ajoutées au moteur, `score` et `tendance`, sont sans effet quand elles reproduisent la règle de base : des tests d'équivalence le vérifient). Détail de chaque phase dans les sections « Détail » ci-dessous.

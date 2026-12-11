@@ -3,9 +3,9 @@
 <h1 class="coverh">Projet 9 — Trading par retour à la moyenne</h1>
 <div class="sub">Conception de l'outil et de son interface : menu, méthodes, formules, visualisations et glossaire</div>
 <table class="meta">
-<tr><td>Date de rédaction</td><td>5 décembre 2026</td></tr>
+<tr><td>Date de rédaction</td><td>5 décembre 2026 ; <b>mise à jour le 11 décembre 2026</b> (phases 7 à 18, version 1.1.0 : voir le chapitre 7)</td></tr>
 <tr><td>Auteur</td><td>{{auteur}}</td></tr>
-<tr><td>Code décrit</td><td>dossier <code>Projet9_RetourMoyenne</code> (Streamlit, <code>yfinance</code> 1.8.0, 119 tests pytest passés le 2026-12-08)</td></tr>
+<tr><td>Code décrit</td><td>dossier <code>Projet9_RetourMoyenne</code> (Streamlit, <code>yfinance</code> 1.8.0, version 1.1.0 ; 420 tests pytest passés le 2026-12-11)</td></tr>
 </table>
 <div class="warn">Projet éducatif d'analyse historique. Ce document ne constitue pas un conseil en investissement : une performance passée ne garantit pas les performances futures.</div>
 <div class="legend-box">
@@ -29,13 +29,14 @@
 - Une collecte Yahoo Finance avec cache disque, statut explicite (`a_jour`, `cache`, `aucune`) et journal de traçabilité.
 - Un moteur causal : indicateurs glissants, signal à la clôture de *t*, exécution en *t+1* (décalage appliqué une seule fois), coûts sur le turnover, capital net, drawdown.
 - Une séparation chronologique Réglage/Test (70/30) et une optimisation limitée au Réglage.
-- Trois pages d'analyse et d'aide : *Régimes* (performance par volatilité × tendance), *Contrôles* (contrôles de cohérence et suite pytest lancés à la demande), *Aide et sources* (guide, glossaire de 41 termes, limites, sources).
+- Trois pages d'analyse et d'aide : *Régimes* (performance par volatilité × tendance), *Contrôles* (contrôles de cohérence et suite pytest lancés à la demande), *Aide et sources* (guide, glossaire de 50 termes, limites, sources).
 - Une page *Robustesse* : carte de sensibilité sur le Réglage, coût d'équilibre, exécution à l'ouverture suivante, performance par année, univers élargi à 20 ETF avec correction de Bonferroni, scénarios de coût d'emprunt.
 - Une page *Diagnostic* : exposant de Hurst, test de Dickey-Fuller augmenté et demi-vie par actif et par période, rendement après un signal, taille de position par cible de volatilité, paires et cointégration (QQQ / SPY).
 - Une introduction guidée en quatre étapes, qui mène à un premier résultat hors échantillon (passable à tout moment, sans donnée personnelle).
 - Une exploration des résultats (phase 4) : zoom sur une transaction cliquée, rendements mensuels, Sharpe glissant, cinq pires pertes avec dates et durées, histogramme des résultats par transaction, page *Scénarios* (deux jeux d'hypothèses A et B côte à côte, écarts en points sur le Réglage et le Test), lien partageable (hypothèses dans l'URL), exports CSV et fiche PDF d'une page, quiz de révision tiré de `REVISION.md`.
 - Une chaîne d'ingénierie (phase 5) : intégration continue (`ruff`, `mypy`, `pytest` avec couverture), tests par propriétés sur la causalité, dépendances épinglées, `Dockerfile`, source de secours Stooq (prix non ajustés), version 1.0.0 et journal des modifications.
 - 322 tests pytest, tous passés le 2026-12-09 ; un carnet exécuté sans erreur.
+- **Mise à jour du 2026-12-11 (phases 7 à 18, version 1.1.0)** <span class="b fait">Fait</span> : neuf analyses supplémentaires (règles de signal, portefeuille multi-actifs, coût dépendant de la volatilité, filtre de tendance, règles de sortie, coupure Réglage / Test, ordre des transactions, pires jours du marché), l'aide et les limites mises en cohérence, `mypy` sur 28 modules, un test d'honnêteté sur les textes affichés ; 420 tests passés le 2026-12-11, couverture de 94,5 %. Voir le chapitre 7.
 
 **Résultats observés** (paramètres par défaut, long seulement, exécutés le 2026-12-05 sur des données réelles Yahoo allant jusqu'au 2026-12-04) <span class="b fait">Fait</span>
 
@@ -50,7 +51,7 @@
 
 **Écarts avec le menu envisagé.** Les dix entrées envisagées existent désormais : *Accueil* et *Données* sont réalisés par le bandeau d'état, la barre latérale et la page *Traçabilité* (pas de page dédiée) ; *Régimes*, *Contrôles* et *Aide et sources* sont des pages. Écarts restants : la coupure Réglage/Test se règle par une part et non par une date, les transactions n'ont pas de filtre, et les contrôles ne tournent qu'à la demande.
 
-**Limites principales.** Données Yahoo non officielles et ajustées rétroactivement ; exécution supposée à la clôture du signal (hypothèse optimiste, comparée à l'ouverture suivante dans la page *Robustesse*) ; pas de financement du levier ni d'impôts, coût d'emprunt seulement par scénarios ; cinq ETF (vingt dans la page *Robustesse*) ; significativité testée face à un timing aléatoire, par bootstrap et par walk-forward (page *Significativité*), avec une correction de Bonferroni seulement entre actifs.
+**Limites principales.** Données Yahoo non officielles et ajustées rétroactivement ; exécution supposée à la clôture du signal (hypothèse optimiste, comparée à l'ouverture suivante dans la page *Robustesse*) ; pas de financement du levier ni d'impôts, coût d'emprunt seulement par scénarios ; cinq ETF (vingt dans la page *Robustesse*) ; significativité testée face à un timing aléatoire, par bootstrap et par walk-forward (page *Significativité*), avec une correction de Bonferroni seulement entre actifs. Les analyses ajoutées depuis (chapitre 7) ont leurs propres limites, résumées au chapitre 8.
 
 {{pb}}
 
@@ -104,7 +105,7 @@ La page *Comparaison actifs* n'était pas prévue dans la consigne ; elle a ét�
 | Traçabilité | Auditer les téléchargements | Contenu de `data/trace.csv` | Rien | Relecture du fichier | Fichier journal |
 | Hypothèses | Séparer hypothèses et données | Tableau Paramètre / Valeur courante / Justification / Statut | Rien (les valeurs viennent de la barre latérale) | Reconstruit avec les valeurs courantes | Non |
 | Contrôles | Vérifier la cohérence de la configuration courante | 16 contrôles (données, non-anticipation, alignement, coûts, capital, Réglage/Test) avec statut OK, ÉCHEC ou non applicable ; sortie brute de pytest | Rien ; deux boutons : exécuter les contrôles, lancer pytest | **Seulement au clic** (relance des backtests ; pytest dans un sous-processus) | Dernier résultat en `st.session_state` avec la configuration testée ; signalé « obsolète » si elle change |
-| Aide et sources | Documenter l'outil | Guide des pages, glossaire de 41 termes filtrable (formules LaTeX), limites, contenu de `Sources.md` | Filtre du glossaire | Filtre uniquement | Non |
+| Aide et sources | Documenter l'outil | Guide des pages, glossaire de 50 termes filtrable (formules LaTeX), limites, contenu de `Sources.md` | Filtre du glossaire | Filtre uniquement | Non |
 
 {{/long}}
 
@@ -152,7 +153,7 @@ La page *Comparaison actifs* n'était pas prévue dans la consigne ; elle a ét�
 | `meanrev/aide.py` | Texte de la page Aide : guide, glossaire, limites | `config`, `navigation` |
 | `app.py` | Interface et assemblage | tous |
 
-Séparation voulue : un module de calcul (`engine`, `metrics`) ne connaît ni Streamlit ni Plotly ; il peut donc être testé sans interface. 119 tests pytest couvrent `data`, `engine`, `metrics`, `regimes`, `controles`, `navigation`, les lectures de tableaux (`lecture`), l'application, son ergonomie et son introduction guidée.
+Séparation voulue : un module de calcul (`engine`, `metrics`) ne connaît ni Streamlit ni Plotly ; il peut donc être testé sans interface. Au 2026-12-08, 119 tests pytest couvraient (420 au 2026-12-11, voir le chapitre 7) `data`, `engine`, `metrics`, `regimes`, `controles`, `navigation`, les lectures de tableaux (`lecture`), l'application, son ergonomie et son introduction guidée.
 
 ## 2.3 Erreurs et cache lors d'un échec de téléchargement
 
@@ -207,7 +208,7 @@ Lecture : les branches « Menu de l'interface » et « Choix de conception » d�
 
 - Les paramètres utilisateur n'influencent que les indicateurs, le signal et les coûts ; ils ne modifient jamais les données téléchargées.
 - Le statut du cache est transmis séparément à l'interface (trait pointillé) : l'état des données est donc affiché même si les calculs réussissent.
-- Les 119 tests automatiques vérifient le décalage, les coûts et la courbe de capital sur données synthétiques ; la page Contrôles les relance à la demande (sous-processus) et y ajoute 16 contrôles sur les données réelles chargées.
+- Les tests automatiques (119 au 2026-12-08, 420 au 2026-12-11) vérifient le décalage, les coûts et la courbe de capital sur données synthétiques ; la page Contrôles les relance à la demande (sous-processus) et y ajoute 16 contrôles sur les données réelles chargées.
 - Les flèches entre phases relient des blocs entiers ; l'ordre détaillé à l'intérieur de chaque phase suit exactement la chaîne Yahoo Finance → cache → nettoyage → indicateurs → signal → décalage → position → rendement brut → coûts → rendement net → capital → métriques → interface.
 
 {{/land}}
@@ -343,12 +344,48 @@ Les formules sont celles du code (`meanrev/engine.py` et `meanrev/metrics.py`) s
 | Correction de Bonferroni | Quand on teste *m* actifs, on exige une valeur p inférieure à 5 % / *m*. Prudente : suppose des tests indépendants. | 0,05 / 20 = 0,0025 |
 | Cache | Copie locale des dernières données valides, relue quand le téléchargement échoue. Ici : fichiers CSV et JSON dans `data/cache/`. | Statut `cache` affiché |
 | Horodatage de barre | Date du jour de bourse d'une barre quotidienne (minuit, fuseau de la bourse). Ce n'est **pas** une heure de cotation en temps réel. | Heure de cotation fournie séparément par Yahoo, sinon « non disponible » |
+| Règle de signal | Façon de mesurer l'écart du prix qui déclenche les entrées. Le z-score est la règle de base ; « acheter la baisse » (rendement sur 5 jours rapporté à la volatilité) et le z robuste lui sont comparés avec les mêmes seuils, stops et coûts. Aucune règle gagnante n'est désignée. | Voir 7 (phase 7) |
+| Z robuste (médiane) | Variante du z-score qui remplace la moyenne par la médiane et l'écart-type par l'écart absolu médian de la fenêtre : un jour extrême la déforme moins. | (P<sub>t</sub> − médiane<sub>N</sub>) / (1,4826 · MAD<sub>N</sub>) |
+| Portefeuille équipondéré | La stratégie tourne sur chaque actif séparément ; chaque jour, le rendement du portefeuille est la moyenne des rendements nets des actifs. Aucun coût de rééquilibrage n'est ajouté. | r<sub>pf,t</sub> = (1/n) Σ r<sub>net,i,t</sub> |
+| Coût dépendant de la volatilité | Scénario où le coût par unité échangée monte avec la volatilité quotidienne connue la veille. Le facteur est une valeur de scénario, jamais une mesure : aucune donnée d'écart acheteur-vendeur n'est disponible. | c<sub>t</sub> = c<sub>base</sub> + k · σ<sub>t−1</sub> · 10 000 |
+| Filtre de tendance | Condition ajoutée aux entrées : un achat n'est permis que si le prix de clôture est au-dessus de sa moyenne mobile (50, 100 ou 200 jours) ; il retire des entrées, pas des sorties. Fenêtres fixées d'avance. | Voir 7 (phase 14) |
+| Règle de sortie | Ce qui ferme une position : retour du z-score vers la moyenne, stop sur z, stop de perte, durée maximale. Un garde-fou jamais déclenché sur l'échantillon ne change aucun chiffre, ce qui ne prouve pas qu'il est inutile. | Voir 7 (phase 15) |
+| Coupure Réglage / Test | Date qui sépare le Réglage du Test. La comparaison ne fait varier que cette date (parts de 50 à 80 %) ; les Tests se chevauchent : ce n'est pas de la confirmation indépendante. | Voir 7 (phase 16) |
+| Ordre des transactions | Les mêmes transactions réarrangées au hasard : le rendement total ne change pas, mais la perte maximale et la série de pertes consécutives, si. Ne borne pas le risque futur. | Voir 7 (phase 17) |
+| Pires jours du marché | Les jours où l'actif a le plus baissé sur la période, avec l'exposition détenue ce jour-là. Constat sur le passé, pas un test de krach futur. | Voir 7 (phase 18) |
 
 {{/long}}
 
 {{pb}}
 
-# 7. Limites et décisions restant à confirmer
+# 7. Analyses ajoutées après le 5 décembre (phases 7 à 18)
+
+Les chapitres 1 à 6 décrivent l'application telle qu'elle était à la rédaction initiale (5 décembre 2026). Ce chapitre résume ce qui a été ajouté ensuite, jusqu'à la version 1.1.0 (11 décembre 2026). Les sujets des phases 7 à 18 n'étaient pas définis par la consigne : ils ont été **choisis par l'auteur du code** <span class="b choix">Choix</span>. Aucune de ces analyses ne change le calcul de base : les options ajoutées au moteur (`score`, `tendance`) sont sans effet quand elles reproduisent la règle de base, ce que des tests d'équivalence vérifient <span class="b fait">Fait</span>.
+
+**Lecture des chiffres.** Mesurés les 2026-12-10 et 2026-12-11 sur le cache de SPY (jusqu'au 2026-12-09), hypothèses par défaut, long seulement, période Test (2020-05-08 → 2026-12-09) sauf mention contraire ; ils ne sont pas comparables terme à terme avec ceux du résumé (autre date de fin : l'achat-conservation du Test y est de +179,9 %, contre +170,8 % ici). Ce sont des constats sur **un actif et une période** : aucun ne désigne un réglage, une règle ou un filtre à retenir.
+
+{{long}}
+
+| Phase | Analyse (où la trouver) | Question posée | Constat sur SPY | Limite |
+|---|---|---|---|---|
+| 7 | **Règles de signal** (Robustesse) | Le z-score fait-il mieux que des déclencheurs plus simples ? | Test : z-score 84,1 % net (36 transactions, p ≈ 0,002) ; « acheter la baisse » 14,2 % (12 transactions, p ≈ 0,050) ; z robuste 19,0 % (16 transactions, p ≈ 0,056) | Les seuils ont été pensés pour le z-score |
+| 8 | **Portefeuille équipondéré** (Comparaison actifs) | Que donne la stratégie sur les cinq ETF combinés ? | Test commun (2020-05-06 → 2026-12-04) : stratégie +39,8 % (Sharpe 0,52, perte maximale −6,7 %) ; achat-conservation équipondéré +105,0 % (Sharpe 0,72, perte maximale −25,5 %) ; corrélation moyenne des rendements de la stratégie 0,27 | Pas de coût de rééquilibrage ; quatre ETF sur cinq sont américains |
+| 9 | **Coût dépendant de la volatilité** (Robustesse › Coûts) | Que devient le résultat si le coût monte avec la volatilité ? | Facteur de 0 à 0,20 : coût moyen de 7,0 à 28,9 points de base, Sharpe du Test de 0,86 à 0,59 | Le facteur est un scénario : aucun écart acheteur-vendeur mesuré |
+| 14 | **Filtre de tendance** (Robustesse) | Éviter d'acheter une baisse qui s'installe améliore-t-il le résultat ? | Sans filtre : 84,1 % (36 transactions) ; tendance 200 jours : 44,5 % (25) ; 100 jours : 34,7 % (17) ; 50 jours : 10,4 % (5) | Un filtre retire des transactions : moins de fiabilité statistique ; fenêtres non optimisées |
+| 15 | **Règles de sortie** (Robustesse) | Que valent la durée maximale et les stops ? | Test : retirer tous les garde-fous donne le même résultat que la base (aucun ne s'est déclenché) ; durée de 10 jours : 75,5 %. Réglage : sans stop de perte, 30,8 % net contre 72,5 % et perte maximale −30,9 % contre −23,7 % | Un garde-fou jamais déclenché n'est pas pour autant inutile |
+| 16 | **Coupure Réglage / Test** (Robustesse) | Le résultat dépend-il de la date de coupure ? | Rendement net du Test pour 50, 60, 70, 80 % de Réglage : 92,9 %, 68,6 %, 84,1 %, 40,7 % ; achat-conservation de la même période : 322,9 %, 204,4 %, 170,8 %, 95,3 % | Les Tests se chevauchent et utilisent les mêmes données |
+| 17 | **Ordre des transactions** (Significativité) | Et si les mêmes transactions étaient arrivées dans un autre ordre ? | 36 transactions : perte maximale −2,4 % dans l'ordre réel, −4,1 % pour le cas défavorable (5 % des tirages) ; 17,9 % des ordres aléatoires sont plus sévères ; plus longue série perdante 1 (95 % des tirages : jusqu'à 2) | Courbe à la clôture des transactions seulement (la perte maximale journalière du Test est de −10,5 %) ; ne borne pas le risque futur |
+| 18 | **Pires jours du marché** (Drawdown) | Que faisait la stratégie les jours où l'actif chutait le plus ? | Test : pire jour −5,9 %, exposée 3 jours sur 10, effet cumulé −36,8 % (actif) contre −12,9 % (stratégie). Réglage : pire jour −10,9 % (2020-03-16, exposée) ; −57,6 % contre −23,2 % | Dix jours passés d'un seul actif : pas un test de krach |
+
+{{/long}}
+
+**Ce que ces constats permettent de dire, et de ne pas dire.** Le résultat du Test reste positif pour les quatre coupures de la phase 16 mais inférieur à l'achat-conservation de la même période : la stratégie n'est exposée que peu de temps. Le filtre de tendance et les règles de signal alternatives font moins bien que la règle de base **sur cet actif et cette période** ; cela ne prouve pas que la règle de base est « la bonne » (elle a été choisie avant, les autres ont été comparées avec ses seuils). Les garde-fous de sortie ne se sont jamais déclenchés sur le Test mais le stop de perte a joué un rôle sur le Réglage (sans lui, 30,8 % net au lieu de 72,5 %) ; les épisodes de marché concernés n'ont pas été identifiés.
+
+**Ingénierie associée (phases 10 à 13, 19, 20)** <span class="b fait">Fait</span> : glossaire et limites de l'aide mis en cohérence avec chaque analyse (50 termes, 16 limites) ; `mypy` sur les 28 modules de calcul et d'affichage ; un test qui refuse les promesses de gain dans les textes affichés (détection par motifs, donc non exhaustive) ; seuil de couverture de 90 % en intégration continue (94,5 % mesurés le 2026-12-11) ; 420 tests ; captures du guide remises à jour ; version 1.1.0 (balise `v1.1.0`). Deux documents complémentaires décrivent ces analyses page par page : le *guide d'utilisation* (46 pages) et le *catalogue des fonctionnalités* (31 pages).
+
+{{pb}}
+
+# 8. Limites et décisions restant à confirmer
 
 **Limites des données Yahoo** : données non officielles ; l'historique ajusté peut être recalculé à chaque dividende ou split ; la dernière barre peut être provisoire en séance ; pas d'heure de cotation dans les barres quotidiennes ; disponibilité non garantie. Ces points influencent la série `Adj Close`, donc les signaux et les rendements de toutes les vues. Seul le premier fait (usage prévu de `yfinance`) est confirmé par une source citée ; les autres relèvent de la connaissance générale (voir Sources).
 
@@ -356,11 +393,13 @@ Les formules sont celles du code (`meanrev/engine.py` et `meanrev/metrics.py`) s
 
 **Limites de l'outil** : pas de filtres sur les transactions ; seuils de régimes arbitraires ; Test visible pendant le réglage (discipline non imposée) ; les contrôles ne tournent qu'à la demande et ne couvrent que la configuration courante (ils ne prouvent pas l'absence de toute erreur) ; glossaire et sources dupliqués entre l'application et le dossier ; recalcul complet à chaque interaction, non chronométré ; rendu de l'interface vérifié par `AppTest` seulement, **pas dans un navigateur réel**.
 
+**Limites des analyses ajoutées (chapitre 7)** : seuils pensés pour le z-score (règles de signal) ; portefeuille sans coût de rééquilibrage, quatre ETF sur cinq américains ; facteur de volatilité du coût = scénario, sans donnée d'écart acheteur-vendeur ni de données intrajournalières ; filtre de tendance et garde-fous : moins de transactions ou garde-fou jamais déclenché, donc peu d'information ; Tests de coupures différentes chevauchants ; ordre des transactions et pires jours : constats sur le passé, pas des bornes de risque. Sous le seuil de 30 transactions, les comparaisons sont fragiles.
+
 **Décisions à confirmer avec l'enseignant** : (1) les seuils de régimes par défaut (20 jours, 100 jours, 5 %) conviennent-ils, ou faut-il les justifier ? (2) l'univers de cinq ETF et la coupure 70/30 conviennent-ils ? (3) faut-il masquer les métriques de Test tant que les paramètres ne sont pas figés ? (4) un fichier Power BI est-il attendu ?
 
 {{pb}}
 
-# 8. Sources
+# 9. Sources
 
 {{include:Sources.md}}
 
@@ -373,9 +412,9 @@ Les formules sont celles du code (`meanrev/engine.py` et `meanrev/metrics.py`) s
 | O3 | matplotlib 3.11.2 | https://matplotlib.org | Installé et exécuté localement. Page web non consultée, <span class="b av">à vérifier</span> |
 | O4 | Microsoft Edge 158 (mode headless, impression PDF) | — | Utilisé localement pour le rendu des diagrammes et du PDF |
 
-# 9. Annexe : régénérer les figures et le PDF
+# 10. Annexe : régénérer les figures et le PDF
 
-## 9.1 Dépendances et commandes
+## 10.1 Dépendances et commandes
 
 ```
 pip install -r requirements-dev.txt      # exécution + tests + génération des documents (matplotlib, markdown, ...)
@@ -383,7 +422,7 @@ cd dossier/tools && npm install @mermaid-js/mermaid-cli@11.12.0   # fournit mmdc
 python dossier/build_dossier.py           # figures, diagrammes, PDF
 ```
 
-## 9.2 Convertir les blocs Mermaid en image
+## 10.2 Convertir les blocs Mermaid en image
 
 Les sources sont `dossier/diagrammes/mindmap.mmd` et `flux.mmd`. Commande utilisée (Windows ; le fichier `tools/puppeteer-config.json` indique à Puppeteer d'utiliser Edge installé plutôt que de télécharger Chromium) :
 
@@ -393,14 +432,14 @@ tools/node_modules/.bin/mmdc -p tools/puppeteer-config.json -i diagrammes/flux.m
 
 L'option `-o` accepte aussi `.svg` ou `.pdf`. Le script `build_dossier.py` appelle `mmdc` pour les deux diagrammes, puis référence les PNG dans le HTML d'où Edge produit le PDF.
 
-## 9.3 Étapes non exécutées ou limitées dans cet environnement
+## 10.3 Étapes non exécutées ou limitées dans cet environnement
 
 - Le PDF final n'a pas été relu page par page dans un lecteur PDF : seuls le nombre de pages, le texte extrait et des captures du HTML source ont été contrôlés.
-- Aucun test de l'interface dans un navigateur réel (les pages, y compris Régimes, Contrôles et Aide, ont été exécutées via `AppTest`) ; aucun fichier Power BI.
+- L'interface a été ouverte dans un navigateur réel (Edge piloté par Puppeteer) pour les captures du guide d'utilisation, mais sans test avec des utilisateurs ; les pages sont par ailleurs exécutées via `AppTest` ; aucun fichier Power BI.
 - Pas de relecture du site officiel de Mermaid, de Mermaid CLI ni de matplotlib (statut « à vérifier »).
 - Les textes intégraux des articles payants cités dans les sources n'ont pas été lus.
 
-## 9.4 Correspondance sections du dossier ↔ exigences
+## 10.4 Correspondance sections du dossier ↔ exigences
 
 | Exigence de la mission | Section |
 |---|---|
@@ -408,13 +447,14 @@ L'option `-o` accepte aussi `.svg` ou `.pdf`. Le script `build_dossier.py` appel
 | Choix de conception (interface, architecture, erreurs, fuite temporelle, Réglage/Test) | 2 |
 | Mind map Mermaid, huit branches | 3 |
 | Diagramme du parcours des données avec légende | 4 |
-| Visualisations : objectif, données, axes, interprétation, limites, code | 5 et annexe 9.5 |
+| Visualisations : objectif, données, axes, interprétation, limites, code | 5 et annexe 10.5 |
 | Méthodes, formules et glossaire des 25 concepts | 2.4, 5, 6 |
-| Limites et décisions à confirmer | 7 |
-| Sources avec statuts et dates | 8 |
-| Instructions de régénération | 9 |
+| Limites et décisions à confirmer | 8 |
+| Sources avec statuts et dates | 9 |
+| Analyses ajoutées après le 5 décembre (phases 7 à 18) | 7 |
+| Instructions de régénération | 10 |
 
-## 9.5 Code des figures (`dossier/figures.py`)
+## 10.5 Code des figures (`dossier/figures.py`)
 
 Données fictives de démonstration ; moteur réel du projet.
 

@@ -40,6 +40,7 @@ table { border-collapse: collapse; width: 100%; margin: 6px 0 9px; font-size: 8.
 tr { page-break-inside: avoid; }
 table { break-inside: avoid; }
 .long table { break-inside: auto; }
+.long td:nth-child(2) { min-width: 27mm; }   /* évite les coupures de mots dans la colonne des noms (chapitre 7) */
 h2 { break-after: avoid; }
 th, td { border: 1px solid #bbb; padding: 3px 5px; text-align: left; vertical-align: top; }
 th { background: #eaf2f9; }
@@ -101,7 +102,7 @@ def rendre_mermaid() -> None:
 def inclure_sources() -> str:
     txt = (RACINE / "Sources.md").read_text(encoding="utf-8").splitlines()
     txt = [l for l in txt if not l.startswith("# Sources")]
-    return re.sub(r"(?m)^## (\d)\. ", lambda m: f"## 8.{m.group(1)} ", "\n".join(txt))
+    return re.sub(r"(?m)^## (\d)\. ", lambda m: f"## 9.{m.group(1)} ", "\n".join(txt))
 
 
 def assembler_html() -> Path:
@@ -153,8 +154,8 @@ def imprimer_pdf(chemin_html: Path) -> None:
         return
     # signets : chaque titre de niveau 1 est cherché dans l'ordre des pages (texte extrait du PDF)
     titres = ["Résumé exécutif", "1. Menu et navigation", "2. Choix de conception", "3. Mind map du projet",
-              "4. Diagramme explicatif", "5. Visualisations", "6. Glossaire des concepts", "7. Limites et décisions",
-              "8. Sources", "9. Annexe"] + (["Rapport court"] if AVEC_RAPPORT else [])
+              "4. Diagramme explicatif", "5. Visualisations", "6. Glossaire des concepts", "7. Analyses ajoutées",
+              "8. Limites et décisions", "9. Sources", "10. Annexe"] + (["Rapport court"] if AVEC_RAPPORT else [])
     lecteur = PdfReader(str(SORTIE))
     textes = [(p.extract_text() or "") for p in lecteur.pages]
     ecrivain, debut = PdfWriter(clone_from=lecteur), 0
