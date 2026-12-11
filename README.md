@@ -113,6 +113,10 @@ Sous-section de l'onglet **Coûts** (page *Robustesse*) : le coût par unité é
 
 `Projet9_Rapport_fin_annee.pdf` : structure académique (page de garde, remerciements, résumé et abstract, table des matières, listes des figures et des tableaux, six chapitres, conclusion, bibliographie, annexes). Source : `rapport/rapport.md` ; génération : `python rapport/build_rapport.py` (Edge ou Chrome et `dossier/tools` requis). Les champs d'identité (établissement, filière, auteur, encadrant, année) se renseignent dans `identite.json` ; tant qu'un champ est vide, les documents affichent « [à renseigner] » (rien n'est inventé).
 
+## Dossier de présentation
+
+`dossier/Projet9_Dossier_Presentation.pdf` (23 pages) : dossier destiné à l'enseignant, qui décrit la conception de l'outil et de son interface (menu, méthodes, formules, visualisations, glossaire). Rédigé le 2026-12-05 : il décrit l'application telle qu'elle était alors et **ne couvre pas** les analyses ajoutées depuis (phases 7 à 18, version 1.1.0) ; pour celles-ci, voir le guide et le catalogue. Génération : `python dossier/build_dossier.py` (le champ auteur reste « [à renseigner] » tant que `identite.json` n'est pas rempli).
+
 ## Diaporama
 
 `Projet9_Presentation.pptx` (17 diapositives et 8 d'annexes de révision, notes de l'orateur). Pour préparer l'oral : `REVISION.md` (concepts, formules, exemple chiffré, 46 questions du jury avec réponses modèles, auto-test). Régénération : `cd presentation && npm install`, `node capture_app.js` (application lancée sur le port 8501), puis `PPTX_SKILL_DIR=<dossier du skill pptx> NODE_PATH=$(pwd)/node_modules node build_pptx.js` (sans `PPTX_SKILL_DIR`, le diaporama est généré mais ses couleurs de thème restent celles d'Office). Les graphiques de résultats sont natifs ; les figures « prix » et « z-score » viennent de données fictives et sont signalées comme telles.
