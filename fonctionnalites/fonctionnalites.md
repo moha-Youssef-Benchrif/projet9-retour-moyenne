@@ -259,7 +259,7 @@ Les champs d'identité (auteur, établissement, encadrant…) se renseignent dan
 | Types | `mypy` vérifie les 23 modules de `meanrev/` ; dans l'affichage, les objets pandas et Plotly sont annotés `Any` |
 | Dépendances | `requirements.txt` (exécution), `requirements-dev.txt`, `requirements.lock` (versions exactes testées) |
 | Docker | `Dockerfile` d'exécution écrit, **jamais construit** sur la machine de développement |
-| Versionnement | Version 1.0.0, journal des modifications, balise git `v1.0.0` |
+| Versionnement | Version 1.1.0, journal des modifications, balises git `v1.0.0` et `v1.1.0` |
 
 # 4. Galerie des écrans
 

@@ -1,6 +1,6 @@
 [project]
 name = "meanrev"
-version = "1.0.0"
+version = "1.1.0"
 description = "Trading par retour à la moyenne : projet éducatif d'analyse historique (Python, Streamlit)"
 requires-python = ">=3.11"
 readme = "README.md"

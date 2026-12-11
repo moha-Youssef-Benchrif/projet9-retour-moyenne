@@ -3,7 +3,22 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versionnage [SemVer](https://semver.org/lang/fr/).
 Projet éducatif d'analyse historique : rien ici n'est un conseil en investissement.
 
-## [Non publié] — Phase 19 : captures du guide remises à jour
+## [1.1.0] — 2026-12-11
+
+Version mineure : de nouvelles analyses et de la documentation, **sans changer le calcul de base** (les options ajoutées au moteur, `score` et `tendance`, sont sans effet quand elles reproduisent la règle de base : des tests d'équivalence le vérifient). Détail de chaque phase dans les sections « Détail » ci-dessous.
+
+### Ajouté
+- **Analyses** (phases 7 à 9, 14 à 18) : règles de signal alternatives, portefeuille multi-actifs, coût dépendant de la volatilité, filtre de tendance sur les entrées, règles de sortie, sensibilité à la coupure Réglage / Test, ordre des transactions, pires jours du marché. Page Robustesse : 9 onglets ; page Significativité : 5 onglets ; page Drawdown : une section de plus.
+- **Documents** : guide d'utilisation (PDF, 46 pages) et catalogue des fonctionnalités (PDF, 31 pages), captures remises à jour en phase 19.
+- **Ingénierie** (phases 10 à 13) : aide cohérente avec les analyses, `mypy` sur tous les modules de calcul et d'affichage (28 fichiers), garde-fou d'honnêteté sur les textes affichés, seuil de couverture de 90 % en CI.
+
+### Mesures à la date de la version
+- 420 tests passent ; couverture mesurée le 2026-12-11 : 94,5 % (lignes et branches de `meanrev/`, 28 modules) ; `ruff` et `mypy` sans erreur ; CI GitHub verte sur chaque envoi.
+
+### Limites connues (inchangées)
+- Image Docker jamais construite ; secours Stooq inutilisable (protection anti-robot, non contournée) ; démonstration jamais jouée devant un public ; identité de l'auteur non renseignée (« [à renseigner] »). Projet éducatif : aucun conseil en investissement.
+
+## Détail (inclus dans 1.1.0) — Phase 19 : captures du guide remises à jour
 
 Aucune modification du calcul ni de l'interface ; documentation seulement (demandée : « phase 19 », contenu choisi par l'assistant).
 
@@ -12,7 +27,7 @@ Aucune modification du calcul ni de l'interface ; documentation seulement (deman
 - La capture de la page Drawdown est plus haute (1 650 px, paramètre facultatif de hauteur dans `capture_guide.js`) pour montrer la section « Les pires jours du marché » ajoutée en phase 18 ; légende de la figure 4.6 mise à jour.
 - Le guide et le catalogue (qui réutilise ces captures) sont régénérés ; le nombre de pages est vérifié.
 
-## [Non publié] — Phase 18 : pires jours du marché
+## Détail (inclus dans 1.1.0) — Phase 18 : pires jours du marché
 
 Demandée par l'utilisateur (« continue ») ; contenu choisi par l'assistant. Aucun changement du calcul de base.
 
@@ -24,7 +39,7 @@ Demandée par l'utilisateur (« continue ») ; contenu choisi par l'assistant. A
 ### Constat sur données réelles (SPY, réglages par défaut, mesuré le 2026-12-11)
 - Test : pire jour −5,9 % ; exposée 3 jours sur 10 ; effet cumulé −36,8 % (actif) contre −12,9 % (stratégie nette). Réglage : pire jour −10,9 % (2020-03-16, exposée) ; exposée 3 jours sur 10 ; −57,6 % contre −23,2 %.
 
-## [Non publié] — Phase 17 : ordre des transactions
+## Détail (inclus dans 1.1.0) — Phase 17 : ordre des transactions
 
 Demandée par l'utilisateur ; contenu choisi par l'assistant. Aucun changement du calcul de base.
 
@@ -36,7 +51,7 @@ Demandée par l'utilisateur ; contenu choisi par l'assistant. Aucun changement d
 ### Constat sur données réelles (SPY, Test, réglages par défaut, mesuré le 2026-12-10)
 - 36 transactions : perte maximale −2,4 % dans l'ordre réel, −4,1 % pour le cas défavorable (5 %), 17,9 % des ordres aléatoires plus sévères ; plus longue série perdante 1 (médiane 1, 95 % jusqu'à 2, maximum 3). La perte maximale journalière du Test est de −10,5 % (la courbe à la clôture des transactions ignore les mouvements pendant la détention).
 
-## [Non publié] — Phase 16 : sensibilité à la coupure Réglage / Test
+## Détail (inclus dans 1.1.0) — Phase 16 : sensibilité à la coupure Réglage / Test
 
 Demandée par l'utilisateur ; contenu choisi par l'assistant. Aucun changement du calcul de base (la ligne à 70 % reproduit le Test actuel, testé).
 
@@ -48,7 +63,7 @@ Demandée par l'utilisateur ; contenu choisi par l'assistant. Aucun changement d
 ### Constat sur données réelles (SPY, réglages par défaut, mesuré le 2026-12-10)
 - Rendement net du Test : 92,9 % (50 %), 68,6 % (60 %), 84,1 % (70 %), 40,7 % (80 %) ; achat-conservation de la même période : 322,9 %, 204,4 %, 170,8 %, 95,3 %. Valeurs p de 0,002 à 0,004.
 
-## [Non publié] — Phase 15 : règles de sortie
+## Détail (inclus dans 1.1.0) — Phase 15 : règles de sortie
 
 Demandée par l'utilisateur ; contenu choisi par l'assistant. Le calcul de base est inchangé (la première variante reproduit le backtest actuel, testé).
 
@@ -61,7 +76,7 @@ Demandée par l'utilisateur ; contenu choisi par l'assistant. Le calcul de base 
 - Test : tous les garde-fous retirés donnent le même résultat que la base (84,1 %, 36 transactions, 100 % de sorties par retour) ; seule la durée de 10 jours change (75,5 %).
 - Réglage : sans stop de perte, 30,8 % net contre 72,5 %, perte maximale −30,9 % contre −23,7 %. Le stop de perte a donc joué un rôle sur le Réglage, pas sur le Test.
 
-## [Non publié] — Phase 14 : filtre de tendance sur les entrées
+## Détail (inclus dans 1.1.0) — Phase 14 : filtre de tendance sur les entrées
 
 Demandée par l'utilisateur après la clôture de la phase 13 ; le contenu a été choisi par l'assistant (aucune définition fournie). Le calcul de base est inchangé : sans filtre, le moteur est identique (testé).
 
@@ -74,7 +89,7 @@ Demandée par l'utilisateur après la clôture de la phase 13 ; le contenu a ét
 ### Constat sur données réelles (SPY, Test, réglages par défaut, mesuré le 2026-12-10)
 - Base : 84,1 % net, 36 transactions. Tendance 200 j : 44,5 % (25) ; 100 j : 34,7 % (17) ; 50 j : 10,4 % (5). Sur cet actif, les écarts extrêmes surviennent surtout sous la moyenne mobile : le filtre retire surtout des entrées. Ce n'est pas une recommandation.
 
-## [Non publié] — Phase 13 : couverture des figures et des lectures
+## Détail (inclus dans 1.1.0) — Phase 13 : couverture des figures et des lectures
 
 Aucune modification du calcul ni de l'interface.
 
@@ -85,7 +100,7 @@ Aucune modification du calcul ni de l'interface.
 ### Modifié
 - Couverture mesurée en local le 2026-12-10 : 94,4 % (lignes et branches de `meanrev/`), contre 92,6 % ; `viz` passe de 85 % à 94 %, `lecture` de 85 % à 89 %. Le seuil reste à 90 %.
 
-## [Non publié] — Phase 12 : garde-fou d'honnêteté et seuil de couverture
+## Détail (inclus dans 1.1.0) — Phase 12 : garde-fou d'honnêteté et seuil de couverture
 
 Aucune modification du calcul ni de l'interface.
 
@@ -98,7 +113,7 @@ Aucune modification du calcul ni de l'interface.
 ### Limites connues
 - Le garde-fou repose sur une liste de motifs : il n'attrape pas une formulation qui n'y figure pas. Les modules les moins couverts restent `lecture` et `viz` (85 %).
 
-## [Non publié] — Phase 11 : typage de tout le code de calcul et d'affichage
+## Détail (inclus dans 1.1.0) — Phase 11 : typage de tout le code de calcul et d'affichage
 
 Aucune modification de comportement (360 tests inchangés, tous passés).
 
@@ -108,7 +123,7 @@ Aucune modification de comportement (360 tests inchangés, tous passés).
 ### Limites connues
 - Dans les modules d'affichage, `Any` limite la preuve de type : `mypy` y garantit des signatures complètes, pas la justesse de chaque expression pandas.
 
-## [Non publié] — Phase 10 : cohérence de l'aide
+## Détail (inclus dans 1.1.0) — Phase 10 : cohérence de l'aide
 
 Aucune modification du calcul : l'aide intégrée suit désormais les phases 7 à 9.
 
@@ -116,7 +131,7 @@ Aucune modification du calcul : l'aide intégrée suit désormais les phases 7 �
 - Glossaire : « Règle de signal », « Z robuste (médiane) », « Portefeuille équipondéré », « Coût dépendant de la volatilité » (avec formules). Limites : règles de signal et portefeuille, coût variable.
 - 1 test (glossaire et limites des phases 7 à 9) : 360 au total. Le guide (46 pages) et le catalogue reprennent ces entrées dans leurs annexes générées.
 
-## [Non publié] — Phase 9 : coût dépendant de la volatilité
+## Détail (inclus dans 1.1.0) — Phase 9 : coût dépendant de la volatilité
 
 ### Ajouté
 - `meanrev/couts.py` : coût d'exécution = frais + slippage de base + facteur × volatilité quotidienne connue la veille ; cinq facteurs en scénario, coût moyen payé, rendement net, Sharpe, perte maximale ; volatilité aux jours d'échange.
@@ -126,7 +141,7 @@ Aucune modification du calcul : l'aide intégrée suit désormais les phases 7 �
 ### Limites connues
 - Le facteur est un scénario : aucun écart acheteur-vendeur, aucune profondeur de carnet ni donnée intrajournalière n'est disponible.
 
-## [Non publié] — Phase 8 : portefeuille multi-actifs
+## Détail (inclus dans 1.1.0) — Phase 8 : portefeuille multi-actifs
 
 ### Ajouté
 - `meanrev/portefeuille.py` : portefeuille équipondéré (rééquilibrage quotidien) de la stratégie sur les actifs du cache, période Test commune, comparé au même mélange en achat-conservation ; corrélations, expositions.
@@ -136,7 +151,7 @@ Aucune modification du calcul : l'aide intégrée suit désormais les phases 7 �
 ### Limites connues
 - Aucun coût de rééquilibrage du portefeuille ; cinq ETF dont quatre américains : la diversification mesurée n'est pas générale.
 
-## [Non publié] — Phase 7 : règles de signal
+## Détail (inclus dans 1.1.0) — Phase 7 : règles de signal
 
 ### Ajouté
 - `meanrev/regles.py` : trois règles de signal causales (z-score, « acheter la baisse » sur 5 jours, z robuste par la médiane) et `comparer_regles` (Réglage et Test, valeur p face au hasard sur le Test).
@@ -147,14 +162,14 @@ Aucune modification du calcul : l'aide intégrée suit désormais les phases 7 �
 - `engine.backtest` accepte un `score` optionnel qui remplace le z-score ; sans lui, le comportement est strictement inchangé (vérifié par un test d'égalité des tableaux).
 - `mypy` vérifie dix-sept modules (ajout de `regles`).
 
-## [Non publié] — Guide d'utilisation
+## Détail (inclus dans 1.1.0) — Guide d'utilisation
 
 ### Ajouté
 - `Projet9_Catalogue_fonctionnalites.pdf` (31 pages) et sa source `fonctionnalites/` : catalogue illustré des fonctionnalités (cartes mentales, schémas, visualisations calculées, feuilles de route).
 - `Projet9_Guide_utilisation.pdf` (46 pages) et sa source `guide/` : guide page par page, deux cartes mentales, méthode de jugement, expériences guidées, récapitulatif des concepts, annexes générées depuis le code (pages, hypothèses, glossaire, limites).
 - `tests/test_guide.py` : 12 tests (17 pages couvertes, figures présentes, valeurs par défaut et paramètres d'adresse identiques au code, chiffres des expériences présents dans `REVISION.md`, PDF et signets). Total : 334 tests.
 
-## [Non publié] — Phase 6 : soutenance
+## Détail (inclus dans 1.1.0) — Phase 6 : soutenance
 
 Outils de préparation de l'oral ; aucune modification du calcul ni de l'interface.
 
