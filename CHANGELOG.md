@@ -3,6 +3,16 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versionnage [SemVer](https://semver.org/lang/fr/).
 Projet éducatif d'analyse historique : rien ici n'est un conseil en investissement.
 
+## [Non publié] — Guide de référence de l'interface
+
+Documentation seulement (demandée : « un pdf guide détaillé de toute l'interface »).
+
+### Ajouté
+- `Projet9_Guide_interface.pdf` (38 pages) et sa source `interface/` : `inventaire.py` relève les contrôles réels (23 dans la barre latérale, ceux de chaque page et onglet) dans `inventaire.json` ; `build_interface.py` les met en page avec `interface.md` et les captures du guide. Tests : `tests/test_interface.py`.
+
+### Corrigé
+- `guide/guide.md` : la page Robustesse a **neuf** onglets (le texte disait cinq depuis les phases 14 à 16) ; guide d'utilisation regénéré.
+
 ## [Non publié] — Dossier de présentation mis à jour (après la 1.1.0)
 
 Documentation seulement (demandée : « mets à jour le dossier avec les phases 7 à 18 »).

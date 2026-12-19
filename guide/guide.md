@@ -406,7 +406,7 @@ Chaque fiche suit le même plan : **À quoi sert-elle ?** · **Ce que vous voyez
 <figcaption><b>Figure 4.12.</b> Page Robustesse, onglet « Sensibilité » : le Sharpe sur le Réglage selon la fenêtre (lignes) et le seuil d'entrée (colonnes).</figcaption>
 </figure>
 
-**À quoi sert-elle ?** À mesurer la **fragilité** du résultat : tient-il quand on change un peu les réglages, les coûts, le moment d'exécution, la période ou l'actif ? Cinq onglets.
+**À quoi sert-elle ?** À mesurer la **fragilité** du résultat : tient-il quand on change un peu les réglages, les coûts, le moment d'exécution, la période ou l'actif ? Neuf onglets.
 
 **Onglet « Sensibilité ».** Chaque case est un backtest complet sur le **Réglage** avec une fenêtre et un seuil d'entrée différents. Dans chaque case : le **Sharpe**, puis entre parenthèses le **nombre de transactions**. Cadre noir : votre réglage courant. Case vide : moins de 10 transactions. Les cartes donnent le nombre de cellules fiables, la part de Sharpe positif, le meilleur et le pire Sharpe, et le **rang** de votre réglage.
 *Comment lire.* Une zone de cases voisines de même couleur est un **plateau** : le résultat ne dépend pas d'un réglage précis. Une case **isolée** est un **pic** : probablement un hasard. *Exemple SPY* : Sharpe de −0,50 à 0,26 ; le réglage par défaut est 3<sup>e</sup> sur 28 ; la meilleure case est un pic isolé, au-dessus de ses voisines.

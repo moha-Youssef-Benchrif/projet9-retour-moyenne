@@ -39,3 +39,4 @@ guide/build/*
 !guide/build/carte_concepts.png
 !guide/build/decision.png
 fonctionnalites/build/
+interface/build/

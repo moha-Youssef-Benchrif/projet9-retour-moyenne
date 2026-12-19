@@ -1,0 +1,2210 @@
+{
+ "barre_laterale": {
+  "widgets": [
+   {
+    "type": "Selectbox",
+    "label": "Actif",
+    "key": "ticker",
+    "aide": "",
+    "options": [
+     "SPY",
+     "QQQ",
+     "IWM",
+     "GLD",
+     "TLT"
+    ],
+    "defaut": "SPY"
+   },
+   {
+    "type": "Slider",
+    "label": "Période analysée",
+    "key": "periode",
+    "aide": "",
+    "min": 1104710400000000.0,
+    "max": 1796774400000000.0,
+    "step": 86400000000.0,
+    "format": "YYYY-MM-DD",
+    "defaut": [
+     "2005-01-03",
+     "2026-12-09"
+    ]
+   },
+   {
+    "type": "Slider",
+    "label": "Fenêtre glissante (jours)",
+    "key": "hyp_fenetre",
+    "aide": "Nombre de jours utilisés pour la moyenne et l'écart-type. Plus petit : plus réactif, mais plus bruité.",
+    "min": 5.0,
+    "max": 120.0,
+    "step": 1.0,
+    "format": "%d",
+    "defaut": 20
+   },
+   {
+    "type": "Slider",
+    "label": "Seuil d'entrée |z|",
+    "key": "hyp_entree",
+    "aide": "De combien d'écarts-types le prix doit s'éloigner de sa moyenne pour qu'on entre en position.",
+    "min": 0.5,
+    "max": 4.0,
+    "step": 0.1,
+    "format": "%0.2f",
+    "defaut": 2.0
+   },
+   {
+    "type": "Slider",
+    "label": "Seuil de sortie |z|",
+    "key": "hyp_sortie",
+    "aide": "On sort quand l'écart redevient inférieur à ce seuil. 0 = retour exact à la moyenne.",
+    "min": 0.0,
+    "max": 2.0,
+    "step": 0.1,
+    "format": "%0.2f",
+    "defaut": 0.5
+   },
+   {
+    "type": "Slider",
+    "label": "Stop sur |z| (0 = désactivé)",
+    "key": "hyp_stop_z",
+    "aide": "Coupe la position si l'écart continue de s'aggraver jusqu'à ce niveau (protège contre une tendance). Doit dépasser le seuil d'entrée.",
+    "min": 0.0,
+    "max": 6.0,
+    "step": 0.5,
+    "format": "%0.2f",
+    "defaut": 4.0
+   },
+   {
+    "type": "Slider",
+    "label": "Stop de perte depuis l'entrée (%, 0 = désactivé)",
+    "key": "hyp_stop_perte",
+    "aide": "Coupe la position si la perte depuis l'entrée atteint ce pourcentage.",
+    "min": 0.0,
+    "max": 30.0,
+    "step": 1.0,
+    "format": "%d",
+    "defaut": 10
+   },
+   {
+    "type": "Slider",
+    "label": "Durée maximale (jours, 0 = désactivé)",
+    "key": "hyp_duree",
+    "aide": "Sortie forcée après ce nombre de jours, même sans retour à la moyenne.",
+    "min": 0.0,
+    "max": 120.0,
+    "step": 1.0,
+    "format": "%d",
+    "defaut": 20
+   },
+   {
+    "type": "Slider",
+    "label": "Levier / exposition max.",
+    "key": "hyp_levier",
+    "aide": "Le coût de financement du levier n'est PAS modélisé.",
+    "min": 1.0,
+    "max": 3.0,
+    "step": 0.5,
+    "format": "%0.2f",
+    "defaut": 1.0
+   },
+   {
+    "type": "Slider",
+    "label": "Part Réglage (le reste = Test)",
+    "key": "hyp_part",
+    "aide": "Part de l'historique réservée au Réglage ; le reste forme le Test, hors échantillon.",
+    "min": 0.5,
+    "max": 0.9,
+    "step": 0.05,
+    "format": "%0.2f",
+    "defaut": 0.7
+   },
+   {
+    "type": "ButtonGroup",
+    "label": "Stratégie",
+    "key": "hyp_mode",
+    "aide": "Long seulement : on n'achète que lorsque le prix est bas. Long/short : on peut aussi vendre à découvert lorsque le prix est haut (coût d'emprunt non modélisé ici : voir la page Robustesse).",
+    "options": [
+     "Long seulement",
+     "Long/short"
+    ],
+    "defaut": "long_only"
+   },
+   {
+    "type": "ButtonGroup",
+    "label": "Décalage d'exécution",
+    "key": "hyp_decalage",
+    "aide": "1 barre : le signal de la clôture t agit dès t+1 (cas standard, optimiste). 2 barres : plus prudent.",
+    "options": [
+     "1 barre",
+     "2 barres (sensibilité)"
+    ],
+    "defaut": 1
+   },
+   {
+    "type": "NumberInput",
+    "label": "Frais (bps par unité échangée)",
+    "key": "hyp_frais",
+    "aide": "Frais de courtage par unité échangée, en points de base (1 bp = 0,01 %).",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 0.5,
+    "format": "%0.2f",
+    "defaut": 5.0
+   },
+   {
+    "type": "NumberInput",
+    "label": "Slippage (bps par unité échangée)",
+    "key": "hyp_slip",
+    "aide": "Écart entre le prix visé et le prix obtenu, en points de base.",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 0.5,
+    "format": "%0.2f",
+    "defaut": 2.0
+   },
+   {
+    "type": "NumberInput",
+    "label": "Capital initial (USD)",
+    "key": "hyp_capital",
+    "aide": "Capital de départ. N'affecte pas les rendements en pourcentage.",
+    "min": 100.0,
+    "max": 10000000.0,
+    "step": 1000.0,
+    "format": "%0.2f",
+    "defaut": 10000.0
+   },
+   {
+    "type": "NumberInput",
+    "label": "Taux sans risque annuel (Sharpe)",
+    "key": "hyp_rf",
+    "aide": "Utilisé uniquement pour le ratio de Sharpe.",
+    "min": 0.0,
+    "max": 0.2,
+    "step": 0.005,
+    "format": "%.3f",
+    "defaut": 0.02
+   },
+   {
+    "type": "DateInput",
+    "label": "Début du téléchargement",
+    "key": "debut_tel",
+    "aide": "Date de début demandée à Yahoo Finance lors de la mise à jour.",
+    "defaut": "2005-01-01"
+   },
+   {
+    "type": "Button",
+    "label": "Mettre à jour les données",
+    "key": "btn_maj",
+    "aide": "",
+    "defaut": false
+   },
+   {
+    "type": "Button",
+    "label": "Rétablir les valeurs par défaut",
+    "key": "btn_reset",
+    "aide": "Remet les 14 hypothèses à leurs valeurs initiales. Les données téléchargées ne changent pas.",
+    "defaut": false
+   },
+   {
+    "type": "DownloadButton",
+    "label": "Transactions (CSV)",
+    "key": "dl_transactions",
+    "aide": "Séparateur « ; », virgule décimale, rendements en fractions (0,05 = 5 %).",
+    "defaut": false
+   },
+   {
+    "type": "DownloadButton",
+    "label": "Métriques (CSV)",
+    "key": "dl_metriques",
+    "aide": "",
+    "defaut": false
+   },
+   {
+    "type": "DownloadButton",
+    "label": "Hypothèses (CSV)",
+    "key": "dl_hypotheses",
+    "aide": "",
+    "defaut": false
+   },
+   {
+    "type": "DownloadButton",
+    "label": "Fiche d'une page (PDF)",
+    "key": "dl_fiche",
+    "aide": "Question, méthode, résultat, limites. Générée au clic.",
+    "defaut": false
+   }
+  ],
+  "expanders": [
+   "Signal : entrée, sortie et stop",
+   "Coûts, capital et exécution",
+   "Validation et mesure",
+   "Partager et exporter"
+  ],
+  "rubriques": {
+   "Signal : entrée, sortie et stop": [
+    "hyp_fenetre",
+    "hyp_entree",
+    "hyp_sortie",
+    "hyp_stop_z",
+    "hyp_stop_perte",
+    "hyp_duree",
+    "hyp_mode"
+   ],
+   "Coûts, capital et exécution": [
+    "hyp_levier",
+    "hyp_decalage",
+    "hyp_frais",
+    "hyp_slip",
+    "hyp_capital"
+   ],
+   "Validation et mesure": [
+    "hyp_part",
+    "hyp_rf"
+   ],
+   "Partager et exporter": [
+    "dl_transactions",
+    "dl_metriques",
+    "dl_hypotheses",
+    "dl_fiche"
+   ]
+  },
+  "legendes": [
+   "S&P 500 (actions US grandes capitalisations)",
+   "Lien du scénario : actif, hypothèses modifiées et page ouverte. Le coller dans un navigateur restaure l'état, à condition que les données de l'actif soient en cache."
+  ],
+  "titres": [
+   "Actif et période",
+   "Hypothèses modifiables"
+  ]
+ },
+ "bandeau": [
+  "Série de prix",
+  "Devise",
+  "Nombre de barres",
+  "Dernière barre",
+  "Récupération (UTC)",
+  "Dernière cotation (UTC)"
+ ],
+ "synthese": [
+  "Rendement net",
+  "Perte maximale",
+  "Sharpe",
+  "Transactions"
+ ],
+ "pages": [
+  {
+   "page": "Prix",
+   "groupe": "Signal",
+   "description": "Le prix, sa moyenne mobile et les bandes de Bollinger, avec les entrées et sorties.",
+   "onglets": [],
+   "hors_onglets": [],
+   "sous_titres": [
+    "Synthèse sur le Test (hors échantillon)"
+   ],
+   "tableaux_page": [],
+   "graphiques_page": [
+    "(titre illisible)"
+   ],
+   "legendes_page": [
+    "Projet éducatif d'analyse historique. Ce n'est pas un conseil en investissement : une performance passée ne garantit pas les performances futures.",
+    "**Signal › Prix** — Le prix, sa moyenne mobile et les bandes de Bollinger, avec les entrées et sorties."
+   ],
+   "indicateurs_page": [
+    "Série de prix",
+    "Devise",
+    "Nombre de barres",
+    "Dernière barre",
+    "Récupération (UTC)",
+    "Dernière cotation (UTC)",
+    "Rendement net",
+    "Perte maximale",
+    "Sharpe",
+    "Transactions"
+   ],
+   "expanders": [
+    "Méthode en bref (calculée à partir des hypothèses courantes)",
+    "Données : provenance, horodatages et nettoyage"
+   ]
+  },
+  {
+   "page": "Z-score",
+   "groupe": "Signal",
+   "description": "L'écart du prix à sa moyenne en écarts-types, avec les seuils d'entrée, de sortie et de stop.",
+   "onglets": [],
+   "hors_onglets": [],
+   "sous_titres": [
+    "Synthèse sur le Test (hors échantillon)"
+   ],
+   "tableaux_page": [],
+   "graphiques_page": [
+    "(titre illisible)"
+   ],
+   "legendes_page": [
+    "Projet éducatif d'analyse historique. Ce n'est pas un conseil en investissement : une performance passée ne garantit pas les performances futures.",
+    "**Signal › Z-score** — L'écart du prix à sa moyenne en écarts-types, avec les seuils d'entrée, de sortie et de stop."
+   ],
+   "indicateurs_page": [
+    "Série de prix",
+    "Devise",
+    "Nombre de barres",
+    "Dernière barre",
+    "Récupération (UTC)",
+    "Dernière cotation (UTC)",
+    "Rendement net",
+    "Perte maximale",
+    "Sharpe",
+    "Transactions"
+   ],
+   "expanders": [
+    "Méthode en bref (calculée à partir des hypothèses courantes)",
+    "Données : provenance, horodatages et nettoyage"
+   ]
+  },
+  {
+   "page": "Positions",
+   "groupe": "Signal",
+   "description": "L'exposition réellement tenue, décalée d'une barre par rapport au signal.",
+   "onglets": [],
+   "hors_onglets": [],
+   "sous_titres": [
+    "Synthèse sur le Test (hors échantillon)"
+   ],
+   "tableaux_page": [],
+   "graphiques_page": [
+    "(titre illisible)"
+   ],
+   "legendes_page": [
+    "Projet éducatif d'analyse historique. Ce n'est pas un conseil en investissement : une performance passée ne garantit pas les performances futures.",
+    "**Signal › Positions** — L'exposition réellement tenue, décalée d'une barre par rapport au signal."
+   ],
+   "indicateurs_page": [
+    "Série de prix",
+    "Devise",
+    "Nombre de barres",
+    "Dernière barre",
+    "Récupération (UTC)",
+    "Dernière cotation (UTC)",
+    "Rendement net",
+    "Perte maximale",
+    "Sharpe",
+    "Transactions"
+   ],
+   "expanders": [
+    "Méthode en bref (calculée à partir des hypothèses courantes)",
+    "Données : provenance, horodatages et nettoyage"
+   ]
+  },
+  {
+   "page": "Capital",
+   "groupe": "Résultat",
+   "description": "La valeur nette du portefeuille après frais, Réglage puis Test, face à l'achat-conservation.",
+   "onglets": [
+    {
+     "onglet": "Courbe",
+     "widgets": [],
+     "indicateurs": [],
+     "sous_titres": [],
+     "tableaux": [],
+     "graphiques": [
+      "(titre illisible)"
+     ],
+     "legendes": []
+    },
+    {
+     "onglet": "Rendements mensuels",
+     "widgets": [
+      {
+       "type": "ButtonGroup",
+       "label": "Période",
+       "key": "mens_periode",
+       "aide": "",
+       "options": [
+        "Test",
+        "Réglage",
+        "Tout"
+       ],
+       "defaut": "Test"
+      }
+     ],
+     "indicateurs": [],
+     "sous_titres": [],
+     "tableaux": [],
+     "graphiques": [
+      "(titre illisible)"
+     ],
+     "legendes": []
+    },
+    {
+     "onglet": "Sharpe glissant",
+     "widgets": [],
+     "indicateurs": [],
+     "sous_titres": [],
+     "tableaux": [],
+     "graphiques": [
+      "(titre illisible)"
+     ],
+     "legendes": []
+    }
+   ],
+   "hors_onglets": [],
+   "sous_titres": [
+    "Synthèse sur le Test (hors échantillon)"
+   ],
+   "tableaux_page": [],
+   "graphiques_page": [
+    "(titre illisible)",
+    "(titre illisible)",
+    "(titre illisible)"
+   ],
+   "legendes_page": [
+    "Projet éducatif d'analyse historique. Ce n'est pas un conseil en investissement : une performance passée ne garantit pas les performances futures.",
+    "**Résultat › Capital** — La valeur nette du portefeuille après frais, Réglage puis Test, face à l'achat-conservation."
+   ],
+   "indicateurs_page": [
+    "Série de prix",
+    "Devise",
+    "Nombre de barres",
+    "Dernière barre",
+    "Récupération (UTC)",
+    "Dernière cotation (UTC)",
+    "Rendement net",
+    "Perte maximale",
+    "Sharpe",
+    "Transactions"
+   ],
+   "expanders": [
+    "Méthode en bref (calculée à partir des hypothèses courantes)",
+    "Données : provenance, horodatages et nettoyage"
+   ]
+  },
+  {
+   "page": "Drawdown",
+   "groupe": "Résultat",
+   "description": "La baisse depuis le plus haut précédent de la courbe de capital nette.",
+   "onglets": [],
+   "hors_onglets": [
+    {
+     "type": "ButtonGroup",
+     "label": "Période",
+     "key": "dd_periode",
+     "aide": "",
+     "options": [
+      "Test",
+      "Réglage"
+     ],
+     "defaut": "Test"
+    }
+   ],
+   "sous_titres": [
+    "Synthèse sur le Test (hors échantillon)",
+    "Les pires jours du marché"
+   ],
+   "tableaux_page": [
+    [
+     "Rang",
+     "Plus haut",
+     "Creux",
+     "Reprise",
+     "Profondeur",
+     "Baisse (jours)",
+     "Reprise (jours)",
+     "Durée totale (jours)"
+    ],
+    [
+     "Date",
+     "Rendement de l'actif",
+     "Exposition",
+     "Rendement net de la stratégie"
+    ]
+   ],
+   "graphiques_page": [
+    "(titre illisible)",
+    "(titre illisible)"
+   ],
+   "legendes_page": [
+    "Projet éducatif d'analyse historique. Ce n'est pas un conseil en investissement : une performance passée ne garantit pas les performances futures.",
+    "**Résultat › Drawdown** — La baisse depuis le plus haut précédent de la courbe de capital nette.",
+    "Les 10 jours où l'actif a le plus baissé sur la période choisie ci-dessus, et l'exposition que la stratégie détenait ces jours-là (position effective, après décalage)."
+   ],
+   "indicateurs_page": [
+    "Série de prix",
+    "Devise",
+    "Nombre de barres",
+    "Dernière barre",
+    "Récupération (UTC)",
+    "Dernière cotation (UTC)",
+    "Rendement net",
+    "Perte maximale",
+    "Sharpe",
+    "Transactions"
+   ],
+   "expanders": [
+    "Méthode en bref (calculée à partir des hypothèses courantes)",
+    "Données : provenance, horodatages et nettoyage"
+   ]
+  },
+  {
+   "page": "Transactions",
+   "groupe": "Résultat",
+   "description": "Le résultat de chaque transaction : dates, prix de référence, rendement, raison de sortie.",
+   "onglets": [
+    {
+     "onglet": "Graphique",
+     "widgets": [],
+     "indicateurs": [],
+     "sous_titres": [],
+     "tableaux": [],
+     "graphiques": [
+      "(titre illisible)"
+     ],
+     "legendes": []
+    },
+    {
+     "onglet": "Distribution",
+     "widgets": [],
+     "indicateurs": [],
+     "sous_titres": [],
+     "tableaux": [],
+     "graphiques": [
+      "(titre illisible)"
+     ],
+     "legendes": []
+    },
+    {
+     "onglet": "Données détaillées et zoom",
+     "widgets": [],
+     "indicateurs": [],
+     "sous_titres": [],
+     "tableaux": [
+      [
+       "Sens",
+       "Entrée",
+       "Sortie",
+       "Prix réf. entrée",
+       "Prix réf. sortie",
+       "Jours",
+       "Rendement brut",
+       "Rendement net",
+       "Résultat net (USD)",
+       "Raison de sortie",
+       "Statut"
+      ]
+     ],
+     "graphiques": [
+      "(titre illisible)"
+     ],
+     "legendes": [
+      "Cliquez une ligne pour zoomer sur cette transaction (prix, bandes, z-score, entrée et sortie)."
+     ]
+    }
+   ],
+   "hors_onglets": [],
+   "sous_titres": [
+    "Synthèse sur le Test (hors échantillon)"
+   ],
+   "tableaux_page": [
+    [
+     "Sens",
+     "Entrée",
+     "Sortie",
+     "Prix réf. entrée",
+     "Prix réf. sortie",
+     "Jours",
+     "Rendement brut",
+     "Rendement net",
+     "Résultat net (USD)",
+     "Raison de sortie",
+     "Statut"
+    ]
+   ],
+   "graphiques_page": [
+    "(titre illisible)",
+    "(titre illisible)",
+    "(titre illisible)"
+   ],
+   "legendes_page": [
+    "Projet éducatif d'analyse historique. Ce n'est pas un conseil en investissement : une performance passée ne garantit pas les performances futures.",
+    "**Résultat › Transactions** — Le résultat de chaque transaction : dates, prix de référence, rendement, raison de sortie.",
+    "Cliquez une ligne pour zoomer sur cette transaction (prix, bandes, z-score, entrée et sortie)."
+   ],
+   "indicateurs_page": [
+    "Série de prix",
+    "Devise",
+    "Nombre de barres",
+    "Dernière barre",
+    "Récupération (UTC)",
+    "Dernière cotation (UTC)",
+    "Rendement net",
+    "Perte maximale",
+    "Sharpe",
+    "Transactions"
+   ],
+   "expanders": [
+    "Méthode en bref (calculée à partir des hypothèses courantes)",
+    "Données : provenance, horodatages et nettoyage"
+   ]
+  },
+  {
+   "page": "Régimes",
+   "groupe": "Analyse",
+   "description": "La performance selon la volatilité et la tendance, avec des seuils réglables.",
+   "onglets": [],
+   "hors_onglets": [
+    {
+     "type": "Slider",
+     "label": "Fenêtre de volatilité (jours)",
+     "key": "reg_vol",
+     "aide": "",
+     "min": 5.0,
+     "max": 60.0,
+     "step": 1.0,
+     "format": "%d",
+     "defaut": 20
+    },
+    {
+     "type": "Slider",
+     "label": "Fenêtre de tendance (jours)",
+     "key": "reg_ft",
+     "aide": "",
+     "min": 20.0,
+     "max": 250.0,
+     "step": 1.0,
+     "format": "%d",
+     "defaut": 100
+    },
+    {
+     "type": "Slider",
+     "label": "Seuil de tendance (écart à la moyenne, %)",
+     "key": "reg_st",
+     "aide": "",
+     "min": 1.0,
+     "max": 15.0,
+     "step": 1.0,
+     "format": "%d",
+     "defaut": 5
+    }
+   ],
+   "sous_titres": [
+    "Synthèse sur le Test (hors échantillon)"
+   ],
+   "tableaux_page": [
+    [
+     "Régime",
+     "Jours",
+     "Jours exposés",
+     "Rendement net cumulé",
+     "Rendement moyen par jour exposé",
+     "Temps exposé (%)",
+     "Échantillon"
+    ],
+    [
+     "Régime à l'entrée",
+     "Transactions",
+     "Taux de gain (%)",
+     "Résultat net total (USD)"
+    ]
+   ],
+   "graphiques_page": [
+    "(titre illisible)"
+   ],
+   "legendes_page": [
+    "Projet éducatif d'analyse historique. Ce n'est pas un conseil en investissement : une performance passée ne garantit pas les performances futures.",
+    "**Analyse › Régimes** — La performance selon la volatilité et la tendance, avec des seuils réglables.",
+    "Analyse **conditionnelle** : la stratégie est-elle meilleure ou pire selon le contexte de marché ? Les seuils ci-dessous sont des hypothèses saisies, non justifiées statistiquement."
+   ],
+   "indicateurs_page": [
+    "Série de prix",
+    "Devise",
+    "Nombre de barres",
+    "Dernière barre",
+    "Récupération (UTC)",
+    "Dernière cotation (UTC)",
+    "Rendement net",
+    "Perte maximale",
+    "Sharpe",
+    "Transactions"
+   ],
+   "expanders": [
+    "Méthode en bref (calculée à partir des hypothèses courantes)",
+    "Données : provenance, horodatages et nettoyage"
+   ]
+  },
+  {
+   "page": "Réglage vs Test",
+   "groupe": "Analyse",
+   "description": "La comparaison hors échantillon, la référence achat-conservation et l'optimisation.",
+   "onglets": [],
+   "hors_onglets": [
+    {
+     "type": "Button",
+     "label": "Lancer la grille",
+     "key": "opt",
+     "aide": "",
+     "defaut": false
+    }
+   ],
+   "sous_titres": [
+    "Synthèse sur le Test (hors échantillon)"
+   ],
+   "tableaux_page": [
+    [
+     "Mesure",
+     "Réglage",
+     "Test (hors échantillon)",
+     "Réf. Réglage",
+     "Réf. Test"
+    ]
+   ],
+   "graphiques_page": [],
+   "legendes_page": [
+    "Projet éducatif d'analyse historique. Ce n'est pas un conseil en investissement : une performance passée ne garantit pas les performances futures.",
+    "**Analyse › Réglage vs Test** — La comparaison hors échantillon, la référence achat-conservation et l'optimisation."
+   ],
+   "indicateurs_page": [
+    "Série de prix",
+    "Devise",
+    "Nombre de barres",
+    "Dernière barre",
+    "Récupération (UTC)",
+    "Dernière cotation (UTC)",
+    "Rendement net",
+    "Perte maximale",
+    "Sharpe",
+    "Transactions"
+   ],
+   "expanders": [
+    "Méthode en bref (calculée à partir des hypothèses courantes)",
+    "Données : provenance, horodatages et nettoyage",
+    "Optimisation sur la période Réglage uniquement"
+   ]
+  },
+  {
+   "page": "Scénarios",
+   "groupe": "Analyse",
+   "description": "Deux jeux d'hypothèses côte à côte, A (barre latérale) et B, avec les écarts en points sur le Réglage et le Test.",
+   "onglets": [],
+   "hors_onglets": [
+    {
+     "type": "Slider",
+     "label": "Fenêtre B (jours)",
+     "key": "scb_fenetre",
+     "aide": "",
+     "min": 5.0,
+     "max": 120.0,
+     "step": 1.0,
+     "format": "%d",
+     "defaut": 20
+    },
+    {
+     "type": "Slider",
+     "label": "Seuil d'entrée B |z|",
+     "key": "scb_entree",
+     "aide": "",
+     "min": 0.5,
+     "max": 4.0,
+     "step": 0.1,
+     "format": "%0.2f",
+     "defaut": 2.0
+    },
+    {
+     "type": "Slider",
+     "label": "Seuil de sortie B |z|",
+     "key": "scb_sortie",
+     "aide": "",
+     "min": 0.0,
+     "max": 2.0,
+     "step": 0.1,
+     "format": "%0.2f",
+     "defaut": 0.5
+    },
+    {
+     "type": "Slider",
+     "label": "Stop B sur |z| (0 = désactivé)",
+     "key": "scb_stop_z",
+     "aide": "",
+     "min": 0.0,
+     "max": 6.0,
+     "step": 0.5,
+     "format": "%0.2f",
+     "defaut": 4.0
+    },
+    {
+     "type": "Slider",
+     "label": "Stop de perte B (%, 0 = désactivé)",
+     "key": "scb_stop_perte",
+     "aide": "",
+     "min": 0.0,
+     "max": 30.0,
+     "step": 1.0,
+     "format": "%d",
+     "defaut": 10
+    },
+    {
+     "type": "Slider",
+     "label": "Durée maximale B (jours)",
+     "key": "scb_duree",
+     "aide": "",
+     "min": 0.0,
+     "max": 120.0,
+     "step": 1.0,
+     "format": "%d",
+     "defaut": 20
+    },
+    {
+     "type": "ButtonGroup",
+     "label": "Stratégie B",
+     "key": "scb_mode",
+     "aide": "",
+     "options": [
+      "Long seulement",
+      "Long/short"
+     ],
+     "defaut": "long_only"
+    },
+    {
+     "type": "NumberInput",
+     "label": "Frais B (bps)",
+     "key": "scb_frais",
+     "aide": "",
+     "min": 0.0,
+     "max": 100.0,
+     "step": 0.5,
+     "format": "%0.2f",
+     "defaut": 5.0
+    },
+    {
+     "type": "NumberInput",
+     "label": "Slippage B (bps)",
+     "key": "scb_slip",
+     "aide": "",
+     "min": 0.0,
+     "max": 100.0,
+     "step": 0.5,
+     "format": "%0.2f",
+     "defaut": 2.0
+    },
+    {
+     "type": "Button",
+     "label": "Copier A dans B",
+     "key": "btn_copie_ab",
+     "aide": "B reprend les 9 hypothèses de la barre latérale ; vous modifiez ensuite celles que vous voulez comparer.",
+     "defaut": false
+    }
+   ],
+   "sous_titres": [
+    "Synthèse sur le Test (hors échantillon)"
+   ],
+   "tableaux_page": [
+    [
+     "Mesure",
+     "A (Réglage)",
+     "B (Réglage)",
+     "Écart (Réglage)",
+     "A (Test)",
+     "B (Test)",
+     "Écart (Test)"
+    ]
+   ],
+   "graphiques_page": [
+    "(titre illisible)"
+   ],
+   "legendes_page": [
+    "Projet éducatif d'analyse historique. Ce n'est pas un conseil en investissement : une performance passée ne garantit pas les performances futures.",
+    "**Analyse › Scénarios** — Deux jeux d'hypothèses côte à côte, A (barre latérale) et B, avec les écarts en points sur le Réglage et le Test.",
+    "Question posée : que change une hypothèse ? **A** est le jeu de la barre latérale ; **B** se règle ici. Même actif, même période, évaluation identique (Réglage puis Test). Les écarts sont **B − A**, en points de pourcentage pour les rendements et les pertes.",
+    "Repris de A pour B : capital, levier, séparation Réglage / Test, décalage, exécution, taux sans risque et coût d'emprunt."
+   ],
+   "indicateurs_page": [
+    "Série de prix",
+    "Devise",
+    "Nombre de barres",
+    "Dernière barre",
+    "Récupération (UTC)",
+    "Dernière cotation (UTC)",
+    "Rendement net",
+    "Perte maximale",
+    "Sharpe",
+    "Transactions",
+    "Rendement net (Test)",
+    "Sharpe (Test)",
+    "Perte maximale (Test)",
+    "Transactions (Test)"
+   ],
+   "expanders": [
+    "Méthode en bref (calculée à partir des hypothèses courantes)",
+    "Données : provenance, horodatages et nettoyage"
+   ]
+  },
+  {
+   "page": "Significativité",
+   "groupe": "Analyse",
+   "description": "La stratégie fait-elle mieux que le hasard ? Entrées aléatoires, incertitude, exposition égale, walk-forward.",
+   "onglets": [
+    {
+     "onglet": "Face au hasard",
+     "widgets": [
+      {
+       "type": "SelectSlider",
+       "label": "Nombre de tirages",
+       "key": "sig_tirages",
+       "aide": "Plus il y a de tirages, plus la distribution est précise ; la graine est fixe (0).",
+       "min": 0.0,
+       "max": 3.0,
+       "step": 1.0,
+       "format": "%s",
+       "options": [
+        "500",
+        "1000",
+        "2000",
+        "5000"
+       ],
+       "defaut": 1000
+      }
+     ],
+     "indicateurs": [
+      "Rendement net réel",
+      "Médiane au hasard",
+      "Rang du réel",
+      "Valeur p"
+     ],
+     "sous_titres": [],
+     "tableaux": [],
+     "graphiques": [
+      "(titre illisible)"
+     ],
+     "legendes": []
+    },
+    {
+     "onglet": "Incertitude",
+     "widgets": [
+      {
+       "type": "Slider",
+       "label": "Longueur des blocs (jours)",
+       "key": "sig_bloc",
+       "aide": "Hypothèse saisie. Les blocs gardent l'autocorrélation locale des rendements ; 20 jours ≈ un mois de bourse.",
+       "min": 5.0,
+       "max": 60.0,
+       "step": 1.0,
+       "format": "%d",
+       "defaut": 20
+      }
+     ],
+     "indicateurs": [
+      "Rendement net (90 %)",
+      "Sharpe (90 %)"
+     ],
+     "sous_titres": [],
+     "tableaux": [],
+     "graphiques": [
+      "(titre illisible)"
+     ],
+     "legendes": []
+    },
+    {
+     "onglet": "Exposition égale",
+     "widgets": [],
+     "indicateurs": [],
+     "sous_titres": [],
+     "tableaux": [
+      [
+       "Stratégie",
+       "Temps exposé (%)",
+       "Rendement net",
+       "Sharpe",
+       "Perte maximale"
+      ]
+     ],
+     "graphiques": [],
+     "legendes": []
+    },
+    {
+     "onglet": "Walk-forward",
+     "widgets": [
+      {
+       "type": "Button",
+       "label": "Lancer le walk-forward",
+       "key": "btn_wf",
+       "aide": "",
+       "defaut": false
+      }
+     ],
+     "indicateurs": [],
+     "sous_titres": [],
+     "tableaux": [],
+     "graphiques": [],
+     "legendes": []
+    },
+    {
+     "onglet": "Ordre des transactions",
+     "widgets": [
+      {
+       "type": "SelectSlider",
+       "label": "Nombre de tirages",
+       "key": "ord_tirages",
+       "aide": "Plus il y a de tirages, plus la distribution est précise ; la graine est fixe (0).",
+       "min": 0.0,
+       "max": 3.0,
+       "step": 1.0,
+       "format": "%s",
+       "options": [
+        "500",
+        "1000",
+        "2000",
+        "5000"
+       ],
+       "defaut": 2000
+      }
+     ],
+     "indicateurs": [
+      "Perte maximale (ordre réel)",
+      "Cas défavorable (5 %)",
+      "Pire série perdante"
+     ],
+     "sous_titres": [],
+     "tableaux": [],
+     "graphiques": [
+      "(titre illisible)"
+     ],
+     "legendes": [
+      "Le rendement total ne dépend pas de l'ordre des transactions ; la **perte maximale** et la **série de pertes** en dépendent. On permute au hasard l'ordre des transactions clôturées du Test (graine fixe) ; il en faut au moins 10."
+     ]
+    }
+   ],
+   "hors_onglets": [],
+   "sous_titres": [
+    "Synthèse sur le Test (hors échantillon)"
+   ],
+   "tableaux_page": [
+    [
+     "Stratégie",
+     "Temps exposé (%)",
+     "Rendement net",
+     "Sharpe",
+     "Perte maximale"
+    ]
+   ],
+   "graphiques_page": [
+    "(titre illisible)",
+    "(titre illisible)",
+    "(titre illisible)"
+   ],
+   "legendes_page": [
+    "Projet éducatif d'analyse historique. Ce n'est pas un conseil en investissement : une performance passée ne garantit pas les performances futures.",
+    "**Analyse › Significativité** — La stratégie fait-elle mieux que le hasard ? Entrées aléatoires, incertitude, exposition égale, walk-forward.",
+    "Question posée : le résultat du **Test** est-il distinguable de ce que donnerait du hasard ? Quatre outils, tous reproductibles (graine fixe) et calculés **sur le Test seulement**. Aucun ne prouve qu'une stratégie « marche ».",
+    "Le rendement total ne dépend pas de l'ordre des transactions ; la **perte maximale** et la **série de pertes** en dépendent. On permute au hasard l'ordre des transactions clôturées du Test (graine fixe) ; il en faut au moins 10."
+   ],
+   "indicateurs_page": [
+    "Série de prix",
+    "Devise",
+    "Nombre de barres",
+    "Dernière barre",
+    "Récupération (UTC)",
+    "Dernière cotation (UTC)",
+    "Rendement net",
+    "Perte maximale",
+    "Sharpe",
+    "Transactions",
+    "Rendement net réel",
+    "Médiane au hasard",
+    "Rang du réel",
+    "Valeur p",
+    "Rendement net (90 %)",
+    "Sharpe (90 %)",
+    "Perte maximale (ordre réel)",
+    "Cas défavorable (5 %)",
+    "Pire série perdante"
+   ],
+   "expanders": [
+    "Méthode en bref (calculée à partir des hypothèses courantes)",
+    "Données : provenance, horodatages et nettoyage"
+   ]
+  },
+  {
+   "page": "Robustesse",
+   "groupe": "Analyse",
+   "description": "Le résultat tient-il quand on change les réglages, les coûts, le moment d'exécution, la période ou l'actif ?",
+   "onglets": [
+    {
+     "onglet": "Sensibilité",
+     "widgets": [],
+     "indicateurs": [
+      "Cellules fiables",
+      "Sharpe positif",
+      "Meilleur Sharpe",
+      "Réglage courant"
+     ],
+     "sous_titres": [],
+     "tableaux": [],
+     "graphiques": [
+      "(titre illisible)"
+     ],
+     "legendes": []
+    },
+    {
+     "onglet": "Coûts",
+     "widgets": [],
+     "indicateurs": [
+      "Coût courant",
+      "Rendement nul à",
+      "Équilibre vs réf.",
+      "Rotation annuelle"
+     ],
+     "sous_titres": [
+      "Un coût qui monte avec la volatilité",
+      "Long/short : et le coût d'emprunt du short ?"
+     ],
+     "tableaux": [
+      [
+       "Facteur de volatilité",
+       "Coût moyen (bps)",
+       "Rendement net",
+       "Sharpe",
+       "Perte maximale"
+      ],
+      [
+       "Coût d'emprunt (% par an)",
+       "Rendement net",
+       "Sharpe",
+       "Perte maximale",
+       "Transactions",
+       "dont short",
+       "Coût d'emprunt payé (USD)"
+      ]
+     ],
+     "graphiques": [
+      "(titre illisible)",
+      "(titre illisible)"
+     ],
+     "legendes": [
+      "Le coût réel d'un ordre monte quand le marché s'agite. Scénarios : coût = frais + slippage de base + **facteur × volatilité quotidienne** connue la veille. Les positions sont inchangées ; le facteur est une **valeur de scénario**, jamais mesurée.",
+      "Scénarios : la stratégie long/short sur le Test, pour plusieurs taux d'emprunt annuels. Ces taux sont des **valeurs de scénario**, jamais mesurées. Indépendant du mode choisi dans la barre latérale."
+     ]
+    },
+    {
+     "onglet": "Exécution",
+     "widgets": [],
+     "indicateurs": [],
+     "sous_titres": [],
+     "tableaux": [
+      [
+       "Exécution",
+       "Période",
+       "Rendement net",
+       "Sharpe",
+       "Perte maximale",
+       "Transactions",
+       "Résultat moyen par transaction (USD)"
+      ]
+     ],
+     "graphiques": [
+      "(titre illisible)"
+     ],
+     "legendes": [
+      "Repère : l'actif gagne en moyenne 0,035 % la nuit (clôture → ouverture) et 0,012 % le jour (ouverture → clôture) ; la nuit précédant les 111 entrées : 0,127 %. Ouvertures ajustées = Adj Close × (Open / Close du jour), récupérées le 2026-12-08."
+     ]
+    },
+    {
+     "onglet": "Sous-périodes",
+     "widgets": [],
+     "indicateurs": [],
+     "sous_titres": [],
+     "tableaux": [
+      [
+       "Année",
+       "Jours",
+       "Période",
+       "Stratégie",
+       "Achat-conservation",
+       "Transactions",
+       "Taux de gain",
+       "Écart",
+       "Temps exposé (%)"
+      ]
+     ],
+     "graphiques": [
+      "(titre illisible)"
+     ],
+     "legendes": []
+    },
+    {
+     "onglet": "Univers élargi",
+     "widgets": [
+      {
+       "type": "SelectSlider",
+       "label": "Nombre de tirages (valeurs p)",
+       "key": "rob_tirages",
+       "aide": "Plus il y a de tirages, plus la valeur p est précise ; la graine est fixe (0).",
+       "min": 0.0,
+       "max": 2.0,
+       "step": 1.0,
+       "format": "%s",
+       "options": [
+        "500",
+        "1000",
+        "2000"
+       ],
+       "defaut": 1000
+      }
+     ],
+     "indicateurs": [
+      "Actifs testés",
+      "Valeur p < 5 %",
+      "Après Bonferroni",
+      "Bat l'achat-conservation"
+     ],
+     "sous_titres": [],
+     "tableaux": [
+      [
+       "Actif",
+       "Description",
+       "Rendement net",
+       "Achat-conservation",
+       "Sharpe",
+       "Transactions",
+       "Temps exposé (%)",
+       "Valeur p",
+       "Lecture"
+      ]
+     ],
+     "graphiques": [
+      "(titre illisible)"
+     ],
+     "legendes": [
+      "20 actifs sur 20 sont en cache. Mêmes hypothèses que la barre latérale, Test propre à chaque actif (70 % / 30 % de son historique), toutes les séries coupées à la dernière date commune.",
+      "Historique plus court, donc Test plus tardif : SLV (Test dès le 2020-09-25)."
+     ]
+    },
+    {
+     "onglet": "Règles de signal",
+     "widgets": [],
+     "indicateurs": [],
+     "sous_titres": [],
+     "tableaux": [
+      [
+       "Règle",
+       "Période",
+       "Rendement net",
+       "Sharpe",
+       "Perte maximale",
+       "Transactions",
+       "Taux de gain",
+       "Temps exposé",
+       "Valeur p (hasard)"
+      ]
+     ],
+     "graphiques": [
+      "(titre illisible)"
+     ],
+     "legendes": [
+      "Même stratégie, mêmes seuils, mêmes stops, mêmes coûts : seule la **mesure de l'écart** change. Le z-score est comparé à « acheter la baisse » (rendement sur 5 jours) et à un z robuste fondé sur la médiane."
+     ]
+    },
+    {
+     "onglet": "Filtre de tendance",
+     "widgets": [],
+     "indicateurs": [],
+     "sous_titres": [],
+     "tableaux": [
+      [
+       "Filtre",
+       "Période",
+       "Rendement net",
+       "Sharpe",
+       "Perte maximale",
+       "Transactions",
+       "Taux de gain",
+       "Temps exposé",
+       "Valeur p (hasard)"
+      ]
+     ],
+     "graphiques": [
+      "(titre illisible)"
+     ],
+     "legendes": [
+      "Même stratégie, mêmes seuils, mêmes stops, mêmes coûts : seules les **entrées autorisées** changent. Un long n'est ouvert que si le prix de clôture est au-dessus de sa moyenne mobile (un short, en mode long/short, que s'il est en dessous). Les positions déjà ouvertes suivent leurs règles de sortie habituelles."
+     ]
+    },
+    {
+     "onglet": "Règles de sortie",
+     "widgets": [],
+     "indicateurs": [],
+     "sous_titres": [],
+     "tableaux": [
+      [
+       "Variante",
+       "Période",
+       "Rendement net",
+       "Sharpe",
+       "Perte maximale",
+       "Transactions",
+       "Taux de gain",
+       "Sorties par retour à la moyenne",
+       "Valeur p (hasard)"
+      ]
+     ],
+     "graphiques": [
+      "(titre illisible)"
+     ],
+     "legendes": [
+      "Mêmes entrées, mêmes coûts : chaque variante ne modifie **qu'un réglage de sortie** (durée maximale, stop de perte, stop sur z) par rapport à la barre latérale. Les valeurs testées sont fixées d'avance."
+     ]
+    },
+    {
+     "onglet": "Coupure Réglage / Test",
+     "widgets": [],
+     "indicateurs": [],
+     "sous_titres": [],
+     "tableaux": [
+      [
+       "Part Réglage",
+       "Début du Test",
+       "Rendement net",
+       "Achat-conservation",
+       "Sharpe",
+       "Perte maximale",
+       "Transactions",
+       "Valeur p (hasard)"
+      ]
+     ],
+     "graphiques": [
+      "(titre illisible)"
+     ],
+     "legendes": [
+      "Mêmes réglages partout : seule la **date de coupure** change, donc la période appelée « Test ». Les parts de Réglage (50, 60, 70 et 80 %) sont fixées d'avance. Les Tests se chevauchent : ce n'est pas de la confirmation indépendante."
+     ]
+    }
+   ],
+   "hors_onglets": [],
+   "sous_titres": [
+    "Synthèse sur le Test (hors échantillon)",
+    "Un coût qui monte avec la volatilité",
+    "Long/short : et le coût d'emprunt du short ?"
+   ],
+   "tableaux_page": [
+    [
+     "Facteur de volatilité",
+     "Coût moyen (bps)",
+     "Rendement net",
+     "Sharpe",
+     "Perte maximale"
+    ],
+    [
+     "Coût d'emprunt (% par an)",
+     "Rendement net",
+     "Sharpe",
+     "Perte maximale",
+     "Transactions",
+     "dont short",
+     "Coût d'emprunt payé (USD)"
+    ],
+    [
+     "Exécution",
+     "Période",
+     "Rendement net",
+     "Sharpe",
+     "Perte maximale",
+     "Transactions",
+     "Résultat moyen par transaction (USD)"
+    ],
+    [
+     "Année",
+     "Jours",
+     "Période",
+     "Stratégie",
+     "Achat-conservation",
+     "Transactions",
+     "Taux de gain",
+     "Écart",
+     "Temps exposé (%)"
+    ],
+    [
+     "Actif",
+     "Description",
+     "Rendement net",
+     "Achat-conservation",
+     "Sharpe",
+     "Transactions",
+     "Temps exposé (%)",
+     "Valeur p",
+     "Lecture"
+    ],
+    [
+     "Règle",
+     "Période",
+     "Rendement net",
+     "Sharpe",
+     "Perte maximale",
+     "Transactions",
+     "Taux de gain",
+     "Temps exposé",
+     "Valeur p (hasard)"
+    ],
+    [
+     "Filtre",
+     "Période",
+     "Rendement net",
+     "Sharpe",
+     "Perte maximale",
+     "Transactions",
+     "Taux de gain",
+     "Temps exposé",
+     "Valeur p (hasard)"
+    ],
+    [
+     "Variante",
+     "Période",
+     "Rendement net",
+     "Sharpe",
+     "Perte maximale",
+     "Transactions",
+     "Taux de gain",
+     "Sorties par retour à la moyenne",
+     "Valeur p (hasard)"
+    ],
+    [
+     "Part Réglage",
+     "Début du Test",
+     "Rendement net",
+     "Achat-conservation",
+     "Sharpe",
+     "Perte maximale",
+     "Transactions",
+     "Valeur p (hasard)"
+    ]
+   ],
+   "graphiques_page": [
+    "(titre illisible)",
+    "(titre illisible)",
+    "(titre illisible)",
+    "(titre illisible)",
+    "(titre illisible)",
+    "(titre illisible)",
+    "(titre illisible)",
+    "(titre illisible)",
+    "(titre illisible)",
+    "(titre illisible)"
+   ],
+   "legendes_page": [
+    "Projet éducatif d'analyse historique. Ce n'est pas un conseil en investissement : une performance passée ne garantit pas les performances futures.",
+    "**Analyse › Robustesse** — Le résultat tient-il quand on change les réglages, les coûts, le moment d'exécution, la période ou l'actif ?",
+    "Question posée : le résultat tient-il quand on change un peu les réglages, les coûts, le moment d'exécution, la période ou l'actif ? Aucun outil ne choisit un paramètre : ils mesurent la **fragilité** du résultat.",
+    "Le coût réel d'un ordre monte quand le marché s'agite. Scénarios : coût = frais + slippage de base + **facteur × volatilité quotidienne** connue la veille. Les positions sont inchangées ; le facteur est une **valeur de scénario**, jamais mesurée.",
+    "Scénarios : la stratégie long/short sur le Test, pour plusieurs taux d'emprunt annuels. Ces taux sont des **valeurs de scénario**, jamais mesurées. Indépendant du mode choisi dans la barre latérale.",
+    "Repère : l'actif gagne en moyenne 0,035 % la nuit (clôture → ouverture) et 0,012 % le jour (ouverture → clôture) ; la nuit précédant les 111 entrées : 0,127 %. Ouvertures ajustées = Adj Close × (Open / Close du jour), récupérées le 2026-12-08.",
+    "20 actifs sur 20 sont en cache. Mêmes hypothèses que la barre latérale, Test propre à chaque actif (70 % / 30 % de son historique), toutes les séries coupées à la dernière date commune.",
+    "Historique plus court, donc Test plus tardif : SLV (Test dès le 2020-09-25).",
+    "Même stratégie, mêmes seuils, mêmes stops, mêmes coûts : seule la **mesure de l'écart** change. Le z-score est comparé à « acheter la baisse » (rendement sur 5 jours) et à un z robuste fondé sur la médiane.",
+    "Même stratégie, mêmes seuils, mêmes stops, mêmes coûts : seules les **entrées autorisées** changent. Un long n'est ouvert que si le prix de clôture est au-dessus de sa moyenne mobile (un short, en mode long/short, que s'il est en dessous). Les positions déjà ouvertes suivent leurs règles de sortie habituelles.",
+    "Mêmes entrées, mêmes coûts : chaque variante ne modifie **qu'un réglage de sortie** (durée maximale, stop de perte, stop sur z) par rapport à la barre latérale. Les valeurs testées sont fixées d'avance.",
+    "Mêmes réglages partout : seule la **date de coupure** change, donc la période appelée « Test ». Les parts de Réglage (50, 60, 70 et 80 %) sont fixées d'avance. Les Tests se chevauchent : ce n'est pas de la confirmation indépendante."
+   ],
+   "indicateurs_page": [
+    "Série de prix",
+    "Devise",
+    "Nombre de barres",
+    "Dernière barre",
+    "Récupération (UTC)",
+    "Dernière cotation (UTC)",
+    "Rendement net",
+    "Perte maximale",
+    "Sharpe",
+    "Transactions",
+    "Cellules fiables",
+    "Sharpe positif",
+    "Meilleur Sharpe",
+    "Réglage courant",
+    "Coût courant",
+    "Rendement nul à",
+    "Équilibre vs réf.",
+    "Rotation annuelle",
+    "Actifs testés",
+    "Valeur p < 5 %",
+    "Après Bonferroni",
+    "Bat l'achat-conservation"
+   ],
+   "expanders": [
+    "Méthode en bref (calculée à partir des hypothèses courantes)",
+    "Données : provenance, horodatages et nettoyage"
+   ]
+  },
+  {
+   "page": "Diagnostic",
+   "groupe": "Analyse",
+   "description": "La série revient-elle vraiment vers sa moyenne ? Hurst, stationnarité, demi-vie, taille de position et paires.",
+   "onglets": [
+    {
+     "onglet": "Retour à la moyenne",
+     "widgets": [
+      {
+       "type": "Selectbox",
+       "label": "Actif",
+       "key": "diag_actif",
+       "aide": "",
+       "options": [
+        "SPY",
+        "QQQ",
+        "IWM",
+        "GLD",
+        "TLT"
+       ],
+       "defaut": "SPY"
+      },
+      {
+       "type": "Radio",
+       "label": "Période",
+       "key": "diag_periode",
+       "aide": "",
+       "options": [
+        "Réglage",
+        "Test"
+       ],
+       "defaut": "Test"
+      }
+     ],
+     "indicateurs": [
+      "ADF : retour établi",
+      "Hurst hors bruit",
+      "Demi-vie médiane",
+      "Signal distinct de zéro"
+     ],
+     "sous_titres": [
+      "Que fait le prix après un signal ?"
+     ],
+     "tableaux": [
+      [
+       "Actif",
+       "Période",
+       "Jours",
+       "Hurst",
+       "ADF",
+       "ADF seuil 5 %",
+       "Stationnaire (ADF 5 %)",
+       "Demi-vie (jours)",
+       "Excès à 10 j après signal",
+       "t signal",
+       "Rendement net stratégie",
+       "Achat-conservation"
+      ]
+     ],
+     "graphiques": [
+      "(titre illisible)",
+      "(titre illisible)"
+     ],
+     "legendes": [
+      "« aucune » dans la demi-vie : la série n'est pas ramenée vers sa moyenne dans cet échantillon (φ ≥ 1). Le rendement net de la stratégie n'est pas calculé sur « Toute la période » (elle n'a pas de découpage Réglage / Test).",
+      "Rendement moyen h jours après un franchissement du seuil d'entrée, moins le rendement moyen de tous les jours. Aucune règle de sortie, aucun coût : le signal seul."
+     ]
+    },
+    {
+     "onglet": "Taille de position",
+     "widgets": [],
+     "indicateurs": [
+      "Taille fixe (Test)",
+      "Cible 15 % (Test)",
+      "Cible 10 % (Test)",
+      "Volatilité (Test)"
+     ],
+     "sous_titres": [],
+     "tableaux": [
+      [
+       "Taille",
+       "Période",
+       "Rendement net",
+       "Volatilité",
+       "Sharpe",
+       "Perte maximale",
+       "Transactions",
+       "Taille moyenne en position",
+       "Taille minimale"
+      ]
+     ],
+     "graphiques": [
+      "(titre illisible)"
+     ],
+     "legendes": [
+      "Même signal, même actif (SPY), seule la **taille** de chaque transaction change : 100 % du capital (taille fixe) ou cible de volatilité (taille = cible ÷ volatilité sur 20 jours à l'entrée, plafonnée à 1,0x, puis conservée jusqu'à la sortie)."
+     ]
+    },
+    {
+     "onglet": "Paires",
+     "widgets": [
+      {
+       "type": "Selectbox",
+       "label": "Actif A (jambe achetée quand l'écart est bas)",
+       "key": "paire_a",
+       "aide": "",
+       "options": [
+        "SPY",
+        "QQQ",
+        "IWM",
+        "GLD",
+        "TLT"
+       ],
+       "defaut": "QQQ"
+      },
+      {
+       "type": "Selectbox",
+       "label": "Actif B (jambe vendue)",
+       "key": "paire_b",
+       "aide": "",
+       "options": [
+        "SPY",
+        "QQQ",
+        "IWM",
+        "GLD",
+        "TLT"
+       ],
+       "defaut": "SPY"
+      }
+     ],
+     "indicateurs": [
+      "Pente (Réglage)",
+      "Engle-Granger (Réglage)",
+      "ADF de l'écart (Test)",
+      "Demi-vie (Test)"
+     ],
+     "sous_titres": [],
+     "tableaux": [
+      [
+       "Coût d'emprunt (% par an)",
+       "Rendement net",
+       "Sharpe",
+       "Perte maximale",
+       "Transactions",
+       "Temps exposé (%)"
+      ],
+      [
+       "Paire",
+       "β (Réglage)",
+       "β (Test)",
+       "EG Réglage",
+       "EG seuil 5 %",
+       "Cointégrée (Réglage)",
+       "ADF Test",
+       "ADF seuil 5 %",
+       "Tient hors échantillon",
+       "Demi-vie Réglage (j)",
+       "Demi-vie Test (j)"
+      ]
+     ],
+     "graphiques": [
+      "(titre illisible)"
+     ],
+     "legendes": [
+      "Extension à **deux** actifs : on suit l'écart s = log A − β·log B (β estimé par régression sur le **Réglage** seulement). La stratégie de retour à la moyenne s'applique à cet écart, en long/short. Elle complète la stratégie sur un actif, elle ne la remplace pas."
+     ]
+    }
+   ],
+   "hors_onglets": [],
+   "sous_titres": [
+    "Synthèse sur le Test (hors échantillon)",
+    "Que fait le prix après un signal ?"
+   ],
+   "tableaux_page": [
+    [
+     "Actif",
+     "Période",
+     "Jours",
+     "Hurst",
+     "ADF",
+     "ADF seuil 5 %",
+     "Stationnaire (ADF 5 %)",
+     "Demi-vie (jours)",
+     "Excès à 10 j après signal",
+     "t signal",
+     "Rendement net stratégie",
+     "Achat-conservation"
+    ],
+    [
+     "Taille",
+     "Période",
+     "Rendement net",
+     "Volatilité",
+     "Sharpe",
+     "Perte maximale",
+     "Transactions",
+     "Taille moyenne en position",
+     "Taille minimale"
+    ],
+    [
+     "Coût d'emprunt (% par an)",
+     "Rendement net",
+     "Sharpe",
+     "Perte maximale",
+     "Transactions",
+     "Temps exposé (%)"
+    ],
+    [
+     "Paire",
+     "β (Réglage)",
+     "β (Test)",
+     "EG Réglage",
+     "EG seuil 5 %",
+     "Cointégrée (Réglage)",
+     "ADF Test",
+     "ADF seuil 5 %",
+     "Tient hors échantillon",
+     "Demi-vie Réglage (j)",
+     "Demi-vie Test (j)"
+    ]
+   ],
+   "graphiques_page": [
+    "(titre illisible)",
+    "(titre illisible)",
+    "(titre illisible)",
+    "(titre illisible)"
+   ],
+   "legendes_page": [
+    "Projet éducatif d'analyse historique. Ce n'est pas un conseil en investissement : une performance passée ne garantit pas les performances futures.",
+    "**Analyse › Diagnostic** — La série revient-elle vraiment vers sa moyenne ? Hurst, stationnarité, demi-vie, taille de position et paires.",
+    "Question posée : la série de prix revient-elle vraiment vers sa moyenne, et la stratégie en tire-t-elle parti ? Les mesures ci-dessous **décrivent** le passé ; elles ne choisissent aucun paramètre.",
+    "« aucune » dans la demi-vie : la série n'est pas ramenée vers sa moyenne dans cet échantillon (φ ≥ 1). Le rendement net de la stratégie n'est pas calculé sur « Toute la période » (elle n'a pas de découpage Réglage / Test).",
+    "Rendement moyen h jours après un franchissement du seuil d'entrée, moins le rendement moyen de tous les jours. Aucune règle de sortie, aucun coût : le signal seul.",
+    "Même signal, même actif (SPY), seule la **taille** de chaque transaction change : 100 % du capital (taille fixe) ou cible de volatilité (taille = cible ÷ volatilité sur 20 jours à l'entrée, plafonnée à 1,0x, puis conservée jusqu'à la sortie).",
+    "Extension à **deux** actifs : on suit l'écart s = log A − β·log B (β estimé par régression sur le **Réglage** seulement). La stratégie de retour à la moyenne s'applique à cet écart, en long/short. Elle complète la stratégie sur un actif, elle ne la remplace pas."
+   ],
+   "indicateurs_page": [
+    "Série de prix",
+    "Devise",
+    "Nombre de barres",
+    "Dernière barre",
+    "Récupération (UTC)",
+    "Dernière cotation (UTC)",
+    "Rendement net",
+    "Perte maximale",
+    "Sharpe",
+    "Transactions",
+    "ADF : retour établi",
+    "Hurst hors bruit",
+    "Demi-vie médiane",
+    "Signal distinct de zéro",
+    "Taille fixe (Test)",
+    "Cible 15 % (Test)",
+    "Cible 10 % (Test)",
+    "Volatilité (Test)",
+    "Pente (Réglage)",
+    "Engle-Granger (Réglage)",
+    "ADF de l'écart (Test)",
+    "Demi-vie (Test)"
+   ],
+   "expanders": [
+    "Méthode en bref (calculée à partir des hypothèses courantes)",
+    "Données : provenance, horodatages et nettoyage"
+   ]
+  },
+  {
+   "page": "Comparaison actifs",
+   "groupe": "Analyse",
+   "description": "Les métriques de Test des actifs téléchargés, avec les hypothèses courantes.",
+   "onglets": [
+    {
+     "onglet": "Actifs côte à côte",
+     "widgets": [],
+     "indicateurs": [],
+     "sous_titres": [],
+     "tableaux": [
+      [
+       "Actif",
+       "Rendement net",
+       "Sharpe",
+       "Perte maximale",
+       "Transactions",
+       "Temps exposé (%)",
+       "Dernière barre (cache)"
+      ]
+     ],
+     "graphiques": [],
+     "legendes": []
+    },
+    {
+     "onglet": "Portefeuille",
+     "widgets": [],
+     "indicateurs": [],
+     "sous_titres": [],
+     "tableaux": [
+      [
+       "Ligne",
+       "Rendement net",
+       "Rendement annualisé",
+       "Volatilité",
+       "Sharpe",
+       "Perte maximale"
+      ],
+      [
+       "Actif",
+       "SPY",
+       "QQQ",
+       "IWM",
+       "GLD",
+       "TLT"
+      ]
+     ],
+     "graphiques": [
+      "(titre illisible)"
+     ],
+     "legendes": [
+      "La stratégie tourne sur chaque actif du cache **séparément** (mêmes hypothèses), puis on les combine à parts égales avec rééquilibrage quotidien, sur la période Test commune à tous les actifs. Comparé au même mélange en achat-conservation."
+     ]
+    }
+   ],
+   "hors_onglets": [],
+   "sous_titres": [
+    "Synthèse sur le Test (hors échantillon)"
+   ],
+   "tableaux_page": [
+    [
+     "Actif",
+     "Rendement net",
+     "Sharpe",
+     "Perte maximale",
+     "Transactions",
+     "Temps exposé (%)",
+     "Dernière barre (cache)"
+    ],
+    [
+     "Ligne",
+     "Rendement net",
+     "Rendement annualisé",
+     "Volatilité",
+     "Sharpe",
+     "Perte maximale"
+    ],
+    [
+     "Actif",
+     "SPY",
+     "QQQ",
+     "IWM",
+     "GLD",
+     "TLT"
+    ]
+   ],
+   "graphiques_page": [
+    "(titre illisible)"
+   ],
+   "legendes_page": [
+    "Projet éducatif d'analyse historique. Ce n'est pas un conseil en investissement : une performance passée ne garantit pas les performances futures.",
+    "**Analyse › Comparaison actifs** — Les métriques de Test des actifs téléchargés, avec les hypothèses courantes.",
+    "La stratégie tourne sur chaque actif du cache **séparément** (mêmes hypothèses), puis on les combine à parts égales avec rééquilibrage quotidien, sur la période Test commune à tous les actifs. Comparé au même mélange en achat-conservation."
+   ],
+   "indicateurs_page": [
+    "Série de prix",
+    "Devise",
+    "Nombre de barres",
+    "Dernière barre",
+    "Récupération (UTC)",
+    "Dernière cotation (UTC)",
+    "Rendement net",
+    "Perte maximale",
+    "Sharpe",
+    "Transactions"
+   ],
+   "expanders": [
+    "Méthode en bref (calculée à partir des hypothèses courantes)",
+    "Données : provenance, horodatages et nettoyage"
+   ]
+  },
+  {
+   "page": "Traçabilité",
+   "groupe": "Données",
+   "description": "Le journal de chaque téléchargement : statut, lignes, horodatages, erreurs.",
+   "onglets": [],
+   "hors_onglets": [],
+   "sous_titres": [
+    "Synthèse sur le Test (hors échantillon)"
+   ],
+   "tableaux_page": [
+    [
+     "actif",
+     "debut",
+     "fin",
+     "frequence",
+     "nb_lignes",
+     "derniere_barre",
+     "devise",
+     "tentative_utc",
+     "recuperation_donnees_utc",
+     "statut",
+     "erreur"
+    ]
+   ],
+   "graphiques_page": [],
+   "legendes_page": [
+    "Projet éducatif d'analyse historique. Ce n'est pas un conseil en investissement : une performance passée ne garantit pas les performances futures.",
+    "**Données › Traçabilité** — Le journal de chaque téléchargement : statut, lignes, horodatages, erreurs."
+   ],
+   "indicateurs_page": [
+    "Série de prix",
+    "Devise",
+    "Nombre de barres",
+    "Dernière barre",
+    "Récupération (UTC)",
+    "Dernière cotation (UTC)",
+    "Rendement net",
+    "Perte maximale",
+    "Sharpe",
+    "Transactions"
+   ],
+   "expanders": [
+    "Méthode en bref (calculée à partir des hypothèses courantes)",
+    "Données : provenance, horodatages et nettoyage"
+   ]
+  },
+  {
+   "page": "Hypothèses",
+   "groupe": "Données",
+   "description": "Le tableau des hypothèses avec leur statut (saisie ou fournie).",
+   "onglets": [],
+   "hors_onglets": [],
+   "sous_titres": [
+    "Synthèse sur le Test (hors échantillon)"
+   ],
+   "tableaux_page": [
+    [
+     "Paramètre",
+     "Valeur",
+     "Statut",
+     "Justification"
+    ]
+   ],
+   "graphiques_page": [],
+   "legendes_page": [
+    "Projet éducatif d'analyse historique. Ce n'est pas un conseil en investissement : une performance passée ne garantit pas les performances futures.",
+    "**Données › Hypothèses** — Le tableau des hypothèses avec leur statut (saisie ou fournie)."
+   ],
+   "indicateurs_page": [
+    "Série de prix",
+    "Devise",
+    "Nombre de barres",
+    "Dernière barre",
+    "Récupération (UTC)",
+    "Dernière cotation (UTC)",
+    "Rendement net",
+    "Perte maximale",
+    "Sharpe",
+    "Transactions"
+   ],
+   "expanders": [
+    "Méthode en bref (calculée à partir des hypothèses courantes)",
+    "Données : provenance, horodatages et nettoyage"
+   ]
+  },
+  {
+   "page": "Contrôles",
+   "groupe": "Contrôle et aide",
+   "description": "Les contrôles de cohérence et la suite de tests, lancés à la demande.",
+   "onglets": [],
+   "hors_onglets": [
+    {
+     "type": "Button",
+     "label": "Exécuter les contrôles de cohérence",
+     "key": "btn_ctrl",
+     "aide": "",
+     "defaut": false
+    },
+    {
+     "type": "Button",
+     "label": "Lancer la suite pytest",
+     "key": "btn_pytest",
+     "aide": "",
+     "defaut": false
+    }
+   ],
+   "sous_titres": [
+    "Synthèse sur le Test (hors échantillon)",
+    "Suite de tests pytest"
+   ],
+   "tableaux_page": [],
+   "graphiques_page": [],
+   "legendes_page": [
+    "Projet éducatif d'analyse historique. Ce n'est pas un conseil en investissement : une performance passée ne garantit pas les performances futures.",
+    "**Contrôle et aide › Contrôles** — Les contrôles de cohérence et la suite de tests, lancés à la demande.",
+    "Contrôles de cohérence sur les **données chargées et les hypothèses courantes**. Ils ne tournent qu'à la demande ; avant de cliquer, rien n'est vérifié.",
+    "Lance réellement `python -m pytest -q` dans un sous-processus (données synthétiques, réseau simulé). Compter quelques secondes."
+   ],
+   "indicateurs_page": [
+    "Série de prix",
+    "Devise",
+    "Nombre de barres",
+    "Dernière barre",
+    "Récupération (UTC)",
+    "Dernière cotation (UTC)",
+    "Rendement net",
+    "Perte maximale",
+    "Sharpe",
+    "Transactions"
+   ],
+   "expanders": [
+    "Méthode en bref (calculée à partir des hypothèses courantes)",
+    "Données : provenance, horodatages et nettoyage"
+   ]
+  },
+  {
+   "page": "Aide et sources",
+   "groupe": "Contrôle et aide",
+   "description": "Le guide, le glossaire, les limites et les sources.",
+   "onglets": [
+    {
+     "onglet": "Guide, glossaire et limites",
+     "widgets": [
+      {
+       "type": "Button",
+       "label": "Revoir l'introduction guidée",
+       "key": "btn_onb_replay",
+       "aide": "",
+       "defaut": false
+      },
+      {
+       "type": "TextInput",
+       "label": "Filtrer les termes",
+       "key": "gloss_q",
+       "aide": "",
+       "defaut": ""
+      }
+     ],
+     "indicateurs": [],
+     "sous_titres": [
+      "Comment lire l'application",
+      "Glossaire",
+      "Limites",
+      "Sources"
+     ],
+     "tableaux": [],
+     "graphiques": [],
+     "legendes": [
+      "Version 1.1.0 · licence MIT · projet éducatif, pas un conseil en investissement."
+     ]
+    },
+    {
+     "onglet": "Quiz de révision",
+     "widgets": [
+      {
+       "type": "Selectbox",
+       "label": "Thème",
+       "key": "quiz_theme",
+       "aide": "Les questions viennent de REVISION.md : §6 (questions du jury, thèmes A à I) et §8 (questions éclair).",
+       "options": [
+        "Tous les thèmes",
+        "A. Concept et stratégie",
+        "B. Méthode et validation",
+        "C. Données",
+        "D. Résultats",
+        "E. Limites et pistes",
+        "F. Reproductibilité et outil",
+        "G. Significativité",
+        "H. Robustesse et réalisme",
+        "I. Diagnostic et profondeur du modèle",
+        "Questions éclair"
+       ],
+       "defaut": "Tous les thèmes"
+      },
+      {
+       "type": "Button",
+       "label": "Voir la réponse",
+       "key": "quiz_show",
+       "aide": "",
+       "defaut": false
+      },
+      {
+       "type": "Button",
+       "label": "Passer",
+       "key": "quiz_skip",
+       "aide": "",
+       "defaut": false
+      }
+     ],
+     "indicateurs": [],
+     "sous_titres": [],
+     "tableaux": [],
+     "graphiques": [],
+     "legendes": [
+      "Questions éclair",
+      "Les réponses reprennent REVISION.md, donc ses chiffres : ceux de la collecte du 2026-12-05 avec les hypothèses par défaut. Si vous changez les hypothèses ou les données, ces chiffres ne bougent pas."
+     ]
+    }
+   ],
+   "hors_onglets": [],
+   "sous_titres": [
+    "Synthèse sur le Test (hors échantillon)",
+    "Comment lire l'application",
+    "Glossaire",
+    "Limites",
+    "Sources"
+   ],
+   "tableaux_page": [],
+   "graphiques_page": [],
+   "legendes_page": [
+    "Projet éducatif d'analyse historique. Ce n'est pas un conseil en investissement : une performance passée ne garantit pas les performances futures.",
+    "**Contrôle et aide › Aide et sources** — Le guide, le glossaire, les limites et les sources.",
+    "Version 1.1.0 · licence MIT · projet éducatif, pas un conseil en investissement.",
+    "Questions éclair",
+    "Les réponses reprennent REVISION.md, donc ses chiffres : ceux de la collecte du 2026-12-05 avec les hypothèses par défaut. Si vous changez les hypothèses ou les données, ces chiffres ne bougent pas."
+   ],
+   "indicateurs_page": [
+    "Série de prix",
+    "Devise",
+    "Nombre de barres",
+    "Dernière barre",
+    "Récupération (UTC)",
+    "Dernière cotation (UTC)",
+    "Rendement net",
+    "Perte maximale",
+    "Sharpe",
+    "Transactions"
+   ],
+   "expanders": [
+    "Méthode en bref (calculée à partir des hypothèses courantes)",
+    "Données : provenance, horodatages et nettoyage",
+    "Rendement simple",
+    "Rendement logarithmique",
+    "Moyenne mobile",
+    "Écart-type glissant",
+    "Z-score",
+    "Bandes de Bollinger",
+    "Fuite temporelle",
+    "Décalage d'exécution",
+    "Turnover",
+    "Rendement net",
+    "Courbe de capital",
+    "Drawdown",
+    "Perte maximale cumulée",
+    "Résultat par transaction",
+    "Taux de réussite",
+    "CAGR",
+    "Volatilité annualisée",
+    "Ratio de Sharpe",
+    "Exposition",
+    "Séparation Réglage / Test",
+    "Surajustement",
+    "Biais du backtest",
+    "Régime de marché",
+    "Valeur p",
+    "Bootstrap par blocs",
+    "Walk-forward",
+    "Exposition égale",
+    "Carte de sensibilité",
+    "Coût d'équilibre",
+    "Exécution à l'ouverture",
+    "Correction de Bonferroni",
+    "Exposant de Hurst",
+    "Test de Dickey-Fuller augmenté (ADF)",
+    "Demi-vie",
+    "Cible de volatilité",
+    "Cointégration",
+    "Sharpe glissant",
+    "Épisode de perte",
+    "Scénarios A et B",
+    "Cache",
+    "Horodatage de barre",
+    "Filtre de tendance",
+    "Règle de sortie",
+    "Coupure Réglage / Test",
+    "Ordre des transactions",
+    "Pires jours du marché",
+    "Règle de signal",
+    "Z robuste (médiane)",
+    "Portefeuille équipondéré",
+    "Coût dépendant de la volatilité"
+   ]
+  }
+ ]
+}
