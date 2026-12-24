@@ -40,3 +40,4 @@ guide/build/*
 !guide/build/decision.png
 fonctionnalites/build/
 interface/build/
+concepts/build/

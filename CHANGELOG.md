@@ -3,6 +3,13 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versionnage [SemVer](https://semver.org/lang/fr/).
 Projet éducatif d'analyse historique : rien ici n'est un conseil en investissement.
 
+## [Non publié] — Concepts clés et interprétation (PDF)
+
+Documentation seulement (demandée : « un PDF avec tous les concepts clés et l'interprétation de chaque fonction, depuis le ppt aussi »).
+
+### Ajouté
+- `Projet9_Concepts_cles.pdf` (32 pages) et sa source `concepts/` : concepts par famille, interprétation des 17 pages, méthode de jugement, contenu des 25 diapositives (texte et notes de l'orateur), glossaire complet et limites. Extraction automatique ; avertissement sur les dates (présentation du 5 décembre, version 1.0.0). Tests : `tests/test_concepts.py`.
+
 ## [Non publié] — Guide de référence de l'interface
 
 Documentation seulement (demandée : « un pdf guide détaillé de toute l'interface »).
